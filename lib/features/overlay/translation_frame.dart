@@ -151,8 +151,9 @@ PixelBox? mapCaptureBox(
 /// Frame IDs increase within one capture session. Reset on a new session.
 final class FrameSequence {
   int? _last;
+  bool canAccept(int id) => id >= 0 && (_last == null || id > _last!);
   bool accept(int id) {
-    if (id < 0 || (_last != null && id <= _last!)) return false;
+    if (!canAccept(id)) return false;
     _last = id;
     return true;
   }

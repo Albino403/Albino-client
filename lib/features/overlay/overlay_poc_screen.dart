@@ -1,4 +1,6 @@
 import 'package:albino_client/features/overlay/overlay_controller.dart';
+import 'package:albino_client/features/overlay/translation_controls.dart';
+import 'package:albino_client/features/overlay/translation_session.dart';
 import 'package:flutter/material.dart';
 
 class OverlayPocScreen extends StatefulWidget {
@@ -11,11 +13,13 @@ class OverlayPocScreen extends StatefulWidget {
 class _OverlayPocScreenState extends State<OverlayPocScreen> {
   final _controller = OverlayController();
   final _hwnd = TextEditingController();
+  final _session = TranslationSession();
 
   @override
   void dispose() {
     _controller.dispose();
     _hwnd.dispose();
+    _session.dispose();
     super.dispose();
   }
 
@@ -70,6 +74,8 @@ class _OverlayPocScreenState extends State<OverlayPocScreen> {
                 '크기 ${snapshot.width} × ${snapshot.height} px / '
                 'DPI ${snapshot.dpi}',
               ),
+            const Divider(),
+            TranslationControls(session: _session),
           ],
         ),
       ),
