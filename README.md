@@ -1,6 +1,6 @@
 # Albino Client
 
-Albino는 게임 및 영상 화면의 외국어를 번역해 원본 위치에 표시하기 위한 Flutter Windows 데스크톱 클라이언트입니다. 현재 저장소는 퍼블리싱 이전 공통 기반만 포함하며 화면 캡처, OCR/STT, 번역, 오버레이, 인증과 실제 제품 UI는 구현하지 않습니다.
+Albino는 게임 및 영상 화면의 외국어를 번역해 원본 위치에 표시하기 위한 Flutter Windows 데스크톱 클라이언트입니다. 공통 기반과 파트 B 투명 오버레이 PoC를 포함합니다. 실행 화면은 기능 검증용 임시 UI입니다. 상세 구현과 제약은 `docs/OVERLAY_POC.md`를 확인합니다.
 
 ## 기술 스택
 
@@ -120,7 +120,7 @@ docs/
 - C++ 공통 router: `windows/runner/native_channel.cpp`
 - Windows API 책임: 기능별 `*_handler.cpp`
 
-C++ 오류는 MethodChannel 오류로 반환하고 Dart에서는 `NativePlatformException`으로 변환합니다. 현재 화면 캡처와 오버레이 기능은 포함하지 않습니다.
+C++ 오류는 MethodChannel 오류로 반환하고 Dart에서는 `NativePlatformException`으로 변환합니다. 오버레이 PoC는 `overlay.create/show/hide/close`를 사용합니다.
 
 ## 협업 방식
 
