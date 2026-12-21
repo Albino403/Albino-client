@@ -159,6 +159,50 @@ void main() {
     expect(find.text('영어'), findsNothing);
   });
 
+  testWidgets('asks again before recording sound', (tester) async {
+    await pumpApp(tester);
+    await openRegionPicker(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('처음으로'));
+    await tester.pumpAndSettle();
+    calls.clear();
+
+    await tester.tap(find.text('영상 자막'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('번역 시작'));
+    await tester.pumpAndSettle();
+    expect(find.text('번역하려면 소리를 서버로 보내야 해요'), findsOneWidget);
+    await tester.tap(find.text('나중에'));
+    await tester.pumpAndSettle();
+    expect(calls, isEmpty);
+
+    await tester.tap(find.text('번역 시작'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('동의하고 계속'));
+    await tester.pumpAndSettle();
+    // 서버 주소가 없으면 소리도 수집하지 않는다.
+    expect(find.textContaining('서버 주소가 설정되지 않았어요'), findsOneWidget);
+    expect(calls, isEmpty);
+  });
+
+  testWidgets('shows screen and sound translation together', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('둘 다'));
+    await tester.pumpAndSettle();
+    await openRegionPicker(tester);
+    expect(find.text('영상 자막'), findsNothing);
+    await tester.tap(find.text('전체 화면 번역'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('번역 중단'), findsOneWidget);
+    expect(find.text('자막 다시 시도'), findsOneWidget);
+
+    await tester.tap(find.text('번역 끄기'));
+    await tester.pump();
+    expect(find.text('전체 화면 번역'), findsOneWidget);
+  });
+
   testWidgets('does not save history by default', (tester) async {
     await pumpApp(tester);
     expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);

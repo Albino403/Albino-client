@@ -12,16 +12,24 @@ class TranslationPanel extends StatelessWidget {
     required this.controller,
     required this.targetTitle,
     required this.errorMessage,
+    required this.onPause,
+    required this.onResume,
     required this.onChangeTarget,
     required this.onStop,
+    this.captionSection,
     super.key,
   });
 
   final TranslationController controller;
   final String targetTitle;
   final String? errorMessage;
+  final VoidCallback onPause;
+  final VoidCallback onResume;
   final VoidCallback onChangeTarget;
   final VoidCallback onStop;
+
+  /// 영상 자막을 함께 번역할 때 아래에 붙인다.
+  final Widget? captionSection;
 
   @override
   Widget build(BuildContext context) {
@@ -84,11 +92,12 @@ class TranslationPanel extends StatelessWidget {
               for (final item in items.take(3)) _RecentItem(item: item),
             ],
           ),
+        ?captionSection,
       ],
       footer: [
         Expanded(
           child: OutlinedButton(
-            onPressed: isRunning ? controller.pause : controller.resume,
+            onPressed: isRunning ? onPause : onResume,
             child: Text(switch (controller.status) {
               TranslationStatus.running => '일시정지',
               TranslationStatus.failed => '다시 시도',

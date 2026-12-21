@@ -7,6 +7,11 @@ import 'package:albino_client/core/constants/app_constants.dart';
 import 'package:albino_client/core/network/api_exception.dart';
 import 'package:albino_client/core/platform/native_channel.dart';
 import 'package:albino_client/core/theme/app_theme.dart';
+import 'package:albino_client/features/captions/data/audio_stream_api.dart';
+import 'package:albino_client/features/captions/data/system_audio_source.dart';
+import 'package:albino_client/features/captions/domain/caption.dart';
+import 'package:albino_client/features/captions/presentation/caption_controller.dart';
+import 'package:albino_client/features/captions/presentation/caption_screen.dart';
 import 'package:albino_client/features/capture/data/capture_session.dart';
 import 'package:albino_client/features/capture/data/capture_target_source.dart';
 import 'package:albino_client/features/capture/presentation/capture_consent_dialog.dart';
@@ -17,6 +22,7 @@ import 'package:albino_client/features/history/presentation/history_screen.dart'
 import 'package:albino_client/features/overlay/overlay_poc_screen.dart';
 import 'package:albino_client/features/settings/data/settings_store.dart';
 import 'package:albino_client/features/settings/domain/app_settings.dart';
+import 'package:albino_client/features/settings/domain/translation_mode.dart';
 import 'package:albino_client/features/translation/data/screen_translation_api.dart';
 import 'package:albino_client/features/translation/domain/translation_options.dart';
 import 'package:albino_client/features/translation/domain/translation_result.dart';
@@ -89,23 +95,39 @@ class _AppHomeState extends State<_AppHome> {
   );
   late AppSettings _settings = widget.initialSettings;
   List<TranslatedItem>? _recordedItems;
-  bool _hasConsent = false;
+  late final CaptionController _captions = CaptionController(
+    audio: SystemAudioSource(_channel),
+    connect: _connectAudioStream,
+  );
+  bool _hasScreenConsent = false;
+  bool _hasAudioConsent = false;
+  Caption? _recordedCaption;
 
   ScreenTranslationApi? _createApi() {
     final baseUrl = widget.config.apiBaseUrl;
     return baseUrl == null ? null : ScreenTranslationApi(baseUrl: baseUrl);
   }
 
+  Future<AudioConnection> _connectAudioStream(TargetLanguage target) async {
+    final baseUrl = widget.config.apiBaseUrl;
+    if (baseUrl == null) {
+      throw _serverNotConfigured;
+    }
+    return AudioStreamApi(baseUrl: baseUrl).connect(target);
+  }
+
   @override
   void initState() {
     super.initState();
     _translation.addListener(_recordHistory);
+    _captions.addListener(_recordCaption);
     unawaited(_history.load());
   }
 
   @override
   void dispose() {
     _translation.dispose();
+    _captions.dispose();
     _capture.dispose();
     _history.dispose();
     _api?.close();
@@ -134,22 +156,45 @@ class _AppHomeState extends State<_AppHome> {
     );
   }
 
+  void _recordCaption() {
+    final caption = _captions.finals.lastOrNull;
+    final translatedText = caption?.translatedText;
+    if (!_settings.saveHistory ||
+        caption == null ||
+        translatedText == null ||
+        identical(caption, _recordedCaption)) {
+      return;
+    }
+    _recordedCaption = caption;
+    unawaited(
+      _history.add([(text: caption.text, translatedText: translatedText)]),
+    );
+  }
+
   Future<void> _start() async {
-    if (!_hasConsent) {
-      final agreed = await askCaptureConsent(context);
+    final mode = _settings.mode;
+    final needsConsent =
+        (mode.usesScreen && !_hasScreenConsent) ||
+        (mode.usesAudio && !_hasAudioConsent);
+    if (needsConsent) {
+      final agreed = await askCaptureConsent(context, mode);
       if (!agreed || !mounted) {
         return;
       }
-      _hasConsent = true;
+      _hasScreenConsent = _hasScreenConsent || mode.usesScreen;
+      _hasAudioConsent = _hasAudioConsent || mode.usesAudio;
     }
     await Navigator.push(
       context,
       MaterialPageRoute<void>(
-        builder: (context) => CaptureScreen(
-          capture: _capture,
-          translation: _translation,
-          options: TranslationOptions(source: _settings.source),
-        ),
+        builder: (context) => mode == TranslationMode.audio
+            ? CaptionScreen(captions: _captions)
+            : CaptureScreen(
+                capture: _capture,
+                translation: _translation,
+                options: TranslationOptions(source: _settings.source),
+                captions: mode.usesAudio ? _captions : null,
+              ),
       ),
     );
   }
@@ -184,9 +229,9 @@ TranslateFrame get _translateWithoutServer =>
       required sessionId,
       required jpegBytes,
       required options,
-    }) => Future.error(
-      const ApiException(
-        code: ApiErrorCode.notConfigured,
-        message: 'API_BASE_URL is not configured.',
-      ),
-    );
+    }) => Future.error(_serverNotConfigured);
+
+const _serverNotConfigured = ApiException(
+  code: ApiErrorCode.notConfigured,
+  message: 'API_BASE_URL is not configured.',
+);

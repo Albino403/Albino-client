@@ -1,5 +1,6 @@
 import 'package:albino_client/core/errors/app_exception.dart';
 import 'package:albino_client/core/network/api_exception.dart';
+import 'package:albino_client/features/captions/data/system_audio_source.dart';
 import 'package:albino_client/features/capture/data/capture_session.dart';
 
 /// 내부 오류 메시지를 그대로 보여주지 않고 사용자가 할 수 있는 일을 안내한다.
@@ -11,6 +12,9 @@ String errorMessageFor(AppException error) {
       '창 크기가 바뀌어 지정한 영역을 벗어났어요. 영역을 다시 지정해 주세요.',
     CaptureErrorCode.exclusionFailed =>
       '번역 창을 캡처에서 제외하지 못했어요. 화면 전체 대신 창을 선택해 주세요.',
+    AudioErrorCode.unsupported ||
+    AudioErrorCode.deviceLost ||
+    AudioErrorCode.failed => '소리를 가져올 수 없어요. 소리 출력 장치를 확인해 주세요.',
     ApiErrorCode.notConfigured =>
       '서버 주소가 설정되지 않았어요. API_BASE_URL을 지정해 실행해 주세요.',
     ApiErrorCode.network => '서버에 연결할 수 없어요. 네트워크를 확인하고 다시 시도해 주세요.',

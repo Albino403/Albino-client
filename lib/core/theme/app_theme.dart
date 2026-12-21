@@ -47,6 +47,16 @@ abstract final class AppTheme {
           foregroundColor: AppColors.textSecondary,
         ),
       ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: SegmentedButton.styleFrom(
+          shape: _buttonShape,
+          backgroundColor: AppColors.backgroundSubtle,
+          foregroundColor: AppColors.textSecondary,
+          selectedBackgroundColor: AppColors.backgroundSurface,
+          selectedForegroundColor: AppColors.textPrimary,
+          side: const BorderSide(color: AppColors.borderStrong),
+        ),
+      ),
       useMaterial3: true,
     );
   }

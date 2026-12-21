@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:albino_client/features/settings/data/settings_store.dart';
 import 'package:albino_client/features/settings/domain/app_settings.dart';
+import 'package:albino_client/features/settings/domain/translation_mode.dart';
 import 'package:albino_client/features/translation/domain/translation_options.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,9 +16,14 @@ void main() {
 
   test('restores saved settings', () async {
     await SettingsStore(directory).save(
-      const AppSettings(source: SourceLanguage.automatic, saveHistory: true),
+      const AppSettings(
+        mode: TranslationMode.both,
+        source: SourceLanguage.automatic,
+        saveHistory: true,
+      ),
     );
     final settings = await SettingsStore(directory).load();
+    expect(settings.mode, TranslationMode.both);
     expect(settings.source, SourceLanguage.automatic);
     expect(settings.saveHistory, isTrue);
   });

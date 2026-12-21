@@ -1,6 +1,7 @@
 import 'package:albino_client/core/theme/app_colors.dart';
 import 'package:albino_client/core/theme/app_radius.dart';
 import 'package:albino_client/features/settings/domain/app_settings.dart';
+import 'package:albino_client/features/settings/domain/translation_mode.dart';
 import 'package:albino_client/features/translation/domain/translation_options.dart';
 import 'package:albino_client/shared/widgets/popup_card.dart';
 import 'package:flutter/material.dart';
@@ -70,6 +71,26 @@ class HomeScreen extends StatelessWidget {
                 label: '대상 언어',
                 child: Text('한국어', style: fieldStyle),
               ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 6,
+                children: [
+                  Text('번역 대상', style: textTheme.labelSmall),
+                  SegmentedButton<TranslationMode>(
+                    showSelectedIcon: false,
+                    segments: [
+                      for (final mode in TranslationMode.values)
+                        ButtonSegment(value: mode, label: Text(mode.label)),
+                    ],
+                    selected: {settings.mode},
+                    onSelectionChanged: (selected) => onSettingsChanged(
+                      settings.copyWith(mode: selected.single),
+                    ),
+                  ),
+                  if (settings.mode.usesAudio)
+                    Text('영상 자막은 영어 음성만 번역해요.', style: textTheme.bodySmall),
+                ],
+              ),
               Row(
                 children: [
                   Expanded(
@@ -102,7 +123,7 @@ class HomeScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppRadius.small),
                 ),
                 child: Text(
-                  '선택한 화면만 서버에서 잠깐 분석하고 이미지는 저장하지 않아요.',
+                  '선택한 화면과 소리만 서버에서 잠깐 분석하고 저장하지 않아요.',
                   style: textTheme.bodySmall,
                 ),
               ),

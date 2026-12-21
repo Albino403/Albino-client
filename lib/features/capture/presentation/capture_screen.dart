@@ -4,6 +4,8 @@ import 'package:albino_client/core/errors/app_exception.dart';
 import 'package:albino_client/core/platform/native_platform_exception.dart';
 import 'package:albino_client/core/theme/app_colors.dart';
 import 'package:albino_client/core/theme/app_radius.dart';
+import 'package:albino_client/features/captions/presentation/caption_controller.dart';
+import 'package:albino_client/features/captions/presentation/caption_section.dart';
 import 'package:albino_client/features/capture/data/capture_session.dart';
 import 'package:albino_client/features/capture/domain/capture_target.dart';
 import 'package:albino_client/features/capture/presentation/capture_controller.dart';
@@ -21,12 +23,16 @@ class CaptureScreen extends StatefulWidget {
     required this.capture,
     required this.translation,
     required this.options,
+    this.captions,
     super.key,
   });
 
   final CaptureController capture;
   final TranslationController translation;
   final TranslationOptions options;
+
+  /// 화면과 함께 소리도 번역할 때만 전달한다.
+  final CaptionController? captions;
 
   @override
   State<CaptureScreen> createState() => _CaptureScreenState();
@@ -35,6 +41,7 @@ class CaptureScreen extends StatefulWidget {
 class _CaptureScreenState extends State<CaptureScreen> {
   CaptureController get _capture => widget.capture;
   TranslationController get _translation => widget.translation;
+  CaptionController? get _captions => widget.captions;
 
   @override
   void initState() {
@@ -59,7 +66,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     }
     // 알림을 보내는 중에 상태를 다시 바꾸지 않도록 미룬다.
     scheduleMicrotask(() {
-      _translation.stop();
+      _stopAll();
       if (error.code == CaptureErrorCode.regionOutside) {
         _capture.resumePreview(error: error);
       } else {
@@ -73,19 +80,25 @@ class _CaptureScreenState extends State<CaptureScreen> {
     await _capture.loadTargets();
   }
 
+  void _stopAll() {
+    _translation.stop();
+    _captions?.stop();
+  }
+
   void _startTranslation(ScreenRect? region) {
     _capture.suspendPreview();
     _translation.start(region: region, options: widget.options);
+    _captions?.start(target: widget.options.target);
   }
 
   /// 캡처 세션은 하나만 열 수 있으므로 이전 대상을 끝낸 뒤 고르게 한다. (CAP-05)
   void _changeTarget() {
-    _translation.stop();
+    _stopAll();
     unawaited(_returnToTargets());
   }
 
   void _stopTranslation() {
-    _translation.stop();
+    _stopAll();
     _capture.resumePreview();
   }
 
@@ -94,7 +107,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) {
-          _translation.stop();
+          _stopAll();
           unawaited(_capture.close());
         }
       },
@@ -162,6 +175,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
 
   Widget _buildTranslationPanel(CaptureTarget target) {
     final error = _translation.error;
+    final captions = _captions;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -171,8 +185,19 @@ class _CaptureScreenState extends State<CaptureScreen> {
               ? target.title
               : '화면 전체',
           errorMessage: error == null ? null : errorMessageFor(error),
+          onPause: () {
+            _translation.pause();
+            captions?.pause();
+          },
+          onResume: () {
+            _translation.resume();
+            captions?.resume();
+          },
           onChangeTarget: _changeTarget,
           onStop: _stopTranslation,
+          captionSection: captions == null
+              ? null
+              : CaptionSection(captions: captions),
         ),
       ),
     );
