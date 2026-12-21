@@ -12,6 +12,11 @@ void main() {
   late HttpServer server;
   late ScreenTranslationApi api;
 
+  ScreenTranslationApi createApi(Duration timeout) => ScreenTranslationApi(
+    baseUrl: Uri.parse('http://127.0.0.1:${server.port}/'),
+    timeout: timeout,
+  );
+
   void handle(Future<void> Function(HttpRequest request) handler) {
     server.listen((request) async {
       await handler(request);
@@ -34,10 +39,7 @@ void main() {
 
   setUp(() async {
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    api = ScreenTranslationApi(
-      baseUrl: Uri.parse('http://127.0.0.1:${server.port}/'),
-      timeout: const Duration(milliseconds: 500),
-    );
+    api = createApi(const Duration(milliseconds: 500));
   });
 
   tearDown(() async {
@@ -173,6 +175,9 @@ void main() {
   });
 
   test('reports an unreachable server', () async {
+    // Windows는 연결 거부를 알리는 데 2초쯤 걸려 짧은 제한 시간에 먼저 걸린다.
+    api.close();
+    api = createApi(const Duration(seconds: 10));
     await server.close(force: true);
     await expectLater(
       translate(),
