@@ -1,4 +1,5 @@
 abstract final class AppRadius {
-  // Provisional token; replace only from an approved design source.
-  static const medium = 12.0;
+  static const small = 8.0;
+  static const medium = 10.0;
+  static const card = 14.0;
 }

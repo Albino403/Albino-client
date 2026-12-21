@@ -7,6 +7,7 @@ abstract final class CaptureErrorCode {
   static const targetClosed = 'capture_target_closed';
   static const unsupported = 'capture_unsupported';
   static const regionOutside = 'capture_region_outside';
+  static const exclusionFailed = 'capture_exclusion_failed';
 }
 
 /// 네이티브 캡처 세션. 동시에 하나만 열리며, 새로 시작하면 이전 세션은 끝난다.

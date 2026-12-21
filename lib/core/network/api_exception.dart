@@ -1,6 +1,7 @@
 import 'package:albino_client/core/errors/app_exception.dart';
 
 abstract final class ApiErrorCode {
+  static const notConfigured = 'server_not_configured';
   static const network = 'network_error';
   static const timeout = 'network_timeout';
   static const invalidResponse = 'invalid_api_response';
