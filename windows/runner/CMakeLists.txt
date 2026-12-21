@@ -11,6 +11,7 @@ add_executable(${BINARY_NAME} WIN32
   "main.cpp"
   "native_channel.cpp"
   "overlay_handler.cpp"
+  "overlay_renderer.cpp"
   "platform_handler.cpp"
   "utils.cpp"
   "win32_window.cpp"

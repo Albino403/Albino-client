@@ -57,6 +57,27 @@ void OverlayHandler::Paint(HWND window) {
   HDC dc = BeginPaint(window, &paint);
   RECT area{};
   GetClientRect(window, &area);
+  if (renderer_.has_frame()) {
+    const int width = area.right - area.left, height = area.bottom - area.top;
+    HDC buffer = width > 0 && height > 0 ? CreateCompatibleDC(dc) : nullptr;
+    HBITMAP bitmap = buffer ? CreateCompatibleBitmap(dc, width, height) : nullptr;
+    HGDIOBJ previous = bitmap ? SelectObject(buffer, bitmap) : nullptr;
+    HDC output = previous ? buffer : dc;
+    HBRUSH key = CreateSolidBrush(kTransparent);
+    if (key) {
+      FillRect(output, &area, key);
+      DeleteObject(key);
+    }
+    renderer_.Paint(output, area);
+    if (previous) {
+      BitBlt(dc, 0, 0, width, height, buffer, 0, 0, SRCCOPY);
+      SelectObject(buffer, previous);
+    }
+    if (bitmap) DeleteObject(bitmap);
+    if (buffer) DeleteDC(buffer);
+    EndPaint(window, &paint);
+    return;
+  }
   HBRUSH background = CreateSolidBrush(kTransparent);
   if (background) {
     FillRect(dc, &area, background);
@@ -220,6 +241,24 @@ void OverlayHandler::HandleMethodCall(
     const flutter::MethodCall<flutter::EncodableValue>& call,
     flutter::MethodResult<flutter::EncodableValue>* result) {
   const auto& method = call.method_name();
+  if (method == "overlay.setFrame") {
+    const auto update = renderer_.SetFrame(call.arguments());
+    if (update == OverlayRenderer::Update::kInvalid) {
+      result->Error("invalid_frame", "Invalid translation frame.");
+      return;
+    }
+    if (update == OverlayRenderer::Update::kAccepted && window_) {
+      InvalidateRect(window_, nullptr, FALSE);
+    }
+    result->Success(flutter::EncodableValue(update == OverlayRenderer::Update::kAccepted));
+    return;
+  }
+  if (method == "overlay.clearFrame") {
+    renderer_.Clear();
+    if (window_) InvalidateRect(window_, nullptr, FALSE);
+    result->Success();
+    return;
+  }
   if (method == "overlay.getStatus") {
     result->Success(Status());
     return;
