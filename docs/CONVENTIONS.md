@@ -34,13 +34,13 @@ Repository, UseCase, DTO, 추상 인터페이스는 교체 가능한 구현이�
 
 ## 네트워크와 환경 설정
 
-현재 API 계약과 서버 주소가 없어 Dio를 설치하지 않는다. `AppConfig`가 `APP_ENV`와 선택적 `API_BASE_URL`을 관리한다.
+화면 번역 API는 `dart:io`의 `HttpClient`로 호출한다. 선정 이유는 `docs/TRANSLATION.md`에 기록한다. `AppConfig`가 `APP_ENV`와 선택적 `API_BASE_URL`을 관리한다.
 
 - 환경은 `development`와 `production`만 허용한다.
 - Base URL은 절대 HTTP/HTTPS URL만 허용하며 운영 주소를 임의로 정하지 않는다.
 - 비밀 키, 토큰, 개인정보는 Dart define, 소스, 로그 또는 Git에 저장하지 않는다.
-- API 연동을 시작할 때 Dio와 기본 `HttpClient`를 요구사항에 맞춰 비교하고 별도 PR로 선정한다.
-- Dio 선정 시 연결·응답 타임아웃, `CancelToken`, 예외 매핑, 민감정보 제거 로깅을 공통 클라이언트에서 처리한다.
+- 연결·응답 타임아웃과 취소를 처리하고 실패는 `ApiException`으로 변환한다.
+- Dio는 인증이나 여러 엔드포인트처럼 직접 구현이 부담되는 요구가 생기면 다시 검토한다.
 - 인증·토큰 갱신은 실제 서버 계약이 정해진 이후에만 추가한다.
 
 ## 테마와 라우팅
