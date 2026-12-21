@@ -127,6 +127,8 @@ final class TranslationSession extends ChangeNotifier {
 
   Future<void> handleCommand(String command) async {
     switch (command) {
+      case 'start':
+        await start();
       case 'pauseToggle':
         if (state == TranslationState.paused) {
           await resume();

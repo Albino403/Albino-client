@@ -1,4 +1,5 @@
 import 'package:albino_client/features/overlay/control_shortcuts.dart';
+import 'package:albino_client/features/overlay/floating_controls.dart';
 import 'package:albino_client/features/overlay/overlay_controller.dart';
 import 'package:albino_client/features/overlay/translation_controls.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
@@ -15,14 +16,24 @@ class _OverlayPocScreenState extends State<OverlayPocScreen> {
   final _controller = OverlayController();
   final _hwnd = TextEditingController();
   final _session = TranslationSession();
-  late final _shortcuts = ControlShortcuts(onCommand: _session.handleCommand);
+  late final _floating = FloatingControls(_session);
+  late final _shortcuts = ControlShortcuts(onCommand: _handleCommand);
+
+  Future<void> _handleCommand(String command) async {
+    if (command == 'windowClosed') {
+      _floating.windowClosed();
+    } else {
+      await _session.handleCommand(command);
+    }
+  }
 
   @override
   void dispose() {
     _controller.dispose();
     _hwnd.dispose();
-    _session.dispose();
     _shortcuts.dispose();
+    _floating.dispose();
+    _session.dispose();
     super.dispose();
   }
 
@@ -79,6 +90,19 @@ class _OverlayPocScreenState extends State<OverlayPocScreen> {
               ),
             const Divider(),
             TranslationControls(session: _session),
+            ListenableBuilder(
+              listenable: _floating,
+              builder: (context, _) => Column(
+                children: [
+                  TextButton(
+                    onPressed: () => _floating.setVisible(!_floating.visible),
+                    child: Text(_floating.visible ? '플로팅 제어 숨김' : '플로팅 제어 표시'),
+                  ),
+                  if (_floating.errorCode case final code?)
+                    Text('제어 창 오류 $code'),
+                ],
+              ),
+            ),
             ListenableBuilder(
               listenable: _shortcuts,
               builder: (context, _) => Column(
