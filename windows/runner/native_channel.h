@@ -1,0 +1,28 @@
+#ifndef RUNNER_NATIVE_CHANNEL_H_
+#define RUNNER_NATIVE_CHANNEL_H_
+
+#include <flutter/binary_messenger.h>
+#include <flutter/encodable_value.h>
+#include <flutter/method_call.h>
+#include <flutter/method_channel.h>
+#include <flutter/method_result.h>
+
+#include <memory>
+
+class NativeChannel {
+ public:
+  explicit NativeChannel(flutter::BinaryMessenger* messenger);
+  ~NativeChannel();
+
+  NativeChannel(const NativeChannel&) = delete;
+  NativeChannel& operator=(const NativeChannel&) = delete;
+
+ private:
+  void HandleMethodCall(
+      const flutter::MethodCall<flutter::EncodableValue>& method_call,
+      std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
+
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
+};
+
+#endif  // RUNNER_NATIVE_CHANNEL_H_

@@ -49,6 +49,16 @@ test/                    # 테스트
 
 빈 디렉터리의 `.gitkeep`은 첫 구현 파일을 추가할 때 함께 제거합니다.
 
+## Windows 네이티브 연동
+
+- 공통 MethodChannel 이름은 `albino/native`입니다.
+- 메서드 이름은 `<feature>.<action>` 형식을 사용합니다. 현재 연결 검증용 `platform.getInfo`를 제공합니다.
+- Dart에서는 `lib/core/platform/native_channel.dart`를 통해서만 호출합니다.
+- C++의 `native_channel.cpp`는 기능 접두사를 라우팅하고, 기능별 `*_handler.cpp`가 Windows API 호출을 담당합니다.
+- C++ 오류는 MethodChannel 오류 코드로 반환되며 Dart에서 `NativePlatformException`으로 변환됩니다.
+
+캡처와 오버레이 handler는 해당 기술 검증 단계에서 별도 파일로 추가합니다. 현재 채널에는 화면 캡처, 창 제어 또는 오버레이 기능이 포함되어 있지 않습니다.
+
 ## 브랜치와 협업
 
 - `main`: 배포 가능한 안정 코드

@@ -13,6 +13,9 @@
 - 공용 상수, 네트워크 기반 코드, 플랫폼 경계는 각각 `lib/core/constants/`, `lib/core/network/`, `lib/core/platform/`에 둔다.
 - 기능 코드는 해당 `lib/features/<feature>/` 안에서 소유한다.
 - Windows API 또는 MethodChannel 네이티브 구현은 `windows/`와 `lib/core/platform/`의 경계를 통해 연결한다.
+- Dart 기능 코드는 `MethodChannel`을 직접 만들지 않고 `NativeChannel`을 통해 호출한다.
+- MethodChannel 메서드는 `<feature>.<action>` 형식을 사용하며 C++ 기능별 handler가 처리한다.
+- 네이티브 오류는 안정적인 오류 코드와 메시지로 반환하고 Dart에서는 `NativePlatformException`으로 변환한다.
 - 사용 사례가 생기기 전에는 추상 클래스, 빈 인터페이스, 계층을 미리 만들지 않는다.
 - 새 패키지는 표준 라이브러리나 Flutter SDK로 해결할 수 없는 경우에만 팀 합의 후 추가한다.
 
