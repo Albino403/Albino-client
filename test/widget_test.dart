@@ -14,6 +14,7 @@ void main() {
     );
 
     expect(find.text('Albino'), findsOneWidget);
-    expect(find.text('Windows desktop project is ready.'), findsOneWidget);
+    expect(find.text('투명 오버레이 PoC'), findsOneWidget);
+    expect(find.text('오버레이 생성'), findsOneWidget);
   });
 }

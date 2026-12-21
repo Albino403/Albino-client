@@ -8,6 +8,7 @@
 #include <flutter/method_result.h>
 
 #include <memory>
+#include "overlay_handler.h"
 
 #include "capture_session_handler.h"
 
@@ -20,6 +21,7 @@ class NativeChannel {
   NativeChannel& operator=(const NativeChannel&) = delete;
 
  private:
+  OverlayHandler overlay_handler_;
   void HandleMethodCall(
       const flutter::MethodCall<flutter::EncodableValue>& method_call,
       std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
