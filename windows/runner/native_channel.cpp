@@ -38,6 +38,10 @@ void NativeChannel::HandleMethodCall(
     const flutter::MethodCall<flutter::EncodableValue>& method_call,
     std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
   try {
+    if (StartsWith(method_call.method_name(), "overlay.")) {
+      overlay_handler_.HandleMethodCall(method_call, result.get());
+      return;
+    }
     if (StartsWith(method_call.method_name(), kPlatformMethodPrefix)) {
       platform_handler::HandleMethodCall(method_call, result.get());
       return;
