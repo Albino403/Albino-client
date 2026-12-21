@@ -11,6 +11,7 @@ import 'package:albino_client/features/capture/presentation/capture_controller.d
 import 'package:albino_client/features/capture/presentation/capture_screen.dart';
 import 'package:albino_client/features/overlay/overlay_poc_screen.dart';
 import 'package:albino_client/features/translation/data/screen_translation_api.dart';
+import 'package:albino_client/features/translation/domain/translation_options.dart';
 import 'package:albino_client/features/translation/presentation/translation_controller.dart';
 import 'package:flutter/material.dart';
 
@@ -55,6 +56,7 @@ class _AppHomeState extends State<_AppHome> {
     translate: _api?.translate ?? _translateWithoutServer,
     deleteSession: _api?.deleteSession ?? (_) async {},
   );
+  TranslationOptions _options = const TranslationOptions();
   bool _hasConsent = false;
 
   ScreenTranslationApi? _createApi() {
@@ -81,8 +83,11 @@ class _AppHomeState extends State<_AppHome> {
     await Navigator.push(
       context,
       MaterialPageRoute<void>(
-        builder: (context) =>
-            CaptureScreen(capture: _capture, translation: _translation),
+        builder: (context) => CaptureScreen(
+          capture: _capture,
+          translation: _translation,
+          options: _options,
+        ),
       ),
     );
   }
@@ -90,6 +95,9 @@ class _AppHomeState extends State<_AppHome> {
   @override
   Widget build(BuildContext context) {
     return HomeScreen(
+      source: _options.source,
+      onSourceChanged: (source) =>
+          setState(() => _options = TranslationOptions(source: source)),
       onStart: _start,
       onOpenOverlayPoc: widget.config.environment == AppEnvironment.development
           ? () => Navigator.push(

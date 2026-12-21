@@ -135,6 +135,30 @@ void main() {
     expect(find.text('전체 화면 번역'), findsOneWidget);
   });
 
+  testWidgets('changes the target while translating', (tester) async {
+    await pumpApp(tester);
+    await openRegionPicker(tester);
+    await tester.tap(find.text('전체 화면 번역'));
+    await tester.pump();
+    await tester.pump();
+    calls.clear();
+
+    await tester.tap(find.text('대상 변경'));
+    await tester.pumpAndSettle();
+    expect(find.text('번역할 화면을 선택하세요'), findsOneWidget);
+    expect(methods(), ['capture.stop', 'capture.listTargets']);
+  });
+
+  testWidgets('keeps the selected source language', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('영어'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('자동 감지').last);
+    await tester.pumpAndSettle();
+    expect(find.text('자동 감지'), findsOneWidget);
+    expect(find.text('영어'), findsNothing);
+  });
+
   testWidgets('returns to the target list when the window closes', (
     tester,
   ) async {

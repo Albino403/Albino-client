@@ -6,11 +6,11 @@
 
 | 단계 | 위젯 | 내용 |
 | --- | --- | --- |
-| 메인 (PAGE-01) | `HomeScreen` | 서비스 소개와 번역 시작 |
+| 메인 (PAGE-01) | `HomeScreen` | 서비스 소개, 원본 언어(영어·자동 감지), 번역 시작 |
 | 전송 동의 (SET-12) | `askCaptureConsent` | 동의하기 전에는 캡처와 서버 전송을 하지 않는다. 앱을 다시 켜면 다시 묻는다 |
 | 화면 선택 (PAGE-02) | `CaptureTargetPicker` | 창과 모니터 목록 |
 | 영역 지정 (CAP-03, CAP-04) | `RegionPicker` | 0.25초 간격 미리보기 위에서 드래그. 지정하지 않으면 화면 전체 |
-| 번역 중 | `TranslationPanel` | 상태, 통계, 일시정지·재개·종료 |
+| 번역 중 | `TranslationPanel` | 상태, 통계, 일시정지·재개·종료, 대상 변경(CAP-05) |
 
 ## 소유권
 

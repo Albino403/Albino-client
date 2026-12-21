@@ -21,6 +21,7 @@ final class TranslationOptions {
     this.target = TargetLanguage.korean,
   });
 
+  /// 자동 감지는 서버가 문장마다 언어를 판별한다.
   final SourceLanguage source;
   final TargetLanguage target;
 }

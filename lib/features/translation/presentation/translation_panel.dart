@@ -12,6 +12,7 @@ class TranslationPanel extends StatelessWidget {
     required this.controller,
     required this.targetTitle,
     required this.errorMessage,
+    required this.onChangeTarget,
     required this.onStop,
     super.key,
   });
@@ -19,6 +20,7 @@ class TranslationPanel extends StatelessWidget {
   final TranslationController controller;
   final String targetTitle;
   final String? errorMessage;
+  final VoidCallback onChangeTarget;
   final VoidCallback onStop;
 
   @override
@@ -43,6 +45,7 @@ class TranslationPanel extends StatelessWidget {
                 style: textTheme.labelMedium,
               ),
             ),
+            TextButton(onPressed: onChangeTarget, child: const Text('대상 변경')),
           ],
         ),
         Container(

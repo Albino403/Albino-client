@@ -10,6 +10,7 @@ import 'package:albino_client/features/capture/presentation/capture_controller.d
 import 'package:albino_client/features/capture/presentation/capture_target_picker.dart';
 import 'package:albino_client/features/capture/presentation/error_message.dart';
 import 'package:albino_client/features/capture/presentation/region_picker.dart';
+import 'package:albino_client/features/translation/domain/translation_options.dart';
 import 'package:albino_client/features/translation/presentation/translation_controller.dart';
 import 'package:albino_client/features/translation/presentation/translation_panel.dart';
 import 'package:flutter/material.dart';
@@ -19,11 +20,13 @@ class CaptureScreen extends StatefulWidget {
   const CaptureScreen({
     required this.capture,
     required this.translation,
+    required this.options,
     super.key,
   });
 
   final CaptureController capture;
   final TranslationController translation;
+  final TranslationOptions options;
 
   @override
   State<CaptureScreen> createState() => _CaptureScreenState();
@@ -72,7 +75,13 @@ class _CaptureScreenState extends State<CaptureScreen> {
 
   void _startTranslation(ScreenRect? region) {
     _capture.suspendPreview();
-    _translation.start(region: region);
+    _translation.start(region: region, options: widget.options);
+  }
+
+  /// 캡처 세션은 하나만 열 수 있으므로 이전 대상을 끝낸 뒤 고르게 한다. (CAP-05)
+  void _changeTarget() {
+    _translation.stop();
+    unawaited(_returnToTargets());
   }
 
   void _stopTranslation() {
@@ -162,6 +171,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
               ? target.title
               : '화면 전체',
           errorMessage: error == null ? null : errorMessageFor(error),
+          onChangeTarget: _changeTarget,
           onStop: _stopTranslation,
         ),
       ),
