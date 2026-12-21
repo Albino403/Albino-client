@@ -2,6 +2,24 @@ import 'package:albino_client/features/overlay/translation_frame.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('projects physical pixels at monitor scales and negative origins', () {
+    for (final percent in [100, 125, 150]) {
+      final client = 100 * percent ~/ 100;
+      final box = mapCaptureBoxToScreen(
+        const PixelBox(10, 20, 30, 40),
+        100,
+        100,
+        client,
+        client,
+        -1920,
+        -100,
+      )!;
+      expect(box.x, -1920 + 10 * percent / 100);
+      expect(box.y, -100 + 20 * percent / 100);
+      expect(box.width, 30 * percent / 100);
+      expect(box.height, 40 * percent / 100);
+    }
+  });
   test('decodes valid items and drops malformed boxes', () {
     final frame = TranslationFrame.fromMap({
       'frameId': 4,
