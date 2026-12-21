@@ -125,6 +125,23 @@ final class TranslationSession extends ChangeNotifier {
     await acceptFrame(mockTranslationFrame(_mockId++));
   }
 
+  Future<void> handleCommand(String command) async {
+    switch (command) {
+      case 'pauseToggle':
+        if (state == TranslationState.paused) {
+          await resume();
+        } else {
+          await pause();
+        }
+      case 'original':
+        await toggleOriginal();
+      case 'visibility':
+        await setVisible(!overlayVisible);
+      case 'stop':
+        await stop();
+    }
+  }
+
   @override
   void dispose() {
     _disposed = true;
