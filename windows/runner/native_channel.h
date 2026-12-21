@@ -9,6 +9,8 @@
 
 #include <memory>
 
+#include "capture_session_handler.h"
+
 class NativeChannel {
  public:
   explicit NativeChannel(flutter::BinaryMessenger* messenger);
@@ -22,6 +24,7 @@ class NativeChannel {
       const flutter::MethodCall<flutter::EncodableValue>& method_call,
       std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
 
+  CaptureSessionHandler capture_session_handler_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
 };
 

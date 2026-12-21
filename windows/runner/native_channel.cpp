@@ -44,8 +44,13 @@ void NativeChannel::HandleMethodCall(
       platform_handler::HandleMethodCall(method_call, result.get());
       return;
     }
-    if (StartsWith(method_call.method_name(), kCaptureMethodPrefix)) {
+    if (method_call.method_name() ==
+        capture_target_handler::kListTargetsMethod) {
       capture_target_handler::HandleMethodCall(method_call, result.get());
+      return;
+    }
+    if (StartsWith(method_call.method_name(), kCaptureMethodPrefix)) {
+      capture_session_handler_.HandleMethodCall(method_call, result.get());
       return;
     }
 
