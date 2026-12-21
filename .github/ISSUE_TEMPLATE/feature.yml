@@ -1,0 +1,30 @@
+name: 기능 개발
+description: 새로운 기능 또는 사용자 동작을 제안합니다.
+title: '[Feat] '
+body:
+  - type: textarea
+    id: purpose
+    attributes:
+      label: 작업 목적
+      description: 해결하려는 문제와 필요한 이유를 작성해 주세요.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: 작업 범위
+      description: 포함할 내용과 제외할 내용을 구분해 주세요.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 완료 기준
+      description: 검증 가능한 완료 조건을 작성해 주세요.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: 참고 사항
+      description: 디자인, API, 관련 Issue 또는 제약 사항을 적어 주세요.
