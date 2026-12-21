@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:albino_client/core/platform/native_channel.dart';
 import 'package:albino_client/core/platform/native_platform_exception.dart';
 import 'package:albino_client/features/overlay/overlay_frame_sender.dart';
@@ -6,6 +8,8 @@ import 'package:flutter/foundation.dart';
 
 enum TranslationState { idle, running, paused, stopped, error }
 
+enum TranslationCommand { start, pause, resume, stop }
+
 /// Controls only mock rendering. Capture and translation remain owned by A.
 final class TranslationSession extends ChangeNotifier {
   TranslationSession({NativeChannel? channel})
@@ -13,6 +17,8 @@ final class TranslationSession extends ChangeNotifier {
 
   final NativeChannel _channel;
   final FrameSequence _sequence = FrameSequence();
+  final _commands = StreamController<TranslationCommand>.broadcast();
+  Stream<TranslationCommand> get commands => _commands.stream;
   TranslationState state = TranslationState.idle;
   bool original = false;
   bool overlayVisible = true;
@@ -58,7 +64,7 @@ final class TranslationSession extends ChangeNotifier {
     _sequence.accept(frame.id);
   }
 
-  Future<void> start() async {
+  Future<void> start({bool useMock = true}) async {
     if (_active) return;
     await _run(() async {
       await _channel.invoke<void>('overlay.create');
@@ -67,9 +73,10 @@ final class TranslationSession extends ChangeNotifier {
       _mockId = 0;
       original = false;
       overlayVisible = true;
-      await _send(mockTranslationFrame(_mockId++));
+      if (useMock) await _send(mockTranslationFrame(_mockId++));
       await _applyVisibility();
       state = TranslationState.running;
+      _emit(TranslationCommand.start);
     });
   }
 
@@ -77,6 +84,7 @@ final class TranslationSession extends ChangeNotifier {
     if (state != TranslationState.running) return;
     await _run(() async {
       state = TranslationState.paused;
+      _emit(TranslationCommand.pause);
     });
   }
 
@@ -84,6 +92,7 @@ final class TranslationSession extends ChangeNotifier {
     if (state != TranslationState.paused) return;
     await _run(() async {
       state = TranslationState.running;
+      _emit(TranslationCommand.resume);
     });
   }
 
@@ -94,6 +103,7 @@ final class TranslationSession extends ChangeNotifier {
       await OverlayFrameSender(channel: _channel).clear();
       _sequence.reset();
       state = TranslationState.stopped;
+      _emit(TranslationCommand.stop);
     });
   }
 
@@ -125,6 +135,10 @@ final class TranslationSession extends ChangeNotifier {
     await acceptFrame(mockTranslationFrame(_mockId++));
   }
 
+  void _emit(TranslationCommand command) {
+    if (!_disposed) _commands.add(command);
+  }
+
   Future<void> handleCommand(String command) async {
     switch (command) {
       case 'start':
@@ -147,6 +161,7 @@ final class TranslationSession extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    unawaited(_commands.close());
     super.dispose();
   }
 }
