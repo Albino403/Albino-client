@@ -1,5 +1,6 @@
 import 'package:albino_client/core/theme/app_colors.dart';
 import 'package:albino_client/core/theme/app_radius.dart';
+import 'package:albino_client/features/settings/domain/app_settings.dart';
 import 'package:albino_client/features/translation/domain/translation_options.dart';
 import 'package:albino_client/shared/widgets/popup_card.dart';
 import 'package:flutter/material.dart';
@@ -7,15 +8,17 @@ import 'package:flutter/material.dart';
 /// 서비스 소개와 번역 시작. (PAGE-01)
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
-    required this.source,
-    required this.onSourceChanged,
+    required this.settings,
+    required this.onSettingsChanged,
+    required this.onOpenHistory,
     required this.onStart,
     this.onOpenOverlayPoc,
     super.key,
   });
 
-  final SourceLanguage source;
-  final ValueChanged<SourceLanguage> onSourceChanged;
+  final AppSettings settings;
+  final ValueChanged<AppSettings> onSettingsChanged;
+  final VoidCallback onOpenHistory;
   final VoidCallback onStart;
 
   /// 파트 B 오버레이 검증 화면. 개발 환경에서만 전달한다.
@@ -41,14 +44,14 @@ class HomeScreen extends StatelessWidget {
               _LanguageField(
                 label: '원본 언어',
                 child: DropdownButton<SourceLanguage>(
-                  value: source,
+                  value: settings.source,
                   isExpanded: true,
                   isDense: true,
                   underline: const SizedBox.shrink(),
                   style: fieldStyle,
                   onChanged: (value) {
                     if (value != null) {
-                      onSourceChanged(value);
+                      onSettingsChanged(settings.copyWith(source: value));
                     }
                   },
                   items: const [
@@ -67,6 +70,28 @@ class HomeScreen extends StatelessWidget {
                 label: '대상 언어',
                 child: Text('한국어', style: fieldStyle),
               ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('번역 기록 저장', style: textTheme.labelMedium),
+                        Text(
+                          '번역한 문장을 이 PC에만 저장해요.',
+                          style: textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Switch(
+                    value: settings.saveHistory,
+                    onChanged: (value) => onSettingsChanged(
+                      settings.copyWith(saveHistory: value),
+                    ),
+                  ),
+                ],
+              ),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -77,12 +102,13 @@ class HomeScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppRadius.small),
                 ),
                 child: Text(
-                  '선택한 화면만 서버에서 잠깐 분석하고 저장하지 않아요.',
+                  '선택한 화면만 서버에서 잠깐 분석하고 이미지는 저장하지 않아요.',
                   style: textTheme.bodySmall,
                 ),
               ),
             ],
             footer: [
+              TextButton(onPressed: onOpenHistory, child: const Text('기록')),
               if (onOpenOverlayPoc != null)
                 TextButton(
                   onPressed: onOpenOverlayPoc,

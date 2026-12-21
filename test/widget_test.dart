@@ -159,6 +159,18 @@ void main() {
     expect(find.text('영어'), findsNothing);
   });
 
+  testWidgets('does not save history by default', (tester) async {
+    await pumpApp(tester);
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+
+    await tester.tap(find.text('기록'));
+    await tester.pumpAndSettle();
+    expect(find.text('저장한 번역이 없어요.'), findsOneWidget);
+  });
+
   testWidgets('returns to the target list when the window closes', (
     tester,
   ) async {

@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:albino_client/app/home_screen.dart';
 import 'package:albino_client/core/config/app_config.dart';
 import 'package:albino_client/core/constants/app_constants.dart';
@@ -9,16 +12,30 @@ import 'package:albino_client/features/capture/data/capture_target_source.dart';
 import 'package:albino_client/features/capture/presentation/capture_consent_dialog.dart';
 import 'package:albino_client/features/capture/presentation/capture_controller.dart';
 import 'package:albino_client/features/capture/presentation/capture_screen.dart';
+import 'package:albino_client/features/history/presentation/history_controller.dart';
+import 'package:albino_client/features/history/presentation/history_screen.dart';
 import 'package:albino_client/features/overlay/overlay_poc_screen.dart';
+import 'package:albino_client/features/settings/data/settings_store.dart';
+import 'package:albino_client/features/settings/domain/app_settings.dart';
 import 'package:albino_client/features/translation/data/screen_translation_api.dart';
 import 'package:albino_client/features/translation/domain/translation_options.dart';
+import 'package:albino_client/features/translation/domain/translation_result.dart';
 import 'package:albino_client/features/translation/presentation/translation_controller.dart';
 import 'package:flutter/material.dart';
 
 class AlbinoApp extends StatelessWidget {
-  const AlbinoApp({required this.config, super.key});
+  const AlbinoApp({
+    required this.config,
+    this.initialSettings = const AppSettings(),
+    this.dataDirectory,
+    super.key,
+  });
 
   final AppConfig config;
+  final AppSettings initialSettings;
+
+  /// 설정과 기록을 둘 폴더. null이면 저장하지 않는다.
+  final Directory? dataDirectory;
 
   @override
   Widget build(BuildContext context) {
@@ -28,16 +45,26 @@ class AlbinoApp extends StatelessWidget {
           ? AppConstants.appName
           : '${AppConstants.appName} (Development)',
       theme: AppTheme.light(),
-      home: _AppHome(config: config),
+      home: _AppHome(
+        config: config,
+        initialSettings: initialSettings,
+        dataDirectory: dataDirectory,
+      ),
     );
   }
 }
 
 /// 캡처와 번역 객체를 앱이 실행되는 동안 소유한다.
 class _AppHome extends StatefulWidget {
-  const _AppHome({required this.config});
+  const _AppHome({
+    required this.config,
+    required this.initialSettings,
+    required this.dataDirectory,
+  });
 
   final AppConfig config;
+  final AppSettings initialSettings;
+  final Directory? dataDirectory;
 
   @override
   State<_AppHome> createState() => _AppHomeState();
@@ -56,7 +83,12 @@ class _AppHomeState extends State<_AppHome> {
     translate: _api?.translate ?? _translateWithoutServer,
     deleteSession: _api?.deleteSession ?? (_) async {},
   );
-  TranslationOptions _options = const TranslationOptions();
+  late final SettingsStore _settingsStore = SettingsStore(widget.dataDirectory);
+  late final HistoryController _history = HistoryController(
+    widget.dataDirectory,
+  );
+  late AppSettings _settings = widget.initialSettings;
+  List<TranslatedItem>? _recordedItems;
   bool _hasConsent = false;
 
   ScreenTranslationApi? _createApi() {
@@ -65,11 +97,41 @@ class _AppHomeState extends State<_AppHome> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    _translation.addListener(_recordHistory);
+    unawaited(_history.load());
+  }
+
+  @override
   void dispose() {
     _translation.dispose();
     _capture.dispose();
+    _history.dispose();
     _api?.close();
     super.dispose();
+  }
+
+  void _updateSettings(AppSettings settings) {
+    setState(() => _settings = settings);
+    unawaited(_settingsStore.save(settings));
+  }
+
+  /// 동의한 경우에만 새로 나온 번역을 남긴다. (SET-10)
+  void _recordHistory() {
+    final items = _translation.result?.items;
+    if (!_settings.saveHistory ||
+        items == null ||
+        identical(items, _recordedItems)) {
+      return;
+    }
+    _recordedItems = items;
+    unawaited(
+      _history.add([
+        for (final item in items)
+          (text: item.text, translatedText: item.translatedText),
+      ]),
+    );
   }
 
   Future<void> _start() async {
@@ -86,7 +148,7 @@ class _AppHomeState extends State<_AppHome> {
         builder: (context) => CaptureScreen(
           capture: _capture,
           translation: _translation,
-          options: _options,
+          options: TranslationOptions(source: _settings.source),
         ),
       ),
     );
@@ -95,9 +157,14 @@ class _AppHomeState extends State<_AppHome> {
   @override
   Widget build(BuildContext context) {
     return HomeScreen(
-      source: _options.source,
-      onSourceChanged: (source) =>
-          setState(() => _options = TranslationOptions(source: source)),
+      settings: _settings,
+      onSettingsChanged: _updateSettings,
+      onOpenHistory: () => Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (context) => HistoryScreen(history: _history),
+        ),
+      ),
       onStart: _start,
       onOpenOverlayPoc: widget.config.environment == AppEnvironment.development
           ? () => Navigator.push(
