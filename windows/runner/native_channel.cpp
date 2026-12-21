@@ -6,11 +6,13 @@
 #include <string>
 #include <utility>
 
+#include "capture_target_handler.h"
 #include "platform_handler.h"
 
 namespace {
 
 constexpr char kChannelName[] = "albino/native";
+constexpr char kCaptureMethodPrefix[] = "capture.";
 constexpr char kPlatformMethodPrefix[] = "platform.";
 
 bool StartsWith(const std::string& value, const std::string& prefix) {
@@ -40,6 +42,10 @@ void NativeChannel::HandleMethodCall(
   try {
     if (StartsWith(method_call.method_name(), kPlatformMethodPrefix)) {
       platform_handler::HandleMethodCall(method_call, result.get());
+      return;
+    }
+    if (StartsWith(method_call.method_name(), kCaptureMethodPrefix)) {
+      capture_target_handler::HandleMethodCall(method_call, result.get());
       return;
     }
 
