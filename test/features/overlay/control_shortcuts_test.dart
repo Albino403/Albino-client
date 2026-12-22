@@ -9,6 +9,28 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
+  test('routes native control events through the shared channel', () async {
+    final commands = <String>[];
+    final shortcuts = ControlShortcuts(
+      onCommand: (command) async {
+        commands.add(command);
+      },
+    );
+    const codec = StandardMethodCodec();
+    await messenger.handlePlatformMessage(
+      channel.name,
+      codec.encodeMethodCall(const MethodCall('control.command', 'stop')),
+      null,
+    );
+    await messenger.handlePlatformMessage(
+      channel.name,
+      codec.encodeMethodCall(const MethodCall('control.command', 42)),
+      null,
+    );
+    expect(commands, ['stop']);
+    shortcuts.dispose();
+  });
+
   test('registers configurable shortcuts and releases them', () async {
     final calls = <MethodCall>[];
     messenger.setMockMethodCallHandler(channel, (call) async {
