@@ -14,6 +14,8 @@ class DesktopWorkspace extends StatelessWidget {
     required this.onSettings,
     required this.onSelectRegion,
     required this.onStart,
+    this.onShowControls,
+    this.controlsError,
     this.errorNotice,
     super.key,
   });
@@ -26,6 +28,8 @@ class DesktopWorkspace extends StatelessWidget {
   final VoidCallback onSettings;
   final VoidCallback onSelectRegion;
   final VoidCallback onStart;
+  final VoidCallback? onShowControls;
+  final String? controlsError;
   final Widget? errorNotice;
 
   bool get active =>
@@ -200,6 +204,13 @@ class DesktopWorkspace extends StatelessWidget {
               ),
             ),
           ),
+          if (onShowControls != null) ...[
+            OutlinedButton(
+              onPressed: onShowControls,
+              child: const Text('작은 제어 창'),
+            ),
+            const SizedBox(width: 8),
+          ],
           OutlinedButton.icon(
             onPressed: onSelectRegion,
             icon: const Icon(Icons.crop, size: 18),
@@ -256,6 +267,10 @@ class DesktopWorkspace extends StatelessWidget {
         ),
       ),
       if (errorNotice != null) ...[const SizedBox(height: 12), errorNotice!],
+      if (controlsError != null) ...[
+        const SizedBox(height: 12),
+        Text('작은 제어 창을 열지 못했어요. 다시 시도하세요. ($controlsError)'),
+      ],
       const SizedBox(height: 16),
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -20,7 +20,7 @@ bool StartsWith(const std::string& value, const std::string& prefix) {
 }  // namespace
 
 NativeChannel::NativeChannel(flutter::BinaryMessenger* messenger, HWND owner)
-    : hotkey_handler_(owner), control_window_([this](const char* command) {
+    : hotkey_handler_(owner), control_window_(owner, [this](const char* command) {
         SendControlCommand(command);
       }), channel_(
           std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
@@ -52,6 +52,11 @@ void NativeChannel::HandleMethodCall(
     const flutter::MethodCall<flutter::EncodableValue>& method_call,
     std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
   try {
+    if (method_call.method_name() == "controlWindow.sync") {
+      if (control_window_.Sync(method_call.arguments())) result->Success();
+      else result->Error("invalid_control_state", "Invalid control snapshot.");
+      return;
+    }
     if (method_call.method_name() == "controlWindow.show") {
       if (control_window_.Show()) result->Success();
       else result->Error("control_window_failed", "Cannot create control window.");

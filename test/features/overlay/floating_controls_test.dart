@@ -20,8 +20,9 @@ void main() {
     final floating = FloatingControls(session);
     await floating.setVisible(true);
     expect(floating.visible, isTrue);
-    expect(calls.take(2).map((c) => c.method), [
+    expect(calls.take(3).map((c) => c.method), [
       'controlWindow.update',
+      'controlWindow.sync',
       'controlWindow.show',
     ]);
     await session.handleCommand('start');

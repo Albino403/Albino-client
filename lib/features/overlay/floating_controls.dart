@@ -8,28 +8,33 @@ import 'package:flutter/foundation.dart';
 /// Owns the native control window. The overlay remains input-transparent.
 final class FloatingControls extends ChangeNotifier {
   FloatingControls(this.session, {NativeChannel? channel})
-    : _native = channel ?? NativeChannel(),
-      _lastState = session.state {
+    : _native = channel ?? NativeChannel() {
     session.addListener(_sessionChanged);
   }
 
   final TranslationSession session;
   final NativeChannel _native;
-  TranslationState _lastState;
+  int _revision = 0;
   bool visible = false;
   String? errorCode;
   bool _disposed = false;
   bool _busy = false;
 
   void _sessionChanged() {
-    if (_lastState == session.state) return;
-    _lastState = session.state;
     if (visible) unawaited(_update());
   }
+
+  Future<void> _sync() => _native.invoke<void>('controlWindow.sync', {
+    'revision': ++_revision,
+    'state': session.state.name,
+    'original': session.original,
+    'busy': session.busy,
+  });
 
   Future<void> _update() async {
     try {
       await _native.invoke<void>('controlWindow.update', session.state.name);
+      await _sync();
     } on NativePlatformException catch (error) {
       errorCode = error.code;
       if (!_disposed) notifyListeners();
@@ -42,6 +47,7 @@ final class FloatingControls extends ChangeNotifier {
     try {
       if (value) {
         await _native.invoke<void>('controlWindow.update', session.state.name);
+        await _sync();
       }
       await _native.invoke<void>(
         value ? 'controlWindow.show' : 'controlWindow.hide',

@@ -17,6 +17,54 @@ void main() {
 
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
+  testWidgets('desktop starts one session shared with floating controls', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return call.method == 'overlay.setFrame' ? true : null;
+    });
+    Future<void> command(String value) async {
+      await messenger.handlePlatformMessage(
+        channel.name,
+        const StandardMethodCodec().encodeMethodCall(
+          MethodCall('control.command', value),
+        ),
+        null,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await tester.pumpWidget(_app);
+    expect(find.text('언어와 장애의 장벽을 넘어'), findsOneWidget);
+    expect(calls.where((c) => c.method == 'overlay.create'), isEmpty);
+    await tester.tap(find.text('시작하기'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('번역 시작'));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.method == 'overlay.create'), hasLength(1));
+    expect(calls.any((c) => c.method == 'controlWindow.show'), isTrue);
+    await command('pauseToggle');
+    expect(find.text('일시정지'), findsOneWidget);
+    await command('original');
+    expect(calls.any((c) => c.method == 'overlay.hide'), isTrue);
+    await command('pauseToggle');
+    expect(find.text('번역 중 · 테스트'), findsOneWidget);
+    await command('windowClosed');
+    await tester.tap(find.text('작은 제어 창'));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.method == 'controlWindow.show'), hasLength(2));
+    expect(calls.where((c) => c.method == 'overlay.create'), hasLength(1));
+    await command('stop');
+    expect(find.text('번역 시작'), findsOneWidget);
+    expect(calls.any((c) => c.method == 'controlWindow.hide'), isTrue);
+  });
+
   testWidgets('desktop home opens personal translation and returns home', (
     tester,
   ) async {

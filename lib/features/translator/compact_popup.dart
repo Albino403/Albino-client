@@ -5,7 +5,15 @@ import 'package:flutter/material.dart';
 /// Compact controls styled after the Figma popup states.
 class CompactPopup extends StatelessWidget {
   const CompactPopup({
-    required this.session,
+    required this.state,
+    required this.busy,
+    required this.original,
+    required this.onPause,
+    required this.onResume,
+    required this.onStop,
+    required this.onOriginal,
+    this.onClose,
+    this.onDrag,
     required this.source,
     required this.mode,
     required this.hasRegion,
@@ -19,7 +27,10 @@ class CompactPopup extends StatelessWidget {
     super.key,
   });
 
-  final TranslationSession session;
+  final TranslationState state;
+  final bool busy, original;
+  final VoidCallback onPause, onResume, onStop, onOriginal;
+  final VoidCallback? onClose, onDrag;
   final String source;
   final String mode;
   final bool hasRegion;
@@ -32,8 +43,7 @@ class CompactPopup extends StatelessWidget {
   final Widget? errorNotice;
 
   bool get active =>
-      session.state == TranslationState.running ||
-      session.state == TranslationState.paused;
+      state == TranslationState.running || state == TranslationState.paused;
 
   @override
   Widget build(BuildContext context) => Theme(
@@ -84,54 +94,68 @@ class CompactPopup extends StatelessWidget {
           children: [
             SizedBox(
               height: 59,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  children: [
-                    Image.asset(
-                      'assets/images/albino_logo.png',
-                      width: 28,
-                      height: 28,
-                    ),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '알비노',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Text(
-                            '실시간 화면 번역',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: DesktopStyle.muted,
-                            ),
-                          ),
-                        ],
+              child: GestureDetector(
+                onPanStart: onDrag == null ? null : (_) => onDrag!(),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: [
+                      Image.asset(
+                        'assets/images/albino_logo.png',
+                        width: 28,
+                        height: 28,
                       ),
-                    ),
-                    TextButton(
-                      style: TextButton.styleFrom(
-                        backgroundColor: const Color(0xfff1f2f7),
-                        foregroundColor: const Color(0xff5f6676),
-                        minimumSize: const Size(44, 24),
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        textStyle: const TextStyle(
-                          fontFamily: 'Noto Sans KR',
-                          fontSize: 12,
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '알비노',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              '실시간 화면 번역',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: DesktopStyle.muted,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      onPressed: onSettings,
-                      child: const Text('설정'),
-                    ),
-                  ],
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          backgroundColor: const Color(0xfff1f2f7),
+                          foregroundColor: const Color(0xff5f6676),
+                          minimumSize: const Size(44, 24),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          textStyle: const TextStyle(
+                            fontFamily: 'Noto Sans KR',
+                            fontSize: 12,
+                          ),
+                        ),
+                        onPressed: onSettings,
+                        child: const Text('설정'),
+                      ),
+                      if (onClose != null)
+                        IconButton(
+                          tooltip: '작은 창 닫기',
+                          onPressed: onClose,
+                          icon: const Icon(Icons.close, size: 16),
+                          constraints: const BoxConstraints.tightFor(
+                            width: 28,
+                            height: 28,
+                          ),
+                          padding: EdgeInsets.zero,
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -155,13 +179,13 @@ class CompactPopup extends StatelessWidget {
                         children: [
                           Expanded(
                             child: OutlinedButton(
-                              onPressed: session.busy
+                              onPressed: busy
                                   ? null
-                                  : session.state == TranslationState.paused
-                                  ? session.resume
-                                  : session.pause,
+                                  : state == TranslationState.paused
+                                  ? onResume
+                                  : onPause,
                               child: Text(
-                                session.state == TranslationState.paused
+                                state == TranslationState.paused
                                     ? '재개'
                                     : '일시정지',
                               ),
@@ -174,7 +198,7 @@ class CompactPopup extends StatelessWidget {
                                 foregroundColor: Colors.red.shade700,
                                 side: BorderSide(color: Colors.red.shade300),
                               ),
-                              onPressed: session.busy ? null : session.stop,
+                              onPressed: busy ? null : onStop,
                               child: const Text('번역 끄기'),
                             ),
                           ),
@@ -200,7 +224,7 @@ class CompactPopup extends StatelessWidget {
                             style: FilledButton.styleFrom(
                               backgroundColor: const Color(0xff5755e7),
                             ),
-                            onPressed: session.busy ? null : onStart,
+                            onPressed: busy ? null : onStart,
                             child: const Text('번역 시작'),
                           ),
                         ],
@@ -310,10 +334,11 @@ class CompactPopup extends StatelessWidget {
   Widget _running() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      if (errorNotice != null) ...[errorNotice!, const SizedBox(height: 8)],
       Align(
         alignment: Alignment.centerLeft,
         child: _Hint(
-          session.state == TranslationState.paused ? '일시정지' : '● 번역 중 · 테스트',
+          state == TranslationState.paused ? '일시정지' : '● 번역 중 · 테스트',
         ),
       ),
       const SizedBox(height: 12),
@@ -358,8 +383,8 @@ class CompactPopup extends StatelessWidget {
       _ToggleRow(
         title: '원본 보기',
         subtitle: '잠깐 번역 레이어를 숨겨요',
-        value: session.original,
-        onChanged: session.busy ? null : (_) => session.toggleOriginal(),
+        value: original,
+        onChanged: busy ? null : (_) => onOriginal(),
       ),
       const SizedBox(height: 12),
       const _ToggleRow(

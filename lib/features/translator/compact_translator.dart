@@ -1,4 +1,5 @@
 import 'package:albino_client/features/overlay/control_shortcuts.dart';
+import 'package:albino_client/features/overlay/floating_controls.dart';
 import 'package:albino_client/features/overlay/overlay_poc_screen.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
 import 'package:albino_client/features/translator/compact_popup.dart';
@@ -18,6 +19,7 @@ class CompactTranslator extends StatefulWidget {
 
 class _CompactTranslatorState extends State<CompactTranslator> {
   final _session = TranslationSession();
+  late final _floating = FloatingControls(_session);
   ControlShortcuts? _controls;
   String _source = '자동 감지 · 영어';
   String _mode = '화면 글자';
@@ -31,17 +33,35 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   @override
   void initState() {
     super.initState();
-    _controls = ControlShortcuts(onCommand: _session.handleCommand);
+    _controls = ControlShortcuts(onCommand: _handleCommand);
+    _session.addListener(_sessionChanged);
+  }
+
+  void _sessionChanged() {
+    if (!_active && !_session.busy) _floating.setVisible(false);
+  }
+
+  Future<void> _handleCommand(String command) async {
+    if (command == 'windowClosed') {
+      _floating.windowClosed();
+    } else if (command != 'start') {
+      await _session.handleCommand(command);
+    }
   }
 
   @override
   void dispose() {
     _controls?.dispose();
+    _session.removeListener(_sessionChanged);
+    _floating.dispose();
     _session.dispose();
     super.dispose();
   }
 
-  Future<void> _start() => _session.start();
+  Future<void> _start() async {
+    await _session.start();
+    if (mounted && _active) await _floating.setVisible(true);
+  }
 
   void _resetForm() => setState(() {
     _source = '자동 감지 · 영어';
@@ -111,7 +131,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       MaterialPageRoute(builder: (context) => const OverlayPocScreen()),
     );
     if (mounted) {
-      _controls = ControlShortcuts(onCommand: _session.handleCommand);
+      _controls = ControlShortcuts(onCommand: _handleCommand);
     }
   }
 
@@ -120,7 +140,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     builder: (context, constraints) {
       if (constraints.maxWidth >= 850) {
         return ListenableBuilder(
-          listenable: _session,
+          listenable: Listenable.merge([_session, _floating]),
           builder: (context, _) => DesktopWorkspace(
             personal: _personal,
             session: _session,
@@ -130,6 +150,8 @@ class _CompactTranslatorState extends State<CompactTranslator> {
             onSettings: _settings,
             onSelectRegion: _selectRegion,
             onStart: _start,
+            onShowControls: _active ? () => _floating.setVisible(true) : null,
+            controlsError: _floating.errorCode,
             errorNotice: _session.state == TranslationState.error
                 ? _errorNotice()
                 : null,
@@ -143,7 +165,13 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   Widget _compact() => ListenableBuilder(
     listenable: _session,
     builder: (context, _) => CompactPopup(
-      session: _session,
+      state: _session.state,
+      busy: _session.busy,
+      original: _session.original,
+      onPause: _session.pause,
+      onResume: _session.resume,
+      onStop: _session.stop,
+      onOriginal: _session.toggleOriginal,
       source: _source,
       mode: _mode,
       hasRegion: _region != null,
