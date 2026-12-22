@@ -5,6 +5,7 @@
 #include <flutter/encodable_value.h>
 #include <flutter/method_call.h>
 #include <flutter/method_result.h>
+#include "overlay_renderer.h"
 
 class OverlayHandler {
  public:
@@ -34,5 +35,6 @@ class OverlayHandler {
   RECT bounds_{};
   UINT dpi_ = 96;
   const char* state_ = "idle";
+  OverlayRenderer renderer_;
 };
 #endif

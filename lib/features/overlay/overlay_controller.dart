@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:albino_client/core/platform/native_channel.dart';
 import 'package:albino_client/core/platform/native_platform_exception.dart';
+import 'package:albino_client/features/overlay/overlay_frame_sender.dart';
+import 'package:albino_client/features/overlay/translation_frame.dart';
 import 'package:flutter/foundation.dart';
 
 /// Single-owner PoC controls. NativeChannel owns native error conversion.
@@ -15,6 +17,39 @@ final class OverlayController extends ChangeNotifier {
   OverlaySnapshot? snapshot;
   Timer? _timer;
   bool _reading = false;
+  int _mockId = 0;
+
+  Future<void> sendMockFrame() async {
+    if (busy || _disposed) return;
+    busy = true;
+    notifyListeners();
+    try {
+      final sender = OverlayFrameSender(channel: _channel);
+      final accepted = await sender.send(mockTranslationFrame(_mockId++));
+      status = accepted ? 'Mock 프레임 표시 요청 완료' : '오래된 프레임 무시';
+    } on NativePlatformException catch (error) {
+      status = '프레임 전송 실패: ${error.code}';
+    } finally {
+      busy = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  Future<void> clearFrame() async {
+    if (busy || _disposed) return;
+    busy = true;
+    notifyListeners();
+    try {
+      await OverlayFrameSender(channel: _channel).clear();
+      _mockId = 0;
+      status = '프레임 초기화 완료';
+    } on NativePlatformException catch (error) {
+      status = '프레임 초기화 실패: ${error.code}';
+    } finally {
+      busy = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
 
   Future<void> create() => _execute('create');
   Future<void> show() => _execute('show');

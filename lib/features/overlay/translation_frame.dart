@@ -88,6 +88,12 @@ final class TranslationFrame {
   final int id, width, height;
   final List<TranslationItem> items;
 
+  Map<String, Object> toMap() => {
+    'frameId': id,
+    'captureInfo': {'width': width, 'height': height},
+    'items': items.map((item) => item.toMap()).toList(),
+  };
+
   static TranslationFrame? fromMap(Object? value) {
     if (value is! Map<Object?, Object?>) return null;
     final id = value['frameId'],

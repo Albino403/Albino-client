@@ -55,6 +55,8 @@ class _OverlayPocScreenState extends State<OverlayPocScreen> {
               '오버레이 표시': _controller.show,
               '오버레이 숨김': _controller.hide,
               '오버레이 종료': _controller.close,
+              'Mock 프레임 전송': _controller.sendMockFrame,
+              '프레임 초기화': _controller.clearFrame,
             }.entries)
               TextButton(
                 onPressed: _controller.busy ? null : action.value,
