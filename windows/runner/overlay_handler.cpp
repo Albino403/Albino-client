@@ -1,99 +1,290 @@
 #include "overlay_handler.h"
 
+#include <cerrno>
+#include <cstdlib>
+#include <cstdint>
+#include <limits>
+#include <string>
+
 namespace {
 constexpr wchar_t kClassName[] = L"AlbinoOverlayPoc";
 constexpr COLORREF kTransparent = RGB(255, 0, 255);
+constexpr UINT_PTR kTrackingTimer = 1;
+constexpr UINT kTrackingIntervalMs = 250;
 
-LRESULT CALLBACK OverlayProc(HWND window, UINT message, WPARAM wparam,
-                             LPARAM lparam) {
+bool ParseWindow(const flutter::EncodableValue* value, HWND* window) {
+  if (!value) return false;
+  const auto* text = std::get_if<std::string>(value);
+  if (!text || text->empty() || text->find_first_of("+- \t\r\n") != std::string::npos)
+    return false;
+  errno = 0;
+  char* end = nullptr;
+  const bool hex = text->size() > 2 && (*text)[0] == '0' &&
+      ((*text)[1] == 'x' || (*text)[1] == 'X');
+  const auto number = std::strtoull(text->c_str(), &end, hex ? 16 : 10);
+  if (errno == ERANGE || !end || end == text->c_str() || *end != '\0' || number == 0 ||
+      number > (std::numeric_limits<uintptr_t>::max)()) return false;
+  *window = reinterpret_cast<HWND>(static_cast<uintptr_t>(number));
+  return true;
+}
+}  // namespace
+
+OverlayHandler::~OverlayHandler() { CloseWindow(); }
+
+LRESULT CALLBACK OverlayHandler::WindowProc(HWND window, UINT message,
+                                             WPARAM wparam, LPARAM lparam) {
+  auto* self = reinterpret_cast<OverlayHandler*>(GetWindowLongPtrW(window, GWLP_USERDATA));
+  if (message == WM_NCCREATE) {
+    const auto* create = reinterpret_cast<CREATESTRUCTW*>(lparam);
+    self = static_cast<OverlayHandler*>(create->lpCreateParams);
+    SetWindowLongPtrW(window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(self));
+  }
   if (message == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
   if (message == WM_NCHITTEST) return HTTRANSPARENT;
-  if (message == WM_PAINT) {
-    PAINTSTRUCT paint{};
-    HDC dc = BeginPaint(window, &paint);
-    RECT area{};
-    GetClientRect(window, &area);
-    HBRUSH background = CreateSolidBrush(kTransparent);
-    FillRect(dc, &area, background);
-    DeleteObject(background);
-    HFONT font = CreateFontW(-32, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-                            DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
-                            CLIP_DEFAULT_PRECIS, NONANTIALIASED_QUALITY,
-                            DEFAULT_PITCH, L"Malgun Gothic");
-    HGDIOBJ previous = font ? SelectObject(dc, font) : nullptr;
-    SetBkMode(dc, TRANSPARENT);
-    SetTextColor(dc, RGB(255, 255, 255));
-    const wchar_t* labels[] = {L"\uc548\ub155\ud558\uc138\uc694", L"\uac8c\uc784 \uc2dc\uc791", L"\uc124\uc815", L"\uc885\ub8cc"};
-    int y = 16;
-    for (const auto* label : labels) {
-      RECT box{16, y, 450, y + 48};
-      DrawTextW(dc, label, -1, &box, DT_LEFT | DT_SINGLELINE | DT_NOPREFIX);
-      y += 56;
-    }
-    if (font) {
-      SelectObject(dc, previous);
-      DeleteObject(font);
-    }
-    EndPaint(window, &paint);
+  if (self && message == WM_TIMER && wparam == kTrackingTimer) {
+    self->UpdateTarget();
+    return 0;
+  }
+  if (self && message == WM_PAINT) {
+    self->Paint(window);
     return 0;
   }
   return DefWindowProcW(window, message, wparam, lparam);
 }
+
+void OverlayHandler::Paint(HWND window) {
+  PAINTSTRUCT paint{};
+  HDC dc = BeginPaint(window, &paint);
+  RECT area{};
+  GetClientRect(window, &area);
+  HBRUSH background = CreateSolidBrush(kTransparent);
+  if (background) {
+    FillRect(dc, &area, background);
+    DeleteObject(background);
+  }
+  const int scale = static_cast<int>(dpi_);
+  HFONT font = CreateFontW(-MulDiv(32, scale, 96), 0, 0, 0, FW_NORMAL,
+      FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+      CLIP_DEFAULT_PRECIS, NONANTIALIASED_QUALITY, DEFAULT_PITCH, L"Malgun Gothic");
+  HGDIOBJ previous = font ? SelectObject(dc, font) : nullptr;
+  SetBkMode(dc, TRANSPARENT);
+  SetTextColor(dc, RGB(255, 255, 255));
+  const wchar_t* labels[] = {L"\uc548\ub155\ud558\uc138\uc694", L"\uac8c\uc784 \uc2dc\uc791", L"\uc124\uc815", L"\uc885\ub8cc"};
+  int y = MulDiv(16, scale, 96);
+  for (const auto* label : labels) {
+    RECT box{MulDiv(16, scale, 96), y, area.right, y + MulDiv(48, scale, 96)};
+    DrawTextW(dc, label, -1, &box, DT_LEFT | DT_SINGLELINE | DT_NOPREFIX);
+    y += MulDiv(56, scale, 96);
+  }
+  if (font) {
+    SelectObject(dc, previous);
+    DeleteObject(font);
+  }
+  EndPaint(window, &paint);
 }
 
-OverlayHandler::~OverlayHandler() {
+bool OverlayHandler::CreateWindowIfNeeded() {
+  if (window_) return true;
+  WNDCLASSW wc{};
+  wc.lpfnWndProc = WindowProc;
+  wc.hInstance = GetModuleHandleW(nullptr);
+  wc.lpszClassName = kClassName;
+  if (!RegisterClassW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return false;
+  window_ = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST |
+      WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, kClassName, L"Albino Overlay PoC",
+      WS_POPUP, 100, 100, 480, 256, nullptr, nullptr, wc.hInstance, this);
+  if (!window_) return false;
+  if (!SetLayeredWindowAttributes(window_, kTransparent, 255, LWA_COLORKEY)) {
+    DestroyWindow(window_);
+    window_ = nullptr;
+    return false;
+  }
+  return true;
+}
+
+void OverlayHandler::StopTracking() {
+  if (window_) KillTimer(window_, kTrackingTimer);
+  tracking_ = false;
+}
+
+void OverlayHandler::CloseWindow() {
+  StopTracking();
   if (window_) DestroyWindow(window_);
+  window_ = nullptr;
+  visible_ = false;
+  requested_visible_ = false;
+}
+
+bool OverlayHandler::Attach(HWND target) {
+  DWORD pid = 0;
+  const DWORD tid = GetWindowThreadProcessId(target, &pid);
+  RECT bounds{};
+  POINT origin{};
+  if (!IsWindow(target) || !GetClientRect(target, &bounds) || !tid ||
+      !ClientToScreen(target, &origin) ||
+      pid == GetCurrentProcessId() || GetAncestor(target, GA_ROOT) != target) return false;
+  StopTracking();
+  target_ = target;
+  target_pid_ = pid;
+  target_tid_ = tid;
+  OffsetRect(&bounds, origin.x, origin.y);
+  bounds_ = bounds;
+  dpi_ = GetDpiForWindow(target);
+  if (!dpi_) dpi_ = 96;
+  state_ = "attached";
+  return true;
+}
+
+void OverlayHandler::UpdateTarget() {
+  if (!tracking_ || !window_) return;
+  DWORD pid = 0;
+  const DWORD tid = GetWindowThreadProcessId(target_, &pid);
+  if (!IsWindow(target_) || pid != target_pid_ || tid != target_tid_) {
+    CloseWindow();
+    target_ = nullptr;
+    state_ = "target_closed";
+    return;
+  }
+  const HWND foreground = GetForegroundWindow();
+  const bool active = foreground && GetAncestor(foreground, GA_ROOTOWNER) ==
+      GetAncestor(target_, GA_ROOTOWNER);
+  RECT client{};
+  POINT origin{};
+  if (IsIconic(target_) || !IsWindowVisible(target_) ||
+      !GetClientRect(target_, &client) || !ClientToScreen(target_, &origin) ||
+      client.right <= 0 || client.bottom <= 0) {
+    if (visible_) ShowWindow(window_, SW_HIDE);
+    visible_ = false;
+    state_ = requested_visible_ ? "suspended" : "hidden";
+    return;
+  }
+  // PerMonitorV2 makes these screen coordinates physical pixels. Do not scale again.
+  RECT next{origin.x, origin.y, origin.x + client.right, origin.y + client.bottom};
+  const UINT next_dpi = GetDpiForWindow(window_);
+  const bool changed = !EqualRect(&bounds_, &next) || (next_dpi && dpi_ != next_dpi);
+  bounds_ = next;
+  if (changed) {
+    if (!SetWindowPos(window_, nullptr, next.left, next.top,
+        next.right - next.left, next.bottom - next.top,
+        SWP_NOZORDER | SWP_NOACTIVATE)) {
+      ShowWindow(window_, SW_HIDE);
+      visible_ = false;
+      state_ = "position_error";
+      return;
+    }
+    const UINT monitor_dpi = GetDpiForWindow(window_);
+    if (monitor_dpi) dpi_ = monitor_dpi;
+    InvalidateRect(window_, nullptr, FALSE);
+  }
+  if (!active) {
+    if (visible_) ShowWindow(window_, SW_HIDE);
+    visible_ = false;
+    state_ = requested_visible_ ? "suspended" : "hidden";
+    return;
+  }
+  if (requested_visible_ && (changed || !visible_)) {
+    if (SetWindowPos(window_, HWND_TOPMOST, next.left, next.top,
+        next.right - next.left, next.bottom - next.top,
+        SWP_NOACTIVATE | SWP_SHOWWINDOW)) {
+      visible_ = true;
+      // Query the per-monitor aware overlay after moving it to the target monitor.
+      const UINT monitor_dpi = GetDpiForWindow(window_);
+      if (monitor_dpi) dpi_ = monitor_dpi;
+      InvalidateRect(window_, nullptr, FALSE);
+    } else {
+      ShowWindow(window_, SW_HIDE);
+      visible_ = false;
+      state_ = "position_error";
+      return;
+    }
+  } else if (!requested_visible_ && visible_) {
+    ShowWindow(window_, SW_HIDE);
+    visible_ = false;
+  }
+  state_ = visible_ ? "visible" : "hidden";
+}
+
+flutter::EncodableValue OverlayHandler::Status() const {
+  using Value = flutter::EncodableValue;
+  using Map = flutter::EncodableMap;
+  return Value(Map{{Value("state"), Value(std::string(state_))},
+      {Value("tracking"), Value(tracking_)}, {Value("visible"), Value(visible_)},
+      {Value("x"), Value(static_cast<int32_t>(bounds_.left))},
+      {Value("y"), Value(static_cast<int32_t>(bounds_.top))},
+      {Value("width"), Value(static_cast<int32_t>(bounds_.right - bounds_.left))},
+      {Value("height"), Value(static_cast<int32_t>(bounds_.bottom - bounds_.top))},
+      {Value("dpi"), Value(static_cast<int32_t>(dpi_))}});
 }
 
 void OverlayHandler::HandleMethodCall(
     const flutter::MethodCall<flutter::EncodableValue>& call,
     flutter::MethodResult<flutter::EncodableValue>* result) {
   const auto& method = call.method_name();
-  if (method == "overlay.create") {
-    if (!window_) {
-      WNDCLASSW wc{};
-      wc.lpfnWndProc = OverlayProc;
-      wc.hInstance = GetModuleHandleW(nullptr);
-      wc.lpszClassName = kClassName;
-      if (!RegisterClassW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) {
-        result->Error("overlay_create_failed", "Cannot register overlay class.");
-        return;
-      }
-      window_ = CreateWindowExW(
-          WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST |
-              WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW,
-          kClassName, L"Albino Overlay PoC", WS_POPUP,
-          100, 100, 480, 256, nullptr, nullptr, wc.hInstance, nullptr);
-      if (!window_) {
-        result->Error("overlay_create_failed", "Cannot create overlay window.");
-        return;
-      }
-      if (!SetLayeredWindowAttributes(window_, kTransparent, 255, LWA_COLORKEY)) {
-        DestroyWindow(window_);
-        window_ = nullptr;
-        result->Error("overlay_create_failed", "Cannot configure transparency.");
-        return;
-      }
-    }
-  } else if (method == "overlay.close") {
-    if (window_ && !DestroyWindow(window_)) {
-      result->Error("overlay_close_failed", "Cannot close overlay window.");
+  if (method == "overlay.getStatus") {
+    result->Success(Status());
+    return;
+  }
+  if (method == "overlay.attach" || method == "overlay.attachForeground") {
+    HWND target = GetForegroundWindow();
+    if (method == "overlay.attach" && !ParseWindow(call.arguments(), &target)) {
+      result->Error("invalid_target", "Expected a window handle string.");
       return;
     }
-    window_ = nullptr;
+    if (!Attach(target)) {
+      result->Error("invalid_target", "Target must be a valid external top-level window.");
+      return;
+    }
+    requested_visible_ = false;
+    if (window_) ShowWindow(window_, SW_HIDE);
+    visible_ = false;
+  } else if (method == "overlay.detach") {
+    CloseWindow();
+    target_ = nullptr;
+    state_ = "idle";
+  } else if (method == "overlay.start") {
+    DWORD pid = 0;
+    if (!target_ || GetWindowThreadProcessId(target_, &pid) != target_tid_ || pid != target_pid_) {
+      result->Error("invalid_target", "Attach a valid target first.");
+      return;
+    }
+    if (!CreateWindowIfNeeded() || !SetTimer(window_, kTrackingTimer, kTrackingIntervalMs, nullptr)) {
+      CloseWindow();
+      result->Error("tracking_start_failed", "Cannot start overlay tracking.");
+      return;
+    }
+    tracking_ = true;
+    requested_visible_ = true;
+    UpdateTarget();
+  } else if (method == "overlay.stop") {
+    CloseWindow();
+    state_ = target_ ? "attached" : "idle";
+  } else if (method == "overlay.create") {
+    if (!CreateWindowIfNeeded()) {
+      result->Error("overlay_create_failed", "Cannot create overlay window.");
+      return;
+    }
+  } else if (method == "overlay.close") {
+    CloseWindow();
+    state_ = target_ ? "attached" : "idle";
   } else if (method == "overlay.show" || method == "overlay.hide") {
     if (!window_) {
       result->Error("overlay_not_created", "Create the overlay first.");
       return;
     }
-    if (method == "overlay.show") {
+    requested_visible_ = method == "overlay.show";
+    if (tracking_) UpdateTarget();
+    else if (requested_visible_) {
       if (!SetWindowPos(window_, HWND_TOPMOST, 0, 0, 0, 0,
-                        SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW)) {
+          SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW)) {
         result->Error("overlay_show_failed", "Cannot show overlay window.");
         return;
       }
+      visible_ = true;
+      state_ = "visible";
     } else {
       ShowWindow(window_, SW_HIDE);
+      visible_ = false;
+      state_ = "hidden";
     }
   } else {
     result->NotImplemented();

@@ -11,7 +11,7 @@ final class NativeChannel {
 
   final MethodChannel _channel;
 
-  Future<T?> invoke<T>(String method, [Map<String, Object?>? arguments]) async {
+  Future<T?> invoke<T>(String method, [Object? arguments]) async {
     try {
       return await _channel.invokeMethod<T>(method, arguments);
     } on PlatformException catch (error, stackTrace) {

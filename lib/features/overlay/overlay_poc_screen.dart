@@ -10,17 +10,20 @@ class OverlayPocScreen extends StatefulWidget {
 
 class _OverlayPocScreenState extends State<OverlayPocScreen> {
   final _controller = OverlayController();
+  final _hwnd = TextEditingController();
 
   @override
   void dispose() {
     _controller.dispose();
+    _hwnd.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Albino')),
-    body: Center(
+    body: SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
       child: ListenableBuilder(
         listenable: _controller,
         builder: (context, child) => Column(
@@ -28,7 +31,26 @@ class _OverlayPocScreenState extends State<OverlayPocScreen> {
           children: [
             const Text('투명 오버레이 PoC'),
             Text(_controller.status),
+            SizedBox(
+              width: 280,
+              child: TextField(
+                controller: _hwnd,
+                decoration: const InputDecoration(
+                  labelText: 'HWND (10진수 또는 0x16진수)',
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: _controller.busy
+                  ? null
+                  : () => _controller.attach(_hwnd.text),
+              child: const Text('HWND 연결'),
+            ),
             for (final action in <String, Future<void> Function()>{
+              '전면 창 지정 (3초 후)': _controller.attachForeground,
+              '추적 시작': _controller.start,
+              '추적 종료': _controller.stop,
+              '대상 연결 해제': _controller.detach,
               '오버레이 생성': _controller.create,
               '오버레이 표시': _controller.show,
               '오버레이 숨김': _controller.hide,
@@ -37,6 +59,14 @@ class _OverlayPocScreenState extends State<OverlayPocScreen> {
               TextButton(
                 onPressed: _controller.busy ? null : action.value,
                 child: Text(action.key),
+              ),
+            if (_controller.snapshot case final snapshot?)
+              Text(
+                '상태 ${snapshot.state} / 추적 ${snapshot.tracking} / '
+                '표시 ${snapshot.visible}\n'
+                '좌표 (${snapshot.x}, ${snapshot.y}) px\n'
+                '크기 ${snapshot.width} × ${snapshot.height} px / '
+                'DPI ${snapshot.dpi}',
               ),
           ],
         ),
