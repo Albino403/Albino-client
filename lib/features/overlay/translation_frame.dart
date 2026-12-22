@@ -148,6 +148,32 @@ PixelBox? mapCaptureBox(
   );
 }
 
+/// Projects into physical desktop pixels. Origins may be negative on Windows.
+PixelBox? mapCaptureBoxToScreen(
+  PixelBox box,
+  int captureWidth,
+  int captureHeight,
+  int clientWidth,
+  int clientHeight,
+  int screenX,
+  int screenY,
+) {
+  final local = mapCaptureBox(
+    box,
+    captureWidth,
+    captureHeight,
+    clientWidth,
+    clientHeight,
+  );
+  if (local == null) return null;
+  return PixelBox(
+    local.x + screenX,
+    local.y + screenY,
+    local.width,
+    local.height,
+  );
+}
+
 /// Frame IDs increase within one capture session. Reset on a new session.
 final class FrameSequence {
   int? _last;

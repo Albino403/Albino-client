@@ -86,7 +86,9 @@ OverlayRenderer::Update OverlayRenderer::SetFrame(const Value* value) {
 
 void OverlayRenderer::Clear() {
   items_.clear();
-  has_frame_ = false;
+  // Stay in rendering mode with an empty frame, including before the next ID.
+  has_frame_ = true;
+  width_ = height_ = 0;
   frame_id_ = -1;
 }
 

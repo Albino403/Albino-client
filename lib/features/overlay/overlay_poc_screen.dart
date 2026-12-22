@@ -13,7 +13,7 @@ class OverlayPocScreen extends StatefulWidget {
 }
 
 class _OverlayPocScreenState extends State<OverlayPocScreen> {
-  final _controller = OverlayController();
+  late final _controller = OverlayController(onTargetClosed: _session.stop);
   final _hwnd = TextEditingController();
   final _session = TranslationSession();
   late final _floating = FloatingControls(_session);
