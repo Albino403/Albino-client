@@ -74,6 +74,7 @@ bool ControlWindow::Create() {
   if (!label_ || buttons_.size() != kLabels.size()) {
     DestroyWindow(window_);
     window_ = nullptr;
+    label_ = nullptr;
     buttons_.clear();
     return false;
   }
