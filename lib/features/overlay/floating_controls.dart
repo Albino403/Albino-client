@@ -19,8 +19,11 @@ final class FloatingControls extends ChangeNotifier {
   String? errorCode;
   bool _disposed = false;
   bool _busy = false;
+  bool? _pendingVisibility;
+  bool _changedWhileShowing = false;
 
   void _sessionChanged() {
+    if (_busy && !visible) _changedWhileShowing = true;
     if (visible) unawaited(_update());
   }
 
@@ -42,7 +45,12 @@ final class FloatingControls extends ChangeNotifier {
   }
 
   Future<void> setVisible(bool value) async {
-    if (_busy || _disposed || visible == value) return;
+    if (_disposed) return;
+    if (_busy) {
+      _pendingVisibility = value;
+      return;
+    }
+    if (visible == value) return;
     _busy = true;
     try {
       if (value) {
@@ -54,15 +62,27 @@ final class FloatingControls extends ChangeNotifier {
       );
       visible = value;
       errorCode = null;
+      if (value && !_disposed && _changedWhileShowing) {
+        _changedWhileShowing = false;
+        await _update();
+      }
     } on NativePlatformException catch (error) {
       errorCode = error.code;
     } finally {
       _busy = false;
+      final pending = _pendingVisibility;
+      _pendingVisibility = null;
+      if (_disposed) {
+        if (visible) unawaited(_hide());
+      } else if (pending != null && pending != visible) {
+        await setVisible(pending);
+      }
       if (!_disposed) notifyListeners();
     }
   }
 
   void windowClosed() {
+    if (_busy) _pendingVisibility = false;
     visible = false;
     if (!_disposed) notifyListeners();
   }
