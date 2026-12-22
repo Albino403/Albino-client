@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:albino_client/core/platform/native_channel.dart';
 import 'package:albino_client/core/platform/native_platform_exception.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 
 /// Windows virtual-key codes and RegisterHotKey modifier flags.
 final class ShortcutBinding {
@@ -30,25 +29,21 @@ final class ControlShortcuts extends ChangeNotifier {
     required this.onCommand,
     this.bindings = defaultShortcuts,
   }) {
-    _events.setMethodCallHandler(_handleEvent);
+    _native.setEventHandler(_handleEvent);
   }
 
   final Future<void> Function(String) onCommand;
   final List<ShortcutBinding> bindings;
   final _native = NativeChannel();
-  static const _events = MethodChannel(NativeChannel.channelName);
   bool enabled = false;
   String? errorCode;
   bool _disposed = false;
   bool _busy = false;
 
-  Future<Object?> _handleEvent(MethodCall call) async {
-    if (call.method == 'control.command' &&
-        call.arguments is String &&
-        !_disposed) {
-      await onCommand(call.arguments as String);
+  Future<void> _handleEvent(String method, Object? arguments) async {
+    if (method == 'control.command' && arguments is String && !_disposed) {
+      await onCommand(arguments);
     }
-    return null;
   }
 
   Future<void> setEnabled(bool value) async {
@@ -84,7 +79,7 @@ final class ControlShortcuts extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    _events.setMethodCallHandler(null);
+    _native.setEventHandler(null);
     if (enabled || _busy) unawaited(_unregister());
     super.dispose();
   }
