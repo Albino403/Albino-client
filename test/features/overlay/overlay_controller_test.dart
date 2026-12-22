@@ -50,6 +50,35 @@ void main() {
     );
   });
 
+  test('notifies once when the tracked target closes', () async {
+    var closed = 0;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'overlay.getStatus') {
+        return <String, Object>{
+          'state': 'target_closed',
+          'tracking': false,
+          'visible': false,
+          'x': 0,
+          'y': 0,
+          'width': 0,
+          'height': 0,
+          'dpi': 96,
+        };
+      }
+      return null;
+    });
+    final controller = OverlayController(
+      channel: NativeChannel(channel: channel),
+      onTargetClosed: () async {
+        closed++;
+      },
+    );
+    addTearDown(controller.dispose);
+    await controller.start();
+    await controller.stop();
+    expect(closed, 1);
+  });
+
   test('controls use the shared native channel in lifecycle order', () async {
     final calls = <String>[];
     messenger.setMockMethodCallHandler(channel, (call) async {

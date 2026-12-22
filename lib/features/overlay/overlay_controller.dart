@@ -8,10 +8,11 @@ import 'package:flutter/foundation.dart';
 
 /// Single-owner PoC controls. NativeChannel owns native error conversion.
 final class OverlayController extends ChangeNotifier {
-  OverlayController({NativeChannel? channel})
+  OverlayController({NativeChannel? channel, this.onTargetClosed})
     : _channel = channel ?? NativeChannel();
 
   final NativeChannel _channel;
+  final Future<void> Function()? onTargetClosed;
   bool busy = false;
   String status = '오버레이 대기';
   OverlaySnapshot? snapshot;
@@ -113,10 +114,15 @@ final class OverlayController extends ChangeNotifier {
     try {
       final data = await _channel.invoke<Object?>('overlay.getStatus');
       if (_disposed) return;
+      final previous = snapshot?.state;
       snapshot = OverlaySnapshot.fromMap(data);
       if (snapshot?.tracking == false) {
         _timer?.cancel();
         _timer = null;
+      }
+      if (snapshot?.state == 'target_closed' && previous != 'target_closed') {
+        final callback = onTargetClosed;
+        if (callback != null) unawaited(callback());
       }
       notifyListeners();
     } on NativePlatformException catch (error) {
