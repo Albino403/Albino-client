@@ -5,6 +5,7 @@ import 'package:albino_client/features/overlay/translation_session.dart';
 import 'package:albino_client/features/translator/compact_popup.dart';
 import 'package:albino_client/features/translator/desktop_workspace.dart';
 import 'package:albino_client/features/translator/translation_preview.dart';
+import 'package:albino_client/features/translator/translation_settings.dart';
 import 'package:flutter/material.dart';
 
 /// Compact desktop workspace based on the popup design.
@@ -22,6 +23,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   late final _floating = FloatingControls(_session);
   ControlShortcuts? _controls;
   String _source = '자동 감지 · 영어';
+  TranslationSettings _translationSettings = const TranslationSettings();
   String _mode = '화면 글자';
   Rect? _region;
   bool _personal = false;
@@ -65,6 +67,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
 
   void _resetForm() => setState(() {
     _source = '자동 감지 · 영어';
+    _translationSettings = _translationSettings.copyWith(source: _source);
     _mode = '화면 글자';
     _region = null;
   });
@@ -86,39 +89,20 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   }
 
   Future<void> _settings() async {
-    final action = await showDialog<_SettingsAction>(
+    final action = await showDialog<Object>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('설정'),
-        content: const Text(
-          '언어와 번역 대상은 현재 UI 미리보기 설정입니다. 실제 인식·번역 연결 시 적용됩니다.',
-        ),
-        actions: [
-          if (widget.isDevelopment && !_active && !_session.busy)
-            TextButton(
-              onPressed: () =>
-                  Navigator.pop(context, _SettingsAction.diagnostics),
-              child: const Text('개발 진단'),
-            ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, _SettingsAction.reset),
-            child: const Text('기본값 복원'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('확인'),
-          ),
-        ],
+      builder: (context) => TranslationSettingsDialog(
+        initial: _translationSettings.copyWith(source: _source),
+        showDiagnostics: widget.isDevelopment && !_active && !_session.busy,
       ),
     );
     if (!mounted) return;
-    if (action == _SettingsAction.diagnostics) {
+    if (action == settingsDiagnostics) {
       await _openDiagnostics();
-    } else if (action == _SettingsAction.reset) {
+    } else if (action is TranslationSettings) {
       setState(() {
-        _source = '자동 감지 · 영어';
-        _mode = '화면 글자';
-        _region = null;
+        _translationSettings = action;
+        _source = action.source;
       });
     }
   }
@@ -175,7 +159,10 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       source: _source,
       mode: _mode,
       hasRegion: _region != null,
-      onSourceChanged: (value) => setState(() => _source = value),
+      onSourceChanged: (value) => setState(() {
+        _source = value;
+        _translationSettings = _translationSettings.copyWith(source: value);
+      }),
       onModeChanged: (value) => setState(() => _mode = value),
       onRegionChanged: _changeRegion,
       onSettings: _settings,
@@ -204,8 +191,6 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     };
   }
 }
-
-enum _SettingsAction { reset, diagnostics }
 
 class _Notice extends StatelessWidget {
   const _Notice({required this.title, required this.detail});
