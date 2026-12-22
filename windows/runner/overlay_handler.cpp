@@ -41,6 +41,20 @@ LRESULT CALLBACK OverlayHandler::WindowProc(HWND window, UINT message,
   }
   if (message == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
   if (message == WM_NCHITTEST) return HTTRANSPARENT;
+  // Only overlay.close/stop/detach own the window lifetime; ignore external closes.
+  if (message == WM_CLOSE) return 0;
+  if (message == WM_NCDESTROY) {
+    SetWindowLongPtrW(window, GWLP_USERDATA, 0);
+    // Destroyed outside CloseWindow(): drop the stale handle so create/start rebuild it.
+    if (self && self->window_ == window) {
+      self->window_ = nullptr;
+      self->tracking_ = false;
+      self->visible_ = false;
+      self->requested_visible_ = false;
+      self->state_ = self->target_ ? "attached" : "idle";
+    }
+    return DefWindowProcW(window, message, wparam, lparam);
+  }
   if (self && message == WM_TIMER && wparam == kTrackingTimer) {
     self->UpdateTarget();
     return 0;
