@@ -10,6 +10,7 @@
 #include <memory>
 #include "overlay_handler.h"
 #include "hotkey_handler.h"
+#include "control_window.h"
 
 class NativeChannel {
  public:
@@ -24,6 +25,7 @@ class NativeChannel {
  private:
   OverlayHandler overlay_handler_;
   HotkeyHandler hotkey_handler_;
+  ControlWindow control_window_;
   void HandleMethodCall(
       const flutter::MethodCall<flutter::EncodableValue>& method_call,
       std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
