@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:albino_client/features/overlay/translation_frame.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +11,57 @@ void main() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+  test('stop waits for an in-flight frame instead of being dropped', () async {
+    final started = Completer<void>();
+    final finish = Completer<void>();
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      if (call.method == 'overlay.setFrame') {
+        started.complete();
+        await finish.future;
+        return true;
+      }
+      return null;
+    });
+    final session = TranslationSession();
+    addTearDown(session.dispose);
+    await session.start(useMock: false);
+    final frame = session.acceptFrame(mockTranslationFrame(1));
+    await started.future;
+    final stop = session.stop();
+    finish.complete();
+    await Future.wait([frame, stop]);
+    expect(session.state, TranslationState.stopped);
+    expect(calls.sublist(calls.length - 2), [
+      'overlay.hide',
+      'overlay.clearFrame',
+    ]);
+  });
+
+  test('a native failure requests upstream stop', () async {
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'overlay.setFrame') {
+        throw PlatformException(code: 'invalid_frame');
+      }
+      return null;
+    });
+    final session = TranslationSession();
+    final commands = <TranslationCommand>[];
+    final subscription = session.commands.listen(commands.add);
+    await session.start(useMock: false);
+    await session.acceptFrame(mockTranslationFrame(1));
+    await Future<void>.delayed(Duration.zero);
+    expect(session.state, TranslationState.error);
+    expect(commands, [TranslationCommand.start, TranslationCommand.stop]);
+    await session.stop();
+    await Future<void>.delayed(Duration.zero);
+    expect(session.state, TranslationState.stopped);
+    expect(commands, [TranslationCommand.start, TranslationCommand.stop]);
+    await subscription.cancel();
+    session.dispose();
+  });
 
   test(
     'exposes commands without generating mock frames for integration',
