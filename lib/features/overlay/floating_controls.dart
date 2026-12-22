@@ -39,15 +39,18 @@ final class FloatingControls extends ChangeNotifier {
   Future<void> setVisible(bool value) async {
     if (_busy || _disposed || visible == value) return;
     _busy = true;
+    final sentState = session.state;
     try {
       if (value) {
-        await _native.invoke<void>('controlWindow.update', session.state.name);
+        await _native.invoke<void>('controlWindow.update', sentState.name);
       }
       await _native.invoke<void>(
         value ? 'controlWindow.show' : 'controlWindow.hide',
       );
       visible = value;
       errorCode = null;
+      // The session may change while the window is being shown.
+      if (value && !_disposed && session.state != sentState) await _update();
     } on NativePlatformException catch (error) {
       errorCode = error.code;
     } finally {
