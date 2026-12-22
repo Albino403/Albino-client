@@ -57,4 +57,32 @@ void main() {
     expect(shortcuts.errorCode, 'hotkey_registration_failed');
     shortcuts.dispose();
   });
+
+  test(
+    'keeps registration state on release failure and retries on disposal',
+    () async {
+      final calls = <String>[];
+      var failRelease = true;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.method);
+        if (call.method == 'hotkey.unregister' && failRelease) {
+          throw PlatformException(code: 'hotkey_unregister_failed');
+        }
+        return null;
+      });
+      final shortcuts = ControlShortcuts(onCommand: (_) async {});
+      await shortcuts.setEnabled(true);
+      await shortcuts.setEnabled(false);
+      expect(shortcuts.enabled, isTrue);
+      expect(shortcuts.errorCode, 'hotkey_unregister_failed');
+      failRelease = false;
+      shortcuts.dispose();
+      await Future<void>.delayed(Duration.zero);
+      expect(calls, [
+        'hotkey.register',
+        'hotkey.unregister',
+        'hotkey.unregister',
+      ]);
+    },
+  );
 }
