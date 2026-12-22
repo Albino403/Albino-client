@@ -9,6 +9,7 @@ project(runner LANGUAGES CXX)
 add_executable(${BINARY_NAME} WIN32
   "control_window.cpp"
   "flutter_window.cpp"
+  "flutter_control_window.cpp"
   "hotkey_handler.cpp"
   "main.cpp"
   "native_channel.cpp"
