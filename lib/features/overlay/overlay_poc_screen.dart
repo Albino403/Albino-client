@@ -1,3 +1,4 @@
+import 'package:albino_client/features/overlay/control_shortcuts.dart';
 import 'package:albino_client/features/overlay/overlay_controller.dart';
 import 'package:albino_client/features/overlay/translation_controls.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
@@ -14,12 +15,14 @@ class _OverlayPocScreenState extends State<OverlayPocScreen> {
   final _controller = OverlayController();
   final _hwnd = TextEditingController();
   final _session = TranslationSession();
+  late final _shortcuts = ControlShortcuts(onCommand: _session.handleCommand);
 
   @override
   void dispose() {
     _controller.dispose();
     _hwnd.dispose();
     _session.dispose();
+    _shortcuts.dispose();
     super.dispose();
   }
 
@@ -76,6 +79,20 @@ class _OverlayPocScreenState extends State<OverlayPocScreen> {
               ),
             const Divider(),
             TranslationControls(session: _session),
+            ListenableBuilder(
+              listenable: _shortcuts,
+              builder: (context, _) => Column(
+                children: [
+                  TextButton(
+                    onPressed: () => _shortcuts.setEnabled(!_shortcuts.enabled),
+                    child: Text(_shortcuts.enabled ? '전역 단축키 해제' : '전역 단축키 등록'),
+                  ),
+                  const Text('Ctrl+Alt+P 일시정지 / O 원본 / H 표시 / Q 종료'),
+                  if (_shortcuts.errorCode case final code?)
+                    Text('단축키 오류 $code'),
+                ],
+              ),
+            ),
           ],
         ),
       ),
