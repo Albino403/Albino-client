@@ -2,19 +2,55 @@ import 'dart:async';
 
 import 'package:albino_client/core/platform/native_channel.dart';
 import 'package:albino_client/core/platform/native_platform_exception.dart';
+import 'package:albino_client/features/overlay/overlay_frame_sender.dart';
+import 'package:albino_client/features/overlay/translation_frame.dart';
 import 'package:flutter/foundation.dart';
 
 /// Single-owner PoC controls. NativeChannel owns native error conversion.
 final class OverlayController extends ChangeNotifier {
-  OverlayController({NativeChannel? channel})
+  OverlayController({NativeChannel? channel, this.onTargetClosed})
     : _channel = channel ?? NativeChannel();
 
   final NativeChannel _channel;
+  final Future<void> Function()? onTargetClosed;
   bool busy = false;
   String status = '오버레이 대기';
   OverlaySnapshot? snapshot;
   Timer? _timer;
   bool _reading = false;
+  int _mockId = 0;
+
+  Future<void> sendMockFrame() async {
+    if (busy || _disposed) return;
+    busy = true;
+    notifyListeners();
+    try {
+      final sender = OverlayFrameSender(channel: _channel);
+      final accepted = await sender.send(mockTranslationFrame(_mockId++));
+      status = accepted ? 'Mock 프레임 표시 요청 완료' : '오래된 프레임 무시';
+    } on NativePlatformException catch (error) {
+      status = '프레임 전송 실패: ${error.code}';
+    } finally {
+      busy = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  Future<void> clearFrame() async {
+    if (busy || _disposed) return;
+    busy = true;
+    notifyListeners();
+    try {
+      await OverlayFrameSender(channel: _channel).clear();
+      _mockId = 0;
+      status = '프레임 초기화 완료';
+    } on NativePlatformException catch (error) {
+      status = '프레임 초기화 실패: ${error.code}';
+    } finally {
+      busy = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
 
   Future<void> create() => _execute('create');
   Future<void> show() => _execute('show');
@@ -78,10 +114,15 @@ final class OverlayController extends ChangeNotifier {
     try {
       final data = await _channel.invoke<Object?>('overlay.getStatus');
       if (_disposed) return;
+      final previous = snapshot?.state;
       snapshot = OverlaySnapshot.fromMap(data);
       if (snapshot?.tracking == false) {
         _timer?.cancel();
         _timer = null;
+      }
+      if (snapshot?.state == 'target_closed' && previous != 'target_closed') {
+        final callback = onTargetClosed;
+        if (callback != null) unawaited(callback());
       }
       notifyListeners();
     } on NativePlatformException catch (error) {
