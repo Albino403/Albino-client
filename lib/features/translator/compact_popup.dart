@@ -1,3 +1,8 @@
+import 'package:albino_client/core/theme/app_buttons.dart';
+import 'package:albino_client/core/theme/app_colors.dart';
+import 'package:albino_client/core/theme/app_gradients.dart';
+import 'package:albino_client/core/theme/app_radius.dart';
+import 'package:albino_client/core/theme/app_typography.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
 import 'package:albino_client/features/settings/domain/translation_mode.dart';
 import 'package:albino_client/features/translator/desktop_panels.dart';
@@ -81,42 +86,22 @@ class CompactPopup extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Theme(
     data: Theme.of(context).copyWith(
-      textTheme: figmaTextTheme(context, color: const Color(0xff171b27)),
+      textTheme: figmaTextTheme(context, color: DesktopStyle.ink),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: const Color(0xff5755e7),
-          foregroundColor: Colors.white,
+        style: AppButtons.primary(
           minimumSize: const Size(90, 38),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          textStyle: const TextStyle(
-            fontFamily: 'Noto Sans KR',
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
+          fontSize: 13,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          backgroundColor: Colors.white,
-          foregroundColor: const Color(0xff171b27),
-          minimumSize: const Size(0, 38),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          side: const BorderSide(color: Color(0xffd2d5df)),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        ),
+        style: AppButtons.soft(minimumSize: const Size(0, 38), fontSize: 13),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: const Color(0xff5f6676),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          textStyle: const TextStyle(fontFamily: 'Noto Sans KR', fontSize: 13),
-        ),
+        style: AppButtons.soft(minimumSize: const Size(0, 38), fontSize: 13),
       ),
     ),
     child: Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: DesktopStyle.background,
       body: SafeArea(child: active ? _running() : _idle()),
     ),
   );
@@ -148,105 +133,83 @@ class CompactPopup extends StatelessWidget {
     errorNotice: errorNotice,
   );
 
-  Widget _idle() => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      SizedBox(
-        height: 59,
-        child: GestureDetector(
-          onPanStart: onDrag == null ? null : (_) => onDrag!(),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                Image.asset(
-                  'assets/images/albino_logo.png',
-                  width: 28,
-                  height: 28,
-                ),
-                const SizedBox(width: 10),
-                const Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '알비노',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Text(
-                        '실시간 화면 번역',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: DesktopStyle.muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                TextButton(
-                  style: TextButton.styleFrom(
-                    backgroundColor: const Color(0xfff1f2f7),
-                    foregroundColor: const Color(0xff5f6676),
-                    minimumSize: const Size(44, 24),
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    textStyle: const TextStyle(
-                      fontFamily: 'Noto Sans KR',
-                      fontSize: 12,
-                    ),
-                  ),
-                  onPressed: onSettings,
-                  child: const Text('설정'),
-                ),
-                if (onClose != null)
-                  IconButton(
-                    tooltip: '작은 창 닫기',
-                    onPressed: onClose,
-                    icon: const Icon(Icons.close, size: 16),
-                    constraints: const BoxConstraints.tightFor(
-                      width: 28,
-                      height: 28,
-                    ),
-                    padding: EdgeInsets.zero,
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-      const Divider(height: 1, color: DesktopStyle.border),
-      Expanded(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: _beforeStart(),
-        ),
-      ),
-      const Divider(height: 1, color: DesktopStyle.border),
-      ColoredBox(
-        color: const Color(0xfff6f7fb),
+  Widget _idle() => WindowsFrame(
+    fill: true,
+    rounded: false,
+    header: SizedBox(
+      height: 59,
+      child: GestureDetector(
+        onPanStart: onDrag == null ? null : (_) => onDrag!(),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
-              const Spacer(),
-              TextButton(onPressed: onCancel, child: const Text('취소')),
-              const SizedBox(width: 6),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xff5755e7),
-                ),
-                onPressed: busy ? null : onStart,
-                child: const Text('번역 시작'),
+              Image.asset(
+                'assets/images/albino_logo.png',
+                width: 28,
+                height: 28,
               ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('알비노', style: TextStyle(fontSize: 14)),
+                    Text(
+                      '실시간 화면 번역',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: AppColors.textInverseMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              TextButton(
+                style: AppButtons.soft(
+                  minimumSize: const Size(48, 28),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  fontSize: 12,
+                ),
+                onPressed: onSettings,
+                child: const Text('설정'),
+              ),
+              if (onClose != null)
+                IconButton(
+                  tooltip: '작은 창 닫기',
+                  onPressed: onClose,
+                  icon: const Icon(Icons.close, size: 16),
+                  color: AppColors.textInverse,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 28,
+                    height: 28,
+                  ),
+                  padding: EdgeInsets.zero,
+                ),
             ],
           ),
         ),
       ),
-    ],
+    ),
+    body: SingleChildScrollView(
+      padding: const EdgeInsets.all(12),
+      child: _beforeStart(),
+    ),
+    footer: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          const Spacer(),
+          TextButton(onPressed: onCancel, child: const Text('취소')),
+          const SizedBox(width: 6),
+          FilledButton(
+            onPressed: busy ? null : onStart,
+            child: const Text('번역 시작'),
+          ),
+        ],
+      ),
+    ),
   );
 
   Widget _beforeStart() => Column(
@@ -267,9 +230,10 @@ class CompactPopup extends StatelessWidget {
             isExpanded: true,
             isDense: true,
             style: const TextStyle(
-              fontFamily: 'Noto Sans KR',
+              fontFamily: AppTypography.family,
+              fontFamilyFallback: AppTypography.fallback,
               fontSize: 13,
-              color: Color(0xff171b27),
+              color: DesktopStyle.ink,
             ),
             icon: const SizedBox.shrink(),
             items: const ['자동 감지 · 영어', '영어']
@@ -295,31 +259,31 @@ class CompactPopup extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(2),
           decoration: BoxDecoration(
-            color: const Color(0xfff1f2f7),
-            borderRadius: BorderRadius.circular(9),
+            color: AppColors.backgroundSubtle,
+            borderRadius: BorderRadius.circular(16),
           ),
           child: Row(
             children: [
               for (final value in TranslationMode.values)
                 Expanded(
                   child: Material(
-                    color: mode == value ? Colors.white : Colors.transparent,
-                    borderRadius: BorderRadius.circular(7),
+                    type: MaterialType.transparency,
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(7),
+                      borderRadius: BorderRadius.circular(14),
                       onTap: () => onModeChanged(value),
-                      child: Padding(
+                      child: Ink(
+                        decoration: BoxDecoration(
+                          gradient: mode == value ? AppGradients.primary : null,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                         padding: const EdgeInsets.symmetric(vertical: 4),
                         child: Text(
                           value.label,
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 12,
-                            fontWeight: mode == value
-                                ? FontWeight.w700
-                                : FontWeight.w400,
                             color: mode == value
-                                ? DesktopStyle.ink
+                                ? AppColors.textInverse
                                 : DesktopStyle.muted,
                           ),
                         ),
@@ -361,14 +325,8 @@ class _FieldLabel extends StatelessWidget {
   const _FieldLabel(this.text);
   final String text;
   @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: const TextStyle(
-      fontSize: 12,
-      fontWeight: FontWeight.w600,
-      color: DesktopStyle.ink,
-    ),
-  );
+  Widget build(BuildContext context) =>
+      Text(text, style: const TextStyle(fontSize: 12, color: DesktopStyle.ink));
 }
 
 class _FieldBox extends StatelessWidget {
@@ -377,12 +335,12 @@ class _FieldBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     height: 34,
-    padding: const EdgeInsets.symmetric(horizontal: 10),
+    padding: const EdgeInsets.symmetric(horizontal: 14),
     alignment: Alignment.centerLeft,
     decoration: BoxDecoration(
       color: Colors.white,
       border: Border.all(color: DesktopStyle.border),
-      borderRadius: BorderRadius.circular(9),
+      borderRadius: BorderRadius.circular(17),
     ),
     child: child,
   );
@@ -405,10 +363,7 @@ class _ToggleRow extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-            ),
+            Text(title, style: const TextStyle(fontSize: 13)),
             Text(
               subtitle,
               style: const TextStyle(fontSize: 11, color: DesktopStyle.muted),
@@ -428,8 +383,8 @@ class _Hint extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
     decoration: BoxDecoration(
-      color: const Color(0xfff1f2f7),
-      borderRadius: BorderRadius.circular(8),
+      color: AppColors.backgroundSubtle,
+      borderRadius: BorderRadius.circular(AppRadius.medium),
     ),
     child: Text(
       text,

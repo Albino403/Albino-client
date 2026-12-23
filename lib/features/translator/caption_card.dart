@@ -37,11 +37,7 @@ class CaptionCard extends StatelessWidget {
           children: [
             const Text(
               '영상 자막',
-              style: TextStyle(
-                fontSize: 16,
-                height: 23 / 16,
-                fontWeight: FontWeight.w700,
-              ),
+              style: TextStyle(fontSize: 16, height: 23 / 16),
             ),
             const SizedBox(height: 10),
             if (!active)
@@ -82,13 +78,7 @@ class CaptionCard extends StatelessWidget {
                         ),
                       ),
                       if (caption.translatedText case final translated?)
-                        Text(
-                          translated,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                        Text(translated, style: const TextStyle(fontSize: 14)),
                     ],
                   ),
                 ),

@@ -1,5 +1,10 @@
 import 'dart:math' as math;
 
+import 'package:albino_client/core/theme/app_buttons.dart';
+import 'package:albino_client/core/theme/app_colors.dart';
+import 'package:albino_client/core/theme/app_gradients.dart';
+import 'package:albino_client/core/theme/app_radius.dart';
+import 'package:albino_client/core/theme/app_typography.dart';
 import 'package:albino_client/features/captions/presentation/caption_controller.dart';
 import 'package:albino_client/features/capture/domain/captured_frame.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
@@ -90,7 +95,8 @@ class DesktopWorkspace extends StatelessWidget {
       backgroundColor: DesktopColors.background,
       body: DefaultTextStyle.merge(
         style: const TextStyle(
-          fontFamily: 'Noto Sans KR',
+          fontFamily: AppTypography.family,
+          fontFamilyFallback: AppTypography.fallback,
           letterSpacing: 0,
           height: 1.448,
           color: DesktopColors.text,
@@ -108,22 +114,34 @@ class DesktopWorkspace extends StatelessWidget {
                 child: LayoutBuilder(
                   builder: (context, viewport) => SingleChildScrollView(
                     key: ValueKey(section),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 28,
-                      vertical: section == DesktopSection.home ? 26 : 20,
+                    // The gradient scrolls along, so a title stays on its
+                    // dark part.
+                    child: Container(
+                      constraints: BoxConstraints(
+                        minHeight: viewport.maxHeight,
+                      ),
+                      decoration: const BoxDecoration(
+                        gradient: AppGradients.background,
+                      ),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 28,
+                        vertical: section == DesktopSection.home ? 26 : 20,
+                      ),
+                      child: switch (section) {
+                        DesktopSection.home => HomeLanding(
+                          onPersonal: () =>
+                              onSectionChanged(DesktopSection.personal),
+                          onBroadcast: () =>
+                              onSectionChanged(DesktopSection.broadcast),
+                        ),
+                        DesktopSection.personal => _personal(
+                          viewport.maxHeight,
+                        ),
+                        DesktopSection.broadcast => BroadcastPreview(
+                          showStateExamples: showDevelopmentPreview,
+                        ),
+                      },
                     ),
-                    child: switch (section) {
-                      DesktopSection.home => HomeLanding(
-                        onPersonal: () =>
-                            onSectionChanged(DesktopSection.personal),
-                        onBroadcast: () =>
-                            onSectionChanged(DesktopSection.broadcast),
-                      ),
-                      DesktopSection.personal => _personal(viewport.maxHeight),
-                      DesktopSection.broadcast => BroadcastPreview(
-                        showStateExamples: showDevelopmentPreview,
-                      ),
-                    },
                   ),
                 ),
               ),
@@ -164,12 +182,18 @@ class DesktopWorkspace extends StatelessWidget {
       if (errorNotice != null) ...[const SizedBox(height: 12), errorNotice!],
       if (controlsError != null) ...[
         const SizedBox(height: 12),
-        Text('작은 제어 창을 열지 못했어요. 다시 시도하세요. ($controlsError)'),
+        DesktopCard(
+          padding: const EdgeInsets.all(14),
+          child: Text('작은 제어 창을 열지 못했어요. 다시 시도하세요. ($controlsError)'),
+        ),
       ],
       if (shortcutsFailed) ...[
         const SizedBox(height: 12),
-        const Text(
-          '단축키를 켜지 못했어요. 다른 프로그램이 같은 단축키를 쓰고 있을 수 있어요. 번역은 버튼으로 조작할 수 있어요.',
+        const DesktopCard(
+          padding: EdgeInsets.all(14),
+          child: Text(
+            '단축키를 켜지 못했어요. 다른 프로그램이 같은 단축키를 쓰고 있을 수 있어요. 번역은 버튼으로 조작할 수 있어요.',
+          ),
         ),
       ],
       if (mode.usesAudio) ...[
@@ -232,9 +256,9 @@ class DesktopWorkspace extends StatelessWidget {
                       captions.status == CaptionStatus.failed =>
                 const DesktopBadge(
                   '자막 오류',
-                  background: DesktopColors.broadcastSoft,
+                  background: DesktopColors.dangerSoft,
                   dot: DesktopColors.danger,
-                  foreground: DesktopColors.broadcastDark,
+                  foreground: DesktopColors.dangerDark,
                 ),
               TranslationState.running when waiting => const DesktopBadge(
                 '표시 대기',
@@ -244,16 +268,16 @@ class DesktopWorkspace extends StatelessWidget {
                 const DesktopBadge('번역 숨김'),
               TranslationState.running => const DesktopBadge(
                 '번역 중',
-                background: DesktopColors.accessibilitySoft,
-                dot: DesktopColors.accessibility,
+                background: DesktopColors.runningSoft,
+                dot: DesktopColors.running,
                 foreground: DesktopColors.text,
               ),
               TranslationState.paused => const DesktopBadge('일시정지'),
               TranslationState.error => const DesktopBadge(
                 '연결 오류',
-                background: DesktopColors.broadcastSoft,
+                background: DesktopColors.dangerSoft,
                 dot: DesktopColors.danger,
-                foreground: DesktopColors.broadcastDark,
+                foreground: DesktopColors.dangerDark,
               ),
               _ => const DesktopBadge('대기 중'),
             },
@@ -273,15 +297,11 @@ class DesktopWorkspace extends StatelessWidget {
           children: [
             if (active) ...[
               if (mode.usesScreen) ...[
-                const Text(
-                  '원본 보기',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-                ),
+                const Text('원본 보기', style: TextStyle(fontSize: 14)),
                 const SizedBox(width: 8),
                 WindowsToggle(
                   label: '원본 보기',
                   value: session.original,
-                  color: DesktopColors.personal,
                   onChanged: session.busy
                       ? null
                       : (_) => session.toggleOriginal(),
@@ -299,7 +319,7 @@ class DesktopWorkspace extends StatelessWidget {
               const SizedBox(width: 10),
               DesktopSecondaryButton(
                 label: '종료',
-                borderColor: DesktopColors.danger,
+                danger: true,
                 onPressed: session.busy ? null : session.stop,
               ),
             ] else ...[
@@ -311,14 +331,7 @@ class DesktopWorkspace extends StatelessWidget {
                 const SizedBox(width: 10),
               ],
               FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: DesktopColors.personal,
-                  minimumSize: const Size(0, 40),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
+                style: AppButtons.primary(),
                 onPressed: session.busy ? null : onStart,
                 child: const Text('번역 시작'),
               ),
@@ -352,13 +365,7 @@ class DesktopWorkspace extends StatelessWidget {
               child: Row(
                 children: [
                   const Expanded(
-                    child: Text(
-                      '화면 미리보기',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    child: Text('화면 미리보기', style: TextStyle(fontSize: 14)),
                   ),
                   if (!active) const DesktopBadge('예시 화면'),
                 ],
@@ -394,10 +401,7 @@ class _Sidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: 220,
-    decoration: const BoxDecoration(
-      color: Colors.white,
-      border: Border(right: BorderSide(color: DesktopColors.border)),
-    ),
+    color: AppColors.night,
     child: LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
         child: ConstrainedBox(
@@ -416,7 +420,7 @@ class _Sidebar extends StatelessWidget {
                       child: Row(
                         children: [
                           Image.asset(
-                            'assets/images/albino_logo.png',
+                            'assets/images/albino_symbol_white.png',
                             width: 36,
                             height: 36,
                             excludeFromSemantics: true,
@@ -430,7 +434,7 @@ class _Sidebar extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 22,
                                   height: 31 / 22,
-                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textInverse,
                                 ),
                               ),
                             ),
@@ -444,30 +448,19 @@ class _Sidebar extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12,
                         height: 17 / 12,
-                        fontWeight: FontWeight.w700,
-                        color: DesktopColors.textSecondary,
+                        color: AppColors.textInverseMuted,
                       ),
                     ),
-                    _item(
-                      DesktopSection.home,
-                      '홈',
-                      DesktopIconShape.home,
-                      DesktopColors.text,
-                      DesktopColors.subtle,
-                    ),
+                    _item(DesktopSection.home, '홈', DesktopIconShape.home),
                     _item(
                       DesktopSection.personal,
                       '개인 번역',
                       DesktopIconShape.translate,
-                      DesktopColors.personalDark,
-                      DesktopColors.personalSoft,
                     ),
                     _item(
                       DesktopSection.broadcast,
                       '방송',
                       DesktopIconShape.broadcast,
-                      DesktopColors.broadcastDark,
-                      DesktopColors.broadcastSoft,
                     ),
                     _NavigationItem(
                       icon: DesktopIconShape.settings,
@@ -476,9 +469,17 @@ class _Sidebar extends StatelessWidget {
                     ),
                   ],
                 ),
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(8, 24, 8, 8),
-                  child: Column(
+                Container(
+                  margin: const EdgeInsets.only(top: 24),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.textInverse.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(AppRadius.medium),
+                  ),
+                  child: const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
@@ -486,8 +487,7 @@ class _Sidebar extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 12,
                           height: 17 / 12,
-                          fontWeight: FontWeight.w700,
-                          color: DesktopColors.textSecondary,
+                          color: AppColors.textInverse,
                         ),
                       ),
                       SizedBox(height: 5),
@@ -496,7 +496,7 @@ class _Sidebar extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 12,
                           height: 17 / 12,
-                          color: DesktopColors.textSecondary,
+                          color: AppColors.textInverseMuted,
                         ),
                       ),
                     ],
@@ -510,21 +510,14 @@ class _Sidebar extends StatelessWidget {
     ),
   );
 
-  Widget _item(
-    DesktopSection value,
-    String label,
-    DesktopIconShape icon,
-    Color color,
-    Color background,
-  ) => _NavigationItem(
-    key: ValueKey('nav-${value.name}'),
-    icon: icon,
-    label: label,
-    selected: section == value,
-    selectedColor: color,
-    selectedBackground: background,
-    onTap: () => onSectionChanged(value),
-  );
+  Widget _item(DesktopSection value, String label, DesktopIconShape icon) =>
+      _NavigationItem(
+        key: ValueKey('nav-${value.name}'),
+        icon: icon,
+        label: label,
+        selected: section == value,
+        onTap: () => onSectionChanged(value),
+      );
 }
 
 class _NavigationItem extends StatelessWidget {
@@ -533,21 +526,18 @@ class _NavigationItem extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.selected = false,
-    this.selectedColor = DesktopColors.text,
-    this.selectedBackground = DesktopColors.subtle,
     super.key,
   });
 
   final DesktopIconShape icon;
   final String label;
   final bool selected;
-  final Color selectedColor;
-  final Color selectedBackground;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? selectedColor : DesktopColors.textSecondary;
+    final color = selected ? AppColors.night : AppColors.textInverseMuted;
+    const shape = StadiumBorder();
     return Padding(
       padding: const EdgeInsets.only(top: 5),
       child: Semantics(
@@ -555,13 +545,18 @@ class _NavigationItem extends StatelessWidget {
         // Windows reports an explicit false as selected.
         selected: selected ? true : null,
         child: Material(
-          color: selected ? selectedBackground : Colors.transparent,
-          borderRadius: BorderRadius.circular(9),
+          type: MaterialType.transparency,
           child: InkWell(
-            borderRadius: BorderRadius.circular(9),
+            customBorder: shape,
+            focusColor: AppColors.lavender.withValues(alpha: 0.35),
+            hoverColor: AppColors.lavender.withValues(alpha: 0.15),
             onTap: onTap,
-            child: SizedBox(
+            child: Ink(
               height: 44,
+              decoration: ShapeDecoration(
+                shape: shape,
+                gradient: selected ? AppGradients.soft : null,
+              ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Row(
@@ -571,12 +566,10 @@ class _NavigationItem extends StatelessWidget {
                     Text(
                       label,
                       style: TextStyle(
-                        fontFamily: 'Noto Sans KR',
+                        fontFamily: AppTypography.family,
+                        fontFamilyFallback: AppTypography.fallback,
                         fontSize: 14,
                         height: 20 / 14,
-                        fontWeight: selected
-                            ? FontWeight.w700
-                            : FontWeight.w500,
                         color: color,
                       ),
                     ),
@@ -608,11 +601,13 @@ class _ModePicker extends StatelessWidget {
         minimumSize: const Size(0, 36),
         padding: const EdgeInsets.symmetric(horizontal: 10),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        selectedBackgroundColor: DesktopColors.personalSoft,
-        selectedForegroundColor: DesktopColors.personalDark,
+        backgroundColor: DesktopColors.subtle,
+        foregroundColor: DesktopColors.textSecondary,
+        selectedBackgroundColor: DesktopColors.personal,
+        selectedForegroundColor: AppColors.textInverse,
         side: const BorderSide(color: DesktopColors.borderStrong),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        textStyle: const TextStyle(fontFamily: 'Noto Sans KR', fontSize: 13),
+        shape: const StadiumBorder(),
+        textStyle: AppTypography.base.copyWith(fontSize: 13),
       ),
       segments: [
         for (final value in TranslationMode.values)
@@ -652,11 +647,7 @@ class _ToolbarField extends StatelessWidget {
           value,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontSize: 14,
-            height: 20 / 14,
-            fontWeight: FontWeight.w700,
-          ),
+          style: const TextStyle(fontSize: 14, height: 20 / 14),
         ),
       ),
     ],
@@ -695,11 +686,7 @@ class _SentencesCard extends StatelessWidget {
                 const Expanded(
                   child: Text(
                     '인식된 문장',
-                    style: TextStyle(
-                      fontSize: 16,
-                      height: 23 / 16,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: TextStyle(fontSize: 16, height: 23 / 16),
                   ),
                 ),
                 if (active && result != null)
@@ -708,7 +695,6 @@ class _SentencesCard extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 12,
                       height: 17 / 12,
-                      fontWeight: FontWeight.w500,
                       color: DesktopColors.textSecondary,
                     ),
                   ),
@@ -742,7 +728,7 @@ class _SentencesCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
           decoration: BoxDecoration(
             color: DesktopColors.subtle,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AppRadius.medium),
           ),
           child: const Row(
             children: [
@@ -762,7 +748,6 @@ class _SentencesCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     height: 17 / 12,
-                    fontWeight: FontWeight.w700,
                     color: DesktopColors.textSecondary,
                   ),
                 ),
@@ -779,7 +764,7 @@ class _SentencesCard extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
     decoration: BoxDecoration(
       color: DesktopColors.background,
-      borderRadius: BorderRadius.circular(9),
+      borderRadius: BorderRadius.circular(AppRadius.medium),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -793,14 +778,7 @@ class _SentencesCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 7),
-        Text(
-          translated,
-          style: const TextStyle(
-            fontSize: 14,
-            height: 20 / 14,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        Text(translated, style: const TextStyle(fontSize: 14, height: 20 / 14)),
       ],
     ),
   );

@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:albino_client/core/theme/app_colors.dart';
 
 abstract final class DesktopStyle {
-  static const background = Color(0xffeff1f6);
-  static const surface = Color(0xfffafbfc);
-  static const border = Color(0xffdce1ea);
-  static const ink = Color(0xff18202d);
-  static const muted = Color(0xff596578);
-  static const accent = Color(0xff5059ed);
-  static const selected = Color(0xffe8eafb);
+  static const background = AppColors.backgroundApp;
+  static const surface = AppColors.backgroundSurface;
+  static const border = AppColors.borderDefault;
+  static const ink = AppColors.textPrimary;
+  static const muted = AppColors.textSecondary;
+  static const accent = AppColors.brandPrimary;
+  static const selected = AppColors.brandSoft;
 }

@@ -26,7 +26,7 @@
 - 너비 850px 이상에서는 홈과 개인 번역 화면을 표시한다. 번역 중에는 마지막으로 번역한 화면과 문장을 보여준다.
 - 개발 환경에서 설정의 개발 진단을 통해 기존 OverlayPocScreen에 접근한다.
 - 영상 음성 자막 스위치는 비활성이다. 해당 기능을 구현하지 않는다.
-- 피그마 원본 로고와 Noto Sans KR 폰트를 포함한다. 폰트 라이선스는 assets/fonts/OFL.txt에 있다.
+- 피그마의 말풍선 로고와 Jua, Noto Sans KR 폰트를 포함한다. 폰트 라이선스는 assets/fonts/OFL-Jua.txt와 assets/fonts/OFL.txt에 있다.
 
 ## 교체 및 연동 경계
 
@@ -60,6 +60,6 @@ albino/native는 엔진마다 하나씩 존재하며, 작은 엔진에서는 제
 
 ## 작은 창 미리보기
 
-실제 Flutter 위젯을 360×464로 렌더링한 이미지다.
+실제 Flutter 위젯을 360×464로 렌더링한 이미지다. 보라 디자인을 적용하기 전 모습이다.
 
 ![임시 제어 창](images/temporary-ui.png)

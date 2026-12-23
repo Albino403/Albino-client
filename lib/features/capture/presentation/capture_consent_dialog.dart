@@ -45,11 +45,7 @@ class _CaptureConsentCard extends StatelessWidget {
               ),
               child: const Text(
                 '!',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.warning,
-                ),
+                style: TextStyle(fontSize: 20, color: AppColors.warning),
               ),
             ),
           ),

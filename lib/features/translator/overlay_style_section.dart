@@ -34,10 +34,7 @@ class _OverlayStyleSectionState extends State<OverlayStyleSection> {
     builder: (_, _) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          '번역 글자 보기',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-        ),
+        const Text('번역 글자 보기', style: TextStyle(fontSize: 15)),
         const SizedBox(height: 4),
         const Text(
           '실제 번역 화면에 바로 적용돼요. 옆 글자를 가리면 덜 커질 수 있어요. 앱을 닫으면 저장되지 않아요.',
@@ -55,10 +52,7 @@ class _OverlayStyleSectionState extends State<OverlayStyleSection> {
         Row(
           children: [
             const Expanded(
-              child: Text(
-                '고대비 글자',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-              ),
+              child: Text('고대비 글자', style: TextStyle(fontSize: 14)),
             ),
             WindowsToggle(
               label: '고대비 글자',
@@ -86,9 +80,6 @@ class _OverlayStyleSectionState extends State<OverlayStyleSection> {
     return DesktopSecondaryButton(
       label: size.label,
       selected: selected,
-      background: selected ? WindowsColors.accentSoft : Colors.white,
-      foreground: selected ? WindowsColors.accent : WindowsColors.text,
-      borderColor: selected ? WindowsColors.accent : DesktopColors.borderStrong,
       onPressed: () => _style.update(textSize: size),
     );
   }

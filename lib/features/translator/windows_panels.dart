@@ -1,23 +1,26 @@
+import 'package:albino_client/core/theme/app_buttons.dart';
+import 'package:albino_client/core/theme/app_colors.dart';
+import 'package:albino_client/core/theme/app_gradients.dart';
+import 'package:albino_client/core/theme/app_radius.dart';
+import 'package:albino_client/core/theme/app_typography.dart';
 import 'package:albino_client/features/translator/desktop_panels.dart';
 import 'package:flutter/material.dart';
 
-/// Values read from the Figma "WD" window, dialog and floating frames.
+/// Colors of the Figma "Windows Desktop · Violet" frames.
 abstract final class WindowsColors {
-  static const accent = Color(0xff5755e7);
-  static const accentSoft = Color(0xffefeeff);
-  static const text = Color(0xff171b27);
-  static const muted = Color(0xff5f6676);
-  static const faint = Color(0xff9ca3b4);
-  static const surface = Color(0xfff5f6fa);
-  static const border = Color(0xffe3e6ee);
-  static const fieldBorder = Color(0xffcdd1de);
-  static const disabled = Color(0xffeceef4);
-  static const thumbnail = Color(0xff273847);
-  static const danger = Color(0xffe74851);
-  static const running = Color(0xff159b7b);
-  static const runningSoft = Color(0xffe7f6f0);
-  static const warning = Color(0xffb97a12);
-  static const warningSoft = Color(0xfffff5df);
+  static const accent = AppColors.brandPrimary;
+  static const accentSoft = AppColors.brandSoft;
+  static const text = AppColors.textPrimary;
+  static const muted = AppColors.textSecondary;
+  static const surface = AppColors.backgroundApp;
+  static const border = AppColors.borderDefault;
+  static const fieldBorder = AppColors.borderStrong;
+  static const danger = AppColors.danger;
+  static const dangerSoft = AppColors.dangerSoft;
+  static const running = AppColors.success;
+  static const runningSoft = AppColors.successSoft;
+  static const warning = AppColors.warning;
+  static const warningSoft = AppColors.warningSoft;
 }
 
 /// Applies the frame's font and ink to a preview subtree.
@@ -53,10 +56,62 @@ class WindowsCard extends StatelessWidget {
     color: Colors.white,
     clipBehavior: Clip.antiAlias,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
-      side: const BorderSide(color: WindowsColors.border),
+      borderRadius: BorderRadius.circular(AppRadius.card),
     ),
     child: Padding(padding: padding, child: child),
+  );
+}
+
+/// A window or dialog: a title on the gradient, a white panel for the content
+/// and the buttons below it.
+class WindowsFrame extends StatelessWidget {
+  const WindowsFrame({
+    required this.header,
+    required this.body,
+    this.footer,
+    this.fill = false,
+    this.rounded = true,
+    super.key,
+  });
+
+  final Widget header;
+  final Widget body;
+  final Widget? footer;
+
+  /// Whether the panel takes all the height that is left.
+  final bool fill;
+
+  /// False when the frame covers a whole window.
+  final bool rounded;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    clipBehavior: rounded ? Clip.antiAlias : Clip.none,
+    decoration: BoxDecoration(
+      gradient: AppGradients.background,
+      borderRadius: rounded ? BorderRadius.circular(AppRadius.card) : null,
+    ),
+    child: Material(
+      type: MaterialType.transparency,
+      child: Column(
+        mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DefaultTextStyle.merge(
+            style: const TextStyle(color: AppColors.textInverse),
+            child: header,
+          ),
+          Flexible(
+            fit: fill ? FlexFit.tight : FlexFit.loose,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: WindowsCard(child: body),
+            ),
+          ),
+          footer ?? const SizedBox(height: 8),
+        ],
+      ),
+    ),
   );
 }
 
@@ -78,33 +133,29 @@ class WindowsButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = kind == WindowsButtonKind.primary;
+    const size = Size(0, 38);
+    const padding = EdgeInsets.symmetric(horizontal: 8);
     return SizedBox(
       width: width,
       height: 38,
       child: TextButton(
-        style: TextButton.styleFrom(
-          backgroundColor: primary ? WindowsColors.accent : Colors.white,
-          foregroundColor: switch (kind) {
-            WindowsButtonKind.primary => Colors.white,
-            WindowsButtonKind.secondary => WindowsColors.text,
-            WindowsButtonKind.danger => WindowsColors.danger,
-          },
-          disabledBackgroundColor: WindowsColors.disabled,
-          disabledForegroundColor: WindowsColors.faint,
-          minimumSize: const Size(0, 38),
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          side: primary && onPressed != null
-              ? BorderSide.none
-              : const BorderSide(color: WindowsColors.border),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          textStyle: const TextStyle(
-            fontFamily: 'Noto Sans KR',
+        style: switch (kind) {
+          WindowsButtonKind.primary => AppButtons.primary(
+            minimumSize: size,
+            padding: padding,
             fontSize: 13,
-            fontWeight: FontWeight.w700,
           ),
-        ),
+          WindowsButtonKind.secondary => AppButtons.soft(
+            minimumSize: size,
+            padding: padding,
+            fontSize: 13,
+          ),
+          WindowsButtonKind.danger => AppButtons.danger(
+            minimumSize: size,
+            padding: padding,
+            fontSize: 13,
+          ),
+        },
         onPressed: onPressed,
         child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
@@ -154,9 +205,9 @@ class WindowsBadge extends StatelessWidget {
         '● $label',
         maxLines: 1,
         style: TextStyle(
-          fontFamily: 'Noto Sans KR',
+          fontFamily: AppTypography.family,
+          fontFamilyFallback: AppTypography.fallback,
           fontSize: 11,
-          fontWeight: FontWeight.w700,
           color: color,
         ),
       ),
@@ -169,14 +220,12 @@ class WindowsToggle extends StatelessWidget {
     required this.label,
     required this.value,
     required this.onChanged,
-    this.color = WindowsColors.accent,
     super.key,
   });
 
   final String label;
   final bool value;
   final ValueChanged<bool>? onChanged;
-  final Color color;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -191,7 +240,8 @@ class WindowsToggle extends StatelessWidget {
         padding: const EdgeInsets.all(3),
         alignment: value ? Alignment.centerRight : Alignment.centerLeft,
         decoration: BoxDecoration(
-          color: value ? color : const Color(0xffcdd1da),
+          color: value ? null : AppColors.borderStrong,
+          gradient: value ? AppGradients.primary : null,
           borderRadius: BorderRadius.circular(11),
         ),
         child: const SizedBox.square(

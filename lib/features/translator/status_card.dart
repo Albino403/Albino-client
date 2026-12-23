@@ -1,4 +1,5 @@
 import 'package:albino_client/core/network/api_exception.dart';
+import 'package:albino_client/core/theme/app_radius.dart';
 import 'package:albino_client/features/capture/data/capture_session.dart';
 import 'package:albino_client/features/overlay/unsupported_screen.dart';
 import 'package:albino_client/features/translator/windows_panels.dart';
@@ -210,78 +211,64 @@ class StatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final badge = note == null ? info.badge : '${info.badge} · $note';
-    return WindowsCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            height: 52,
-            alignment: Alignment.centerLeft,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: const Text(
-              '알비노',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-            ),
-          ),
-          const Divider(height: 1, color: WindowsColors.border),
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 167),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 17, 20, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  switch (info.tone) {
-                    StatusTone.warning => WindowsBadge.warning(badge),
-                    StatusTone.error => WindowsBadge(
-                      badge,
-                      color: WindowsColors.danger,
-                    ),
-                    StatusTone.progress => WindowsBadge(badge),
-                  },
-                  const SizedBox(height: 10),
-                  Text(
-                    info.title,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      height: 1.45,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  for (final line in [info.first, info.second])
-                    Text(
-                      line,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        height: 25 / 11,
-                        color: WindowsColors.muted,
-                      ),
-                    ),
-                ],
+    return WindowsFrame(
+      header: Container(
+        height: 52,
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: const Text('알비노', style: TextStyle(fontSize: 15)),
+      ),
+      body: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 167),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 16, 14, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              switch (info.tone) {
+                StatusTone.warning => WindowsBadge.warning(badge),
+                StatusTone.error => WindowsBadge(
+                  badge,
+                  color: WindowsColors.danger,
+                  background: WindowsColors.dangerSoft,
+                ),
+                StatusTone.progress => WindowsBadge(badge),
+              },
+              const SizedBox(height: 10),
+              Text(
+                info.title,
+                style: const TextStyle(fontSize: 18, height: 1.45),
               ),
-            ),
-          ),
-          const Divider(height: 1, color: WindowsColors.border),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 15, 20, 18),
-            child: Row(
-              children: [
-                WindowsButton('닫기', width: 86, onPressed: onClose),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: WindowsButton(
-                    info.label,
-                    key: const ValueKey('status-action'),
-                    kind: WindowsButtonKind.primary,
-                    onPressed: onAction,
+              const SizedBox(height: 12),
+              for (final line in [info.first, info.second])
+                Text(
+                  line,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    height: 25 / 11,
+                    color: WindowsColors.muted,
                   ),
                 ),
-              ],
-            ),
+            ],
           ),
-        ],
+        ),
+      ),
+      footer: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 15, 20, 18),
+        child: Row(
+          children: [
+            WindowsButton('닫기', width: 86, onPressed: onClose),
+            const SizedBox(width: 10),
+            Expanded(
+              child: WindowsButton(
+                info.label,
+                key: const ValueKey('status-action'),
+                kind: WindowsButtonKind.primary,
+                onPressed: onAction,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -297,13 +284,13 @@ class StatusNotice extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: const Color(0xfffff1dc),
-      borderRadius: BorderRadius.circular(9),
+      color: WindowsColors.warningSoft,
+      borderRadius: BorderRadius.circular(AppRadius.medium),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(info.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+        Text(info.title),
         const SizedBox(height: 4),
         Text(
           '${info.first} ${info.second}',

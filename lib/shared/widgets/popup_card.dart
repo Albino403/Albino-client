@@ -1,4 +1,5 @@
 import 'package:albino_client/core/theme/app_colors.dart';
+import 'package:albino_client/core/theme/app_gradients.dart';
 import 'package:albino_client/core/theme/app_radius.dart';
 import 'package:albino_client/core/theme/app_spacing.dart';
 import 'package:albino_client/shared/widgets/albino_logo.dart';
@@ -19,7 +20,6 @@ class PopupCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: AppColors.backgroundSurface,
-        border: Border.all(color: AppColors.borderDefault),
         borderRadius: BorderRadius.circular(AppRadius.card),
         boxShadow: const [
           BoxShadow(
@@ -38,11 +38,7 @@ class PopupCard extends StatelessWidget {
               horizontal: AppSpacing.large,
               vertical: AppSpacing.medium,
             ),
-            decoration: const BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: AppColors.borderDefault),
-              ),
-            ),
+            decoration: const BoxDecoration(gradient: AppGradients.preview),
             child: Row(
               children: [
                 const AlbinoLogo(),
@@ -50,8 +46,18 @@ class PopupCard extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('알비노', style: textTheme.titleSmall),
-                    Text('실시간 화면 번역', style: textTheme.bodySmall),
+                    Text(
+                      '알비노',
+                      style: textTheme.titleSmall?.copyWith(
+                        color: AppColors.textInverse,
+                      ),
+                    ),
+                    Text(
+                      '실시간 화면 번역',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: AppColors.textInverseMuted,
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -72,10 +78,7 @@ class PopupCard extends StatelessWidget {
               horizontal: AppSpacing.large,
               vertical: 12,
             ),
-            decoration: const BoxDecoration(
-              color: AppColors.backgroundApp,
-              border: Border(top: BorderSide(color: AppColors.borderDefault)),
-            ),
+            decoration: const BoxDecoration(color: AppColors.backgroundApp),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               spacing: AppSpacing.small,
