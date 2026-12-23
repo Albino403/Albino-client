@@ -20,9 +20,11 @@ class DesktopWorkspace extends StatelessWidget {
     required this.session,
     required this.source,
     required this.target,
+    required this.captureTarget,
     required this.region,
     required this.onSettings,
     required this.onSelectRegion,
+    required this.onChooseTarget,
     required this.onStart,
     required this.onFlowPreview,
     required this.showDevelopmentPreview,
@@ -37,9 +39,13 @@ class DesktopWorkspace extends StatelessWidget {
   final TranslationSession session;
   final String source;
   final String target;
+
+  /// The chosen window, or null before the user picks one.
+  final String? captureTarget;
   final Rect? region;
   final VoidCallback onSettings;
   final VoidCallback onSelectRegion;
+  final VoidCallback onChooseTarget;
   final VoidCallback onStart;
   final VoidCallback onFlowPreview;
   final bool showDevelopmentPreview;
@@ -91,8 +97,9 @@ class DesktopWorkspace extends StatelessWidget {
                       ),
                       DesktopSection.personal => _personal(viewport.maxHeight),
                       DesktopSection.broadcast => const BroadcastPreview(),
-                      DesktopSection.accessibility =>
-                        const AccessibilityPreview(),
+                      DesktopSection.accessibility => AccessibilityPreview(
+                        showStateExamples: showDevelopmentPreview,
+                      ),
                     },
                   ),
                 ),
@@ -112,13 +119,13 @@ class DesktopWorkspace extends StatelessWidget {
         subtitle: '게임, 영상, 프로그램 화면의 글자를 한국어로 번역합니다.',
         actions: [
           if (onShowControls != null)
-            _SecondaryButton(label: '작은 제어 창', onPressed: onShowControls),
+            DesktopSecondaryButton(label: '작은 제어 창', onPressed: onShowControls),
           if (showDevelopmentPreview)
             TextButton(
               onPressed: onFlowPreview,
               child: const Text('개발 진단 · UI 흐름'),
             ),
-          _SecondaryButton(label: '선택 영역 번역', onPressed: onSelectRegion),
+          DesktopSecondaryButton(label: '선택 영역 번역', onPressed: onSelectRegion),
         ],
       ),
       const SizedBox(height: 16),
@@ -190,7 +197,7 @@ class DesktopWorkspace extends StatelessWidget {
               ),
               _ => const DesktopBadge('대기 중'),
             },
-            const _ToolbarField(label: '캡처 대상', value: '연결 전'),
+            _ToolbarField(label: '캡처 대상', value: captureTarget ?? '선택 전'),
             _ToolbarField(label: '언어', value: '$source → $target'),
           ],
         ),
@@ -212,7 +219,7 @@ class DesktopWorkspace extends StatelessWidget {
                     : (_) => session.toggleOriginal(),
               ),
               const SizedBox(width: 10),
-              _SecondaryButton(
+              DesktopSecondaryButton(
                 label: session.state == TranslationState.paused ? '재개' : '일시정지',
                 onPressed: session.busy
                     ? null
@@ -221,12 +228,17 @@ class DesktopWorkspace extends StatelessWidget {
                     : session.pause,
               ),
               const SizedBox(width: 10),
-              _SecondaryButton(
+              DesktopSecondaryButton(
                 label: '종료',
                 borderColor: DesktopColors.danger,
                 onPressed: session.busy ? null : session.stop,
               ),
-            ] else
+            ] else ...[
+              DesktopSecondaryButton(
+                label: captureTarget == null ? '대상 창 선택' : '대상 변경',
+                onPressed: session.busy ? null : onChooseTarget,
+              ),
+              const SizedBox(width: 10),
               FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: DesktopColors.personal,
@@ -239,6 +251,7 @@ class DesktopWorkspace extends StatelessWidget {
                 onPressed: session.busy ? null : onStart,
                 child: const Text('번역 시작'),
               ),
+            ],
           ],
         ),
       ],
@@ -531,33 +544,6 @@ class _ToolbarField extends StatelessWidget {
         ),
       ),
     ],
-  );
-}
-
-class _SecondaryButton extends StatelessWidget {
-  const _SecondaryButton({
-    required this.label,
-    required this.onPressed,
-    this.borderColor = DesktopColors.borderStrong,
-  });
-
-  final String label;
-  final VoidCallback? onPressed;
-  final Color borderColor;
-
-  @override
-  Widget build(BuildContext context) => OutlinedButton(
-    style: OutlinedButton.styleFrom(
-      backgroundColor: Colors.white,
-      foregroundColor: DesktopColors.text,
-      minimumSize: const Size(0, 40),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      side: BorderSide(color: borderColor),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-    ),
-    onPressed: onPressed,
-    child: Text(label),
   );
 }
 

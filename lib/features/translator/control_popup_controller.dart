@@ -17,6 +17,8 @@ final class ControlPopupController extends ChangeNotifier {
   bool original = false;
   bool busy = false;
   bool ready = false;
+  bool collapsed = false;
+  String? target;
   bool sending = false;
   String? errorCode;
   int _revision = -1;
@@ -27,7 +29,8 @@ final class ControlPopupController extends ChangeNotifier {
     if (value is! Map ||
         value['revision'] is! int ||
         value['busy'] is! bool ||
-        value['original'] is! bool) {
+        value['original'] is! bool ||
+        value['target'] is! String?) {
       errorCode = 'invalid_control_state';
       notifyListeners();
       return;
@@ -46,6 +49,7 @@ final class ControlPopupController extends ChangeNotifier {
     state = states.first;
     original = value['original'] as bool;
     busy = value['busy'] as bool;
+    target = value['target'] as String?;
     ready = true;
     errorCode = null;
     notifyListeners();
@@ -82,6 +86,17 @@ final class ControlPopupController extends ChangeNotifier {
       sending = false;
       if (!_disposed) notifyListeners();
     }
+  }
+
+  /// Resizes the native window first so the layout never overflows it.
+  Future<void> setCollapsed(bool value) async {
+    try {
+      await _channel.invoke<void>('controlWindow.collapse', value);
+      collapsed = value;
+    } on NativePlatformException catch (error) {
+      errorCode = error.code;
+    }
+    if (!_disposed) notifyListeners();
   }
 
   Future<void> drag() async {

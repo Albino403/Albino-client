@@ -15,6 +15,8 @@ class CompactPopup extends StatelessWidget {
     required this.onResume,
     required this.onStop,
     required this.onOriginal,
+    this.target,
+    this.onCollapse,
     this.onClose,
     this.onDrag,
     required this.source,
@@ -33,7 +35,8 @@ class CompactPopup extends StatelessWidget {
   final TranslationState state;
   final bool busy, original;
   final VoidCallback onPause, onResume, onStop, onOriginal;
-  final VoidCallback? onClose, onDrag;
+  final String? target;
+  final VoidCallback? onCollapse, onClose, onDrag;
   final String source;
   final String mode;
   final bool hasRegion;
@@ -95,7 +98,7 @@ class CompactPopup extends StatelessWidget {
     paused: state == TranslationState.paused,
     original: original,
     note: '테스트',
-    target: '테스트 화면',
+    target: target ?? '테스트 화면',
     languages: '영어 → 한국어',
     sentences: const [
       ('ITEM SHOP', '아이템 상점'),
@@ -110,6 +113,7 @@ class CompactPopup extends StatelessWidget {
         ? onResume
         : onPause,
     onStop: busy ? null : onStop,
+    onCollapse: onCollapse,
     onClose: onClose,
     onDrag: onDrag,
     errorNotice: errorNotice,
