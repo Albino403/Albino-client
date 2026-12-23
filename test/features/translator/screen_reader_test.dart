@@ -1,7 +1,8 @@
 import 'dart:ui' show Tristate;
 
+import 'package:albino_client/features/broadcast/broadcast_controller.dart';
+import 'package:albino_client/features/broadcast/broadcast_screen.dart';
 import 'package:albino_client/features/speech/speech_reader.dart';
-import 'package:albino_client/features/translator/broadcast_preview.dart';
 import 'package:albino_client/features/translator/compact_translator.dart';
 import 'package:albino_client/features/translator/speech_section.dart';
 import 'package:albino_client/features/translator/translation_settings.dart';
@@ -130,9 +131,18 @@ void main() {
     ];
     expect(fields(), [contains('글자 색상'), contains('배경색')]);
 
+    final broadcast = BroadcastController();
+    addTearDown(broadcast.dispose);
     await pump(
       tester,
-      const Scaffold(body: SingleChildScrollView(child: BroadcastPreview())),
+      Scaffold(
+        body: SingleChildScrollView(
+          child: BroadcastScreen(
+            controller: broadcast,
+            loadTargets: () async => const [],
+          ),
+        ),
+      ),
     );
     expect(fields(), [contains('송출 주소'), contains('스트림 키')]);
   });

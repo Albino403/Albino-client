@@ -80,7 +80,7 @@ class HomeLanding extends StatelessWidget {
                   iconColor: DesktopColors.broadcastDark,
                   softColor: DesktopColors.broadcastSoft,
                   buttonTextColor: DesktopColors.text,
-                  features: const ['자체 방송 기능 준비 중', '세부 기능은 추후 확정'],
+                  features: const ['유튜브·치지직 방송', '번역 자막 넣기'],
                   onPressed: onBroadcast,
                 ),
               ),
@@ -103,7 +103,7 @@ class HomeLanding extends StatelessWidget {
             SizedBox(width: 9),
             Expanded(
               child: Text(
-                '개발 중 · 번역 서버와 방송 기능은 아직 연결되지 않았어요',
+                '개발 중 · 번역 서버는 아직 연결되지 않았어요',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,

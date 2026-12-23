@@ -5,6 +5,7 @@ import 'package:albino_client/core/errors/app_exception.dart';
 import 'package:albino_client/core/network/api_exception.dart';
 import 'package:albino_client/core/platform/native_channel.dart';
 import 'package:albino_client/core/platform/native_platform_exception.dart';
+import 'package:albino_client/features/broadcast/broadcast_controller.dart';
 import 'package:albino_client/features/captions/data/audio_stream_api.dart';
 import 'package:albino_client/features/captions/data/system_audio_source.dart';
 import 'package:albino_client/features/captions/domain/caption.dart';
@@ -103,6 +104,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     audio: SystemAudioSource(_channel),
     connect: widget.connectAudio ?? _connectAudio,
   );
+  late final _broadcast = BroadcastController(channel: _channel);
   late final StreamSubscription<TranslationCommand> _commands;
   late final _floating = FloatingControls(_session);
   ControlShortcuts? _controls;
@@ -177,6 +179,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     setState(() {
       _shownFrame = _translation.result == null ? null : _lastFrame;
     });
+    _broadcast.showTranslation(_translation.result);
     _recordHistory();
   }
 
@@ -315,6 +318,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     _controls?.dispose();
     unawaited(_commands.cancel());
     _captions.dispose();
+    _broadcast.dispose();
     _session.removeListener(_sessionChanged);
     _translation.removeListener(_translationChanged);
     _live.minimized.removeListener(_targetChanged);
@@ -574,6 +578,8 @@ class _CompactTranslatorState extends State<CompactTranslator> {
             mode: _mode,
             onModeChanged: (mode) => _save(_saved.copyWith(mode: mode)),
             captions: _captions,
+            broadcast: _broadcast,
+            loadTargets: CaptureTargetSource(_channel).listTargets,
             source: _sourceLabel,
             target: _translationSettings.target,
             captureTarget: _targetLabel,
