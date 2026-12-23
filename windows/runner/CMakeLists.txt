@@ -23,6 +23,7 @@ add_executable(${BINARY_NAME} WIN32
   "platform_handler.cpp"
   "speech_handler.cpp"
   "stream_audio.cpp"
+  "stream_compositor.cpp"
   "utils.cpp"
   "win32_window.cpp"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
@@ -52,8 +53,10 @@ target_compile_definitions(${BINARY_NAME} PRIVATE "_SILENCE_EXPERIMENTAL_COROUTI
 # dependencies here.
 target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app ffmpeg)
 target_link_libraries(${BINARY_NAME} PRIVATE
+  "d2d1.lib"
   "d3d11.lib"
   "dwmapi.lib"
+  "dwrite.lib"
   "shcore.lib"
   "windowsapp.lib"
   "windowscodecs.lib"
