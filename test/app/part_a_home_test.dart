@@ -155,12 +155,12 @@ void main() {
 
   testWidgets('keeps the selected source language', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.text('영어'));
+    await tester.tap(find.text('자동 감지'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('자동 감지').last);
+    await tester.tap(find.text('영어').last);
     await tester.pumpAndSettle();
-    expect(find.text('자동 감지'), findsOneWidget);
-    expect(find.text('영어'), findsNothing);
+    expect(find.text('영어'), findsOneWidget);
+    expect(find.text('자동 감지'), findsNothing);
   });
 
   testWidgets('asks again before recording sound', (tester) async {

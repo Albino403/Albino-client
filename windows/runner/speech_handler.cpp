@@ -14,6 +14,7 @@ constexpr char kSpeakMethod[] = "speech.speak";
 constexpr char kStopMethod[] = "speech.stop";
 constexpr char kIsSpeakingMethod[] = "speech.isSpeaking";
 constexpr std::size_t kMaxTextLength = 1000;
+constexpr std::int32_t kMaxRate = 10;
 constexpr HRESULT kNoKoreanVoice = HRESULT_FROM_WIN32(ERROR_NOT_FOUND);
 
 winrt::com_ptr<ISpVoice> CreateKoreanVoice() {
@@ -31,6 +32,13 @@ winrt::com_ptr<ISpVoice> CreateKoreanVoice() {
   auto voice = winrt::create_instance<ISpVoice>(__uuidof(SpVoice));
   winrt::check_hresult(voice->SetVoice(token.get()));
   return voice;
+}
+
+template <typename T>
+const T* Find(const flutter::EncodableMap* map, const char* key) {
+  if (!map) return nullptr;
+  const auto item = map->find(EncodableValue(key));
+  return item == map->end() ? nullptr : std::get_if<T>(&item->second);
 }
 
 }  // namespace
@@ -52,15 +60,22 @@ void SpeechHandler::HandleMethodCall(
   try {
     if (method == kSpeakMethod) {
       const auto* arguments = method_call.arguments();
-      const auto* utf8 =
-          arguments ? std::get_if<std::string>(arguments) : nullptr;
+      const auto* map =
+          arguments ? std::get_if<flutter::EncodableMap>(arguments) : nullptr;
+      const auto* utf8 = Find<std::string>(map, "text");
+      const auto* rate = Find<std::int32_t>(map, "rate");
       const std::wstring text =
           utf8 ? std::wstring(winrt::to_hstring(*utf8)) : std::wstring();
       if (text.empty() || text.size() > kMaxTextLength) {
         result->Error("invalid_speech_text", "Expected a short text.");
         return;
       }
+      if (!rate || *rate < -kMaxRate || *rate > kMaxRate) {
+        result->Error("invalid_speech_rate", "Expected a rate of -10 to 10.");
+        return;
+      }
       if (!voice_) voice_ = CreateKoreanVoice();
+      winrt::check_hresult(voice_->SetRate(*rate));
       // Screen text must never be interpreted as speech markup.
       winrt::check_hresult(voice_->Speak(
           text.c_str(), SPF_ASYNC | SPF_PURGEBEFORESPEAK | SPF_IS_NOT_XML,

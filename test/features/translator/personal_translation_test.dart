@@ -1,8 +1,16 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:albino_client/core/network/api_exception.dart';
 import 'package:albino_client/core/platform/native_channel.dart';
+import 'package:albino_client/features/captions/data/audio_stream_api.dart';
+import 'package:albino_client/features/captions/domain/caption.dart';
+import 'package:albino_client/features/settings/data/settings_store.dart';
+import 'package:albino_client/features/settings/domain/app_settings.dart';
+import 'package:albino_client/features/settings/domain/translation_mode.dart';
 import 'package:albino_client/features/translation/domain/screen_translation.dart';
+import 'package:albino_client/features/translation/domain/translation_options.dart';
 import 'package:albino_client/features/translator/capture_preview.dart';
 import 'package:albino_client/features/translator/compact_translator.dart';
 import 'package:flutter/material.dart';
@@ -32,6 +40,8 @@ void main() {
   var requests = 0;
   var minimized = false;
   String? language;
+  late List<StreamController<Caption>> audio;
+  ApiException? audioError;
 
   Map<String, Object> target(String kind, int handle, String title) => {
     'kind': kind,
@@ -47,6 +57,8 @@ void main() {
   Future<void> pumpApp(
     WidgetTester tester, {
     Size size = const Size(1280, 800),
+    AppSettings initialSettings = const AppSettings(),
+    Directory? dataDirectory,
   }) async {
     calls.clear();
     errors.clear();
@@ -54,6 +66,8 @@ void main() {
     requests = 0;
     minimized = false;
     language = 'en';
+    audio = [];
+    audioError = null;
     targets = [
       target('window', 42, 'Game'),
       target('window', 43, 'Movie'),
@@ -95,6 +109,18 @@ void main() {
       MaterialApp(
         home: CompactTranslator(
           isDevelopment: false,
+          initialSettings: initialSettings,
+          dataDirectory: dataDirectory,
+          connectAudio: (_) async {
+            if (audioError case final error?) throw error;
+            final captions = StreamController<Caption>();
+            audio.add(captions);
+            return AudioConnection(
+              captions: captions.stream,
+              send: (_) {},
+              close: () async {},
+            );
+          },
           translate:
               ({
                 required frameId,
@@ -380,6 +406,305 @@ void main() {
       expect(methods(), isNot(contains('overlay.getStatus')));
     });
   }
+
+  group('settings and history', () {
+    late Directory directory;
+    setUp(() => directory = Directory.systemTemp.createTempSync('albino_app_'));
+    tearDown(() => directory.deleteSync(recursive: true));
+
+    File file(String name) => File('${directory.path}/$name');
+
+    /// Files are written outside the fake clock of widget tests.
+    Future<void> settle(WidgetTester tester) async {
+      // Every file step continues on the fake clock, so both take turns.
+      for (var i = 0; i < 10; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+    }
+
+    /// Waits for the file itself, because Windows can keep a file that was
+    /// just replaced locked for a moment.
+    Future<void> until(WidgetTester tester, bool Function() done) async {
+      for (var i = 0; i < 500; i++) {
+        try {
+          if (done()) {
+            await tester.pumpAndSettle();
+            return;
+          }
+        } on FileSystemException {
+          // Not written yet, or still locked.
+        }
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+      fail('The file did not reach the expected state.');
+    }
+
+    Future<void> untilSaved(WidgetTester tester, String value) => until(
+      tester,
+      () => file('settings.json').readAsStringSync().contains(value),
+    );
+
+    Future<void> openSettings(WidgetTester tester) async {
+      await tester.tap(find.text('설정'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> turnOnHistory(WidgetTester tester) async {
+      await openSettings(tester);
+      final toggle = find.byKey(const ValueKey('settings-save-history'));
+      await tester.ensureVisible(toggle);
+      await tester.pumpAndSettle();
+      expect(tester.widget<Switch>(toggle).value, isFalse);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('적용'));
+      await untilSaved(tester, '"saveHistory":true');
+    }
+
+    testWidgets('chosen settings are kept for the next run', (tester) async {
+      await pumpApp(tester, dataDirectory: directory);
+      expect(find.text('자동 감지 · 영어 → 한국어'), findsOneWidget);
+      await tester.tap(find.text('둘 다'));
+      await untilSaved(tester, '"mode":"both"');
+      await openSettings(tester);
+      await tester.tap(find.byKey(const ValueKey('settings-source')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('영어').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('적용'));
+      await untilSaved(tester, '"sourceLanguage":"en"');
+
+      final saved = await tester.runAsync(SettingsStore(directory).load);
+      expect(saved!.source, SourceLanguage.english);
+      expect(saved.mode, TranslationMode.both);
+      await tester.pumpWidget(const SizedBox());
+      await pumpApp(tester, initialSettings: saved, dataDirectory: directory);
+      expect(find.text('영어 → 한국어'), findsOneWidget);
+    });
+
+    testWidgets('sentences are not kept unless the user agrees', (
+      tester,
+    ) async {
+      await pumpApp(tester, dataDirectory: directory);
+      await start(tester);
+      expect(find.text('게임 시작'), findsWidgets);
+      await settle(tester);
+      expect(file('history.json').existsSync(), isFalse);
+    });
+
+    testWidgets('agreed sentences can be viewed and deleted', (tester) async {
+      await pumpApp(tester, dataDirectory: directory);
+      await turnOnHistory(tester);
+      await start(tester);
+      late List<Object?> entries;
+      await until(tester, () {
+        entries =
+            jsonDecode(file('history.json').readAsStringSync())
+                as List<Object?>;
+        return true;
+      });
+      final entry = entries.single! as Map;
+      // No image is kept, only the sentence and its time.
+      expect(entry.keys, ['text', 'translatedText', 'translatedAt']);
+      expect(entry['translatedText'], '게임 시작');
+
+      await tester.tap(find.text('종료'));
+      await tester.pumpAndSettle();
+      await openSettings(tester);
+      await tester.ensureVisible(find.text('번역 기록 보기'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('번역 기록 보기'));
+      await tester.pumpAndSettle();
+      expect(find.text('게임 시작'), findsOneWidget);
+      await tester.tap(find.text('모두 삭제'));
+      await until(tester, () => !file('history.json').existsSync());
+      expect(find.text('저장한 번역이 없어요.'), findsOneWidget);
+      await tester.tap(find.text('돌아가기'));
+      await tester.pumpAndSettle();
+      expect(find.text('오버레이 설정'), findsOneWidget);
+    });
+  });
+
+  Future<void> press(WidgetTester tester, String command) async {
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      channel.name,
+      const StandardMethodCodec().encodeMethodCall(
+        MethodCall('control.command', command),
+      ),
+      null,
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('shortcuts control a translation and end with it', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    expect(methods(), isNot(contains('hotkey.register')));
+    await start(tester);
+    expect(methods().where((m) => m == 'hotkey.register'), hasLength(1));
+    await press(tester, 'pauseToggle');
+    expect(find.text('일시정지'), findsOneWidget);
+    expect(find.text('재개'), findsOneWidget);
+    await press(tester, 'pauseToggle');
+    await press(tester, 'visibility');
+    expect(find.text('번역 숨김'), findsOneWidget);
+    await press(tester, 'visibility');
+    expect(find.text('번역 중'), findsOneWidget);
+    expect(methods(), isNot(contains('hotkey.unregister')));
+    await press(tester, 'stop');
+    expect(find.text('대기 중'), findsOneWidget);
+    expect(methods().where((m) => m == 'hotkey.register'), hasLength(1));
+    expect(methods().where((m) => m == 'hotkey.unregister'), hasLength(1));
+  });
+
+  testWidgets('a shortcut conflict is explained once', (tester) async {
+    await pumpApp(tester);
+    errors['hotkey.register'] = 'hotkey_registration_failed';
+    await start(tester);
+    await tester.pump(tick);
+    await tester.pump(tick);
+    expect(find.textContaining('단축키를 켜지 못했어요'), findsOneWidget);
+    expect(methods().where((m) => m == 'hotkey.register'), hasLength(1));
+    await tester.tap(find.text('종료'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('단축키를 켜지 못했어요'), findsNothing);
+  });
+
+  group('sound', () {
+    const sizes = [Size(1280, 800), Size(360, 464)];
+    const hello = Caption(text: 'Hello', translatedText: '안녕', isFinal: true);
+    final audioCalls = ['audio.start', 'audio.read', 'audio.stop'];
+
+    Future<void> tap(WidgetTester tester, Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    /// Ends the read loop, whose timer would outlive the test.
+    Future<void> stop(WidgetTester tester, Size size) async {
+      await tap(tester, find.text(size.width >= 850 ? '종료' : '번역 종료'));
+      await tester.pump(tick);
+    }
+
+    for (final size in sizes) {
+      testWidgets('captions run without a window at $size', (tester) async {
+        await pumpApp(tester, size: size);
+        expect(find.textContaining('음성으로 듣기'), findsOneWidget);
+        await tap(tester, find.text('영상 자막'));
+        expect(find.textContaining('음성으로 듣기'), findsNothing);
+        await tap(tester, find.text('번역 시작'));
+        expect(find.text('번역하려면 소리를 서버로 보내야 해요'), findsOneWidget);
+        expect(audio, isEmpty);
+        await tap(tester, find.text('나중에'));
+        await tester.pump(tick);
+        expect(methods(), isEmpty);
+        expect(audio, isEmpty);
+
+        await tap(tester, find.text('번역 시작'));
+        await tap(tester, find.text('동의하고 계속'));
+        expect(methods(), contains('audio.start'));
+        expect(methods(), isNot(contains('capture.start')));
+        expect(methods(), isNot(contains('overlay.show')));
+        expect(find.text('소리를 듣고 있어요.'), findsOneWidget);
+        expect(find.text('PC 소리'), findsOneWidget);
+        expect(find.text('번역 결과는 원문 위치에 표시돼요.'), findsNothing);
+        expect(find.textContaining('번역 중'), findsOneWidget);
+        await press(tester, 'visibility');
+        await press(tester, 'original');
+        expect(find.text('번역 숨김'), findsNothing);
+        expect(methods(), isNot(contains('overlay.show')));
+        audio.single.add(hello);
+        await tester.pumpAndSettle();
+        expect(find.text('안녕'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        await tap(tester, find.text('일시정지').last);
+        await tester.pump(tick);
+        expect(methods(), contains('audio.stop'));
+        calls.clear();
+        await tester.pump(tick);
+        expect(methods().where(audioCalls.contains), isEmpty);
+        await tap(tester, find.text('재개'));
+        expect(audio, hasLength(2));
+        await stop(tester, size);
+        calls.clear();
+        await tester.pump(tick);
+        expect(methods().where(audioCalls.contains), isEmpty);
+        expect(requests, 0);
+      });
+
+      testWidgets('a sound failure keeps the screen going at $size', (
+        tester,
+      ) async {
+        await pumpApp(tester, size: size);
+        audioError = const ApiException(
+          code: ApiErrorCode.notConfigured,
+          message: '',
+        );
+        await tap(tester, find.text('둘 다'));
+        await tap(tester, find.text('번역 시작'));
+        await pick(tester, 'Game');
+        expect(find.text('번역하려면 화면과 소리를 서버로 보내야 해요'), findsOneWidget);
+        await tap(tester, find.text('동의하고 계속'));
+        final retry = find.text('자막 다시 시도');
+        expect(retry, findsOneWidget);
+        expect(find.textContaining('번역 중'), findsOneWidget);
+        expect(find.text('게임 시작', skipOffstage: false), findsWidgets);
+        expect(find.byKey(const ValueKey('status-action')), findsNothing);
+
+        audioError = null;
+        await tap(tester, retry);
+        expect(retry, findsNothing);
+        expect(audio, hasLength(1));
+        await stop(tester, size);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('screen consent does not cover sound', (tester) async {
+      await pumpApp(tester);
+      await start(tester);
+      expect(audio, isEmpty);
+      await tap(tester, find.text('종료'));
+      await tap(tester, find.text('영상 자막'));
+      await tap(tester, find.text('번역 시작'));
+      expect(find.text('번역하려면 소리를 서버로 보내야 해요'), findsOneWidget);
+      expect(audio, isEmpty);
+    });
+
+    testWidgets('pausing a failed caption does not listen again', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        initialSettings: const AppSettings(mode: TranslationMode.audio),
+      );
+      audioError = const ApiException(
+        code: ApiErrorCode.notConfigured,
+        message: '',
+      );
+      await tap(tester, find.text('번역 시작'));
+      await tap(tester, find.text('동의하고 계속'));
+      expect(find.text('자막 오류'), findsOneWidget);
+      expect(find.text('번역 중'), findsNothing);
+      await tap(tester, find.text('일시정지'));
+      expect(find.text('자막 다시 시도'), findsNothing);
+      audioError = null;
+      await tap(tester, find.text('재개'));
+      expect(audio, hasLength(1));
+      await stop(tester, const Size(1280, 800));
+    });
+  });
 
   testWidgets('a failed window list can be loaded again', (tester) async {
     await pumpApp(tester);

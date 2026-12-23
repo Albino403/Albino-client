@@ -1,5 +1,6 @@
 import 'package:albino_client/features/translation/presentation/server_connection_section.dart';
 import 'package:albino_client/features/translator/desktop_panels.dart';
+import 'package:albino_client/features/translator/overlay_style_section.dart';
 import 'package:flutter/material.dart';
 
 const settingsDiagnostics = 'diagnostics';
@@ -8,7 +9,8 @@ const _ink = Color(0xff171b27);
 const _muted = Color(0xff5f6676);
 const _border = Color(0xffd8ddea);
 
-/// Temporary, in-memory preview settings; these do not control the overlay.
+/// Choices made in the settings dialog. [source] and [saveHistory] are used by
+/// the translation; the text style only changes the preview in the dialog.
 class TranslationSettings {
   const TranslationSettings({
     this.source = '자동 감지 · 영어',
@@ -17,6 +19,7 @@ class TranslationSettings {
     this.textColor = const Color(0xffffffff),
     this.backgroundColor = const Color(0xff171b27),
     this.opacity = 0.85,
+    this.saveHistory = false,
   });
 
   final String source;
@@ -26,6 +29,9 @@ class TranslationSettings {
   final Color backgroundColor;
   final double opacity;
 
+  /// Whether the user agreed to keep translated sentences on this PC.
+  final bool saveHistory;
+
   TranslationSettings copyWith({
     String? source,
     String? target,
@@ -33,6 +39,7 @@ class TranslationSettings {
     Color? textColor,
     Color? backgroundColor,
     double? opacity,
+    bool? saveHistory,
   }) => TranslationSettings(
     source: source ?? this.source,
     target: target ?? this.target,
@@ -40,6 +47,7 @@ class TranslationSettings {
     textColor: textColor ?? this.textColor,
     backgroundColor: backgroundColor ?? this.backgroundColor,
     opacity: opacity ?? this.opacity,
+    saveHistory: saveHistory ?? this.saveHistory,
   );
 }
 
@@ -47,11 +55,15 @@ class TranslationSettingsDialog extends StatefulWidget {
   const TranslationSettingsDialog({
     required this.initial,
     required this.showDiagnostics,
+    this.onOpenHistory,
     super.key,
   });
 
   final TranslationSettings initial;
   final bool showDiagnostics;
+
+  /// Opens the saved history. The history section is hidden when null.
+  final VoidCallback? onOpenHistory;
 
   @override
   State<TranslationSettingsDialog> createState() =>
@@ -162,12 +174,22 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 18),
+                      const OverlayStyleSection(),
+                      const SizedBox(height: 24),
                       const Text(
-                        '설정 화면의 예시 미리보기에만 적용됩니다.',
+                        '언어와 미리보기',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        '글자 크기, 색상, 불투명도는 아래 예시 미리보기에만 적용됩니다.',
                         style: TextStyle(fontSize: 13, color: _muted),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 16),
                       LayoutBuilder(
                         builder: (context, constraints) {
                           final width = constraints.maxWidth >= 500
@@ -383,6 +405,11 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        '번역하는 동안 다른 창에서도 쓸 수 있어요.',
+                        style: TextStyle(fontSize: 12, color: _muted),
+                      ),
                       const SizedBox(height: 8),
                       for (final item in const [
                         ('일시정지 / 재개', 'Ctrl + Alt + P'),
@@ -414,6 +441,10 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                           ),
                         ),
                       const SizedBox(height: 24),
+                      if (widget.onOpenHistory case final onOpenHistory?) ...[
+                        _historySection(onOpenHistory),
+                        const SizedBox(height: 24),
+                      ],
                       const ServerConnectionSection(),
                       if (widget.showDiagnostics)
                         Align(
@@ -509,6 +540,42 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
       ),
     );
   }
+
+  Widget _historySection(VoidCallback onOpenHistory) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      MergeSemantics(
+        child: Row(
+          children: [
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '번역 기록 저장',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    '켜 두면 원문과 번역문을 이 PC에만 저장해요. 화면 이미지는 저장하지 않아요.',
+                    style: TextStyle(fontSize: 12, color: _muted),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Switch(
+              key: const ValueKey('settings-save-history'),
+              value: _draft.saveHistory,
+              onChanged: (value) =>
+                  setState(() => _draft = _draft.copyWith(saveHistory: value)),
+            ),
+          ],
+        ),
+      ),
+      TextButton(onPressed: onOpenHistory, child: const Text('번역 기록 보기')),
+    ],
+  );
 
   double get _contrastRatio {
     final background = Color.alphaBlend(

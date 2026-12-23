@@ -15,11 +15,14 @@ class FloatingControlPanel extends StatelessWidget {
     this.reused,
     required this.onSettings,
     required this.onOriginal,
+    required this.speech,
+    required this.onSpeech,
     required this.onPauseToggle,
     required this.onStop,
     this.onCollapse,
     this.onClose,
     this.onDrag,
+    this.captions,
     this.errorNotice,
     super.key,
   });
@@ -33,17 +36,25 @@ class FloatingControlPanel extends StatelessWidget {
   final String target;
   final String languages;
 
-  /// Null hides the results, for a window that does not receive them.
+  /// Null for a window that does not receive the results. An example shows
+  /// only their number.
   final List<(String, String)>? sentences;
   final Duration? latency;
   final int? reused;
   final VoidCallback onSettings;
   final VoidCallback? onOriginal;
+
+  /// Whether translations are read aloud.
+  final bool speech;
+  final VoidCallback onSpeech;
   final VoidCallback? onPauseToggle;
   final VoidCallback? onStop;
   final VoidCallback? onCollapse;
   final VoidCallback? onClose;
   final VoidCallback? onDrag;
+
+  /// Captions of the PC sound, or null when the sound is not translated.
+  final Widget? captions;
   final Widget? errorNotice;
 
   static const _divider = Divider(height: 1, color: WindowsColors.border);
@@ -167,6 +178,10 @@ class FloatingControlPanel extends StatelessWidget {
           ),
         ],
       ),
+      if (captions case final captions?) ...[
+        const SizedBox(height: 12),
+        captions,
+      ],
       if (sentences case final sentences?) ...[
         const SizedBox(height: 12),
         Container(
@@ -215,44 +230,22 @@ class FloatingControlPanel extends StatelessWidget {
         ),
       ],
       const SizedBox(height: 16),
-      Row(
-        children: [
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '원본 보기',
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.4,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                Text(
-                  '번역 레이어를 잠깐 숨겨요',
-                  style: TextStyle(
-                    fontSize: 11,
-                    height: 1.45,
-                    color: WindowsColors.faint,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          WindowsToggle(
-            label: '원본 보기',
-            value: original,
-            onChanged: onOriginal == null ? null : (_) => onOriginal!(),
-          ),
-        ],
+      _toggle(
+        '원본 보기',
+        '번역 레이어를 잠깐 숨겨요',
+        original,
+        onOriginal == null ? null : (_) => onOriginal!(),
       ),
+      const SizedBox(height: 14),
+      _toggle('음성으로 듣기', '번역문을 소리로 읽어요', speech, (_) => onSpeech()),
       const SizedBox(height: 15),
       Text(
         paused
             ? '새 번역은 잠시 멈췄어요.'
             : original
             ? '원본 화면을 보고 있어요.'
+            : captions != null && sentences == null
+            ? '자막은 이 창에 표시돼요.'
             : '번역 결과는 원문 위치에 표시돼요.',
         style: TextStyle(
           fontSize: 12,
@@ -260,11 +253,11 @@ class FloatingControlPanel extends StatelessWidget {
           color: paused ? WindowsColors.warning : WindowsColors.muted,
         ),
       ),
-      if (sentences case final sentences?) ...[
+      if (sentences case final sentences? when note == null) ...[
         const SizedBox(height: 15),
-        Text(
-          note == null ? '최근 번역 결과' : '최근 번역 결과 · 예시',
-          style: const TextStyle(
+        const Text(
+          '최근 번역 결과',
+          style: TextStyle(
             fontSize: 12,
             height: 1.4,
             color: WindowsColors.muted,
@@ -309,6 +302,40 @@ class FloatingControlPanel extends StatelessWidget {
             ),
           ),
       ],
+    ],
+  );
+
+  Widget _toggle(
+    String title,
+    String detail,
+    bool value,
+    ValueChanged<bool>? onChanged,
+  ) => Row(
+    children: [
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 13,
+                height: 1.4,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Text(
+              detail,
+              style: const TextStyle(
+                fontSize: 11,
+                height: 1.45,
+                color: WindowsColors.faint,
+              ),
+            ),
+          ],
+        ),
+      ),
+      WindowsToggle(label: title, value: value, onChanged: onChanged),
     ],
   );
 }

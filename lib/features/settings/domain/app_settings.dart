@@ -4,7 +4,7 @@ import 'package:albino_client/features/translation/domain/translation_options.da
 final class AppSettings {
   const AppSettings({
     this.mode = TranslationMode.screen,
-    this.source = SourceLanguage.english,
+    this.source = SourceLanguage.automatic,
     this.saveHistory = false,
   });
 

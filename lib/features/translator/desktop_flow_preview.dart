@@ -23,6 +23,7 @@ class _DesktopFlowPreviewState extends State<DesktopFlowPreview> {
   bool _running = false;
   bool _paused = false;
   bool _original = false;
+  bool _speech = false;
   bool _collapsed = false;
   TranslationSettings _settings = const TranslationSettings();
 
@@ -378,6 +379,8 @@ class _DesktopFlowPreviewState extends State<DesktopFlowPreview> {
               ],
               onSettings: _openSettings,
               onOriginal: _toggleOriginal,
+              speech: _speech,
+              onSpeech: () => setState(() => _speech = !_speech),
               onPauseToggle: _togglePaused,
               onStop: _stop,
               onCollapse: () => setState(() => _collapsed = true),

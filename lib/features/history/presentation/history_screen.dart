@@ -30,7 +30,7 @@ class HistoryScreen extends StatelessWidget {
                       children: [
                         TextButton(
                           onPressed: () => Navigator.pop(context),
-                          child: const Text('처음으로'),
+                          child: const Text('돌아가기'),
                         ),
                         OutlinedButton(
                           style: OutlinedButton.styleFrom(
