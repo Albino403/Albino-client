@@ -49,6 +49,8 @@ endfunction()
 set(FLUTTER_MANAGED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/flutter")
 add_subdirectory(${FLUTTER_MANAGED_DIR})
 
+include(ffmpeg.cmake)
+
 # Application build; see runner/CMakeLists.txt.
 add_subdirectory("runner")
 
@@ -79,6 +81,20 @@ install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}
   COMPONENT Runtime)
 
 install(FILES "${FLUTTER_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+  COMPONENT Runtime)
+
+install(FILES
+  "${FFMPEG_DIR}/bin/avcodec-62.dll"
+  "${FFMPEG_DIR}/bin/avformat-62.dll"
+  "${FFMPEG_DIR}/bin/avutil-60.dll"
+  "${FFMPEG_DIR}/bin/swresample-6.dll"
+  "${FFMPEG_DIR}/bin/swscale-9.dll"
+  DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+  COMPONENT Runtime)
+install(FILES
+  "${CMAKE_CURRENT_SOURCE_DIR}/ffmpeg/NOTICE.txt"
+  "${FFMPEG_DIR}/LICENSE.txt"
+  DESTINATION "${CMAKE_INSTALL_PREFIX}/licenses/ffmpeg"
   COMPONENT Runtime)
 
 if(PLUGIN_BUNDLED_LIBRARIES)
