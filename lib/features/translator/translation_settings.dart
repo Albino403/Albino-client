@@ -151,11 +151,15 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text(
-                        '오버레이 설정',
-                        style: TextStyle(
-                          fontSize: 23,
-                          fontWeight: FontWeight.w700,
+                      Semantics(
+                        header: true,
+                        namesRoute: true,
+                        child: const Text(
+                          '오버레이 설정',
+                          style: TextStyle(
+                            fontSize: 23,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -177,6 +181,7 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                                 width,
                                 '원본 언어',
                                 _select<String>(
+                                  label: '원본 언어',
                                   key: const ValueKey('settings-source'),
                                   width: width,
                                   value: _draft.source,
@@ -194,6 +199,7 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                                 width,
                                 '번역 언어',
                                 _select<String>(
+                                  label: '번역 언어',
                                   width: width,
                                   value: _draft.target,
                                   options: const {'한국어': '한국어'},
@@ -207,6 +213,7 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                                 width,
                                 '번역 글자 크기',
                                 _select<double>(
+                                  label: '번역 글자 크기',
                                   key: const ValueKey('settings-font-size'),
                                   width: width,
                                   value: _draft.fontSize,
@@ -233,57 +240,66 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                               _field(
                                 width,
                                 '글자 색상',
-                                TextField(
-                                  key: const ValueKey('settings-text-color'),
-                                  controller: _textColor,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: _ink,
-                                  ),
-                                  decoration: InputDecoration(
-                                    suffixIconConstraints: const BoxConstraints(
-                                      minWidth: 34,
-                                      minHeight: 34,
+                                Semantics(
+                                  label: '글자 색상',
+                                  child: TextField(
+                                    key: const ValueKey('settings-text-color'),
+                                    controller: _textColor,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: _ink,
                                     ),
-                                    errorText: _textValid
-                                        ? null
-                                        : '#RRGGBB 형식으로 입력해 주세요',
-                                    suffixIcon: _colorMenu(background: false),
+                                    decoration: InputDecoration(
+                                      suffixIconConstraints:
+                                          const BoxConstraints(
+                                            minWidth: 34,
+                                            minHeight: 34,
+                                          ),
+                                      errorText: _textValid
+                                          ? null
+                                          : '#RRGGBB 형식으로 입력해 주세요',
+                                      suffixIcon: _colorMenu(background: false),
+                                    ),
+                                    onChanged: (value) =>
+                                        _colorChanged(value, background: false),
                                   ),
-                                  onChanged: (value) =>
-                                      _colorChanged(value, background: false),
                                 ),
                               ),
                               _field(
                                 width,
                                 '배경색',
-                                TextField(
-                                  key: const ValueKey(
-                                    'settings-background-color',
-                                  ),
-                                  controller: _backgroundColor,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: _ink,
-                                  ),
-                                  decoration: InputDecoration(
-                                    suffixIconConstraints: const BoxConstraints(
-                                      minWidth: 34,
-                                      minHeight: 34,
+                                Semantics(
+                                  label: '배경색',
+                                  child: TextField(
+                                    key: const ValueKey(
+                                      'settings-background-color',
                                     ),
-                                    errorText: _backgroundValid
-                                        ? null
-                                        : '#RRGGBB 형식으로 입력해 주세요',
-                                    suffixIcon: _colorMenu(background: true),
+                                    controller: _backgroundColor,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: _ink,
+                                    ),
+                                    decoration: InputDecoration(
+                                      suffixIconConstraints:
+                                          const BoxConstraints(
+                                            minWidth: 34,
+                                            minHeight: 34,
+                                          ),
+                                      errorText: _backgroundValid
+                                          ? null
+                                          : '#RRGGBB 형식으로 입력해 주세요',
+                                      suffixIcon: _colorMenu(background: true),
+                                    ),
+                                    onChanged: (value) =>
+                                        _colorChanged(value, background: true),
                                   ),
-                                  onChanged: (value) =>
-                                      _colorChanged(value, background: true),
                                 ),
                               ),
                               _field(
                                 width,
                                 '배경 불투명도',
                                 _select<int>(
+                                  label: '배경 불투명도',
                                   key: const ValueKey('settings-opacity'),
                                   width: width,
                                   value: (_draft.opacity * 100).round(),
@@ -506,50 +522,57 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
 
   Widget _select<T>({
     Key? key,
+    required String label,
     required double width,
     required T value,
     required Map<T, String> options,
     required ValueChanged<T> onChanged,
-  }) => PopupMenuButton<T>(
-    key: key,
-    position: PopupMenuPosition.under,
-    constraints: BoxConstraints(minWidth: width, maxWidth: width),
-    color: Colors.white,
-    elevation: 4,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(8),
-      side: const BorderSide(color: _border),
-    ),
-    onSelected: onChanged,
-    itemBuilder: (context) => [
-      for (final entry in options.entries)
-        PopupMenuItem<T>(
-          value: entry.key,
-          height: 40,
-          child: Text(
-            entry.value,
-            style: const TextStyle(fontSize: 13, color: _ink),
+  }) => MergeSemantics(
+    child: Semantics(
+      button: true,
+      child: PopupMenuButton<T>(
+        key: key,
+        tooltip: '$label 선택',
+        position: PopupMenuPosition.under,
+        constraints: BoxConstraints(minWidth: width, maxWidth: width),
+        color: Colors.white,
+        elevation: 4,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: const BorderSide(color: _border),
+        ),
+        onSelected: onChanged,
+        itemBuilder: (context) => [
+          for (final entry in options.entries)
+            PopupMenuItem<T>(
+              value: entry.key,
+              height: 40,
+              child: Text(
+                entry.value,
+                style: const TextStyle(fontSize: 13, color: _ink),
+              ),
+            ),
+        ],
+        child: Container(
+          height: 34,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            border: Border.all(color: _border),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  options[value]!,
+                  style: const TextStyle(fontSize: 13, color: _ink),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const Icon(Icons.keyboard_arrow_down, size: 18, color: _muted),
+            ],
           ),
         ),
-    ],
-    child: Container(
-      height: 34,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        border: Border.all(color: _border),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              options[value]!,
-              style: const TextStyle(fontSize: 13, color: _ink),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          const Icon(Icons.keyboard_arrow_down, size: 18, color: _muted),
-        ],
       ),
     ),
   );
@@ -597,16 +620,18 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
 
   Widget _field(double width, String label, Widget child) => SizedBox(
     width: width,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: const TextStyle(fontSize: 12, color: _muted)),
-        const SizedBox(height: 5),
-        DefaultTextStyle.merge(
-          style: const TextStyle(fontSize: 13),
-          child: child,
-        ),
-      ],
+    child: ReadingGroup(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(fontSize: 12, color: _muted)),
+          const SizedBox(height: 5),
+          DefaultTextStyle.merge(
+            style: const TextStyle(fontSize: 13),
+            child: child,
+          ),
+        ],
+      ),
     ),
   );
 }
