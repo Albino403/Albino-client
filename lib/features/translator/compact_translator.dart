@@ -21,6 +21,7 @@ import 'package:albino_client/features/history/presentation/history_screen.dart'
 import 'package:albino_client/features/overlay/control_shortcuts.dart';
 import 'package:albino_client/features/overlay/floating_controls.dart';
 import 'package:albino_client/features/overlay/live_translation.dart';
+import 'package:albino_client/features/overlay/overlay_offset.dart';
 import 'package:albino_client/features/overlay/overlay_poc_screen.dart';
 import 'package:albino_client/features/overlay/overlay_style.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
@@ -160,6 +161,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     unawaited(_history.load());
     // A fresh renderer already uses the default colors.
     if (_saved.colors != const OverlayColors()) unawaited(_applyColors());
+    if (_saved.offset != const OverlayOffset()) unawaited(_applyOffset());
   }
 
   Future<CapturedFrame?> _readFrame({
@@ -324,6 +326,11 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       _floating.windowClosed();
     } else if (command == 'speech') {
       _toggleSpeech();
+    } else if (OverlayMove.fromCommand(command) case final move?) {
+      // Nothing is drawn over a window while only the sound is translated.
+      if (!_mode.usesScreen) return;
+      _save(_saved.copyWith(offset: _saved.offset.moved(move)));
+      await _applyOffset();
     } else if (!_mode.usesScreen && command == 'original') {
       // Captions do not cover anything that could be shown instead.
     } else if (!_mode.usesScreen && command == 'visibility') {
@@ -574,6 +581,17 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       if (!mounted) return;
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         const SnackBar(content: Text('번역 화면에 색상을 적용하지 못했어요. 설정에서 다시 적용해 주세요.')),
+      );
+    }
+  }
+
+  Future<void> _applyOffset() async {
+    try {
+      await _saved.offset.apply(_channel);
+    } on NativePlatformException {
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(content: Text('번역 위치를 옮기지 못했어요. 작은 제어 창에서 다시 눌러 주세요.')),
       );
     }
   }

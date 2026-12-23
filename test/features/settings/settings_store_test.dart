@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:albino_client/features/overlay/overlay_offset.dart';
 import 'package:albino_client/features/overlay/overlay_style.dart';
 import 'package:albino_client/features/settings/data/settings_store.dart';
 import 'package:albino_client/features/settings/domain/app_settings.dart';
@@ -29,6 +30,7 @@ void main() {
           background: Color(0xff00ff00),
           opacity: 0.5,
         ),
+        offset: OverlayOffset(3, -50),
       ),
     );
     final settings = await SettingsStore(directory).load();
@@ -37,6 +39,7 @@ void main() {
     expect(settings.field, TranslationField.game);
     expect(settings.saveHistory, isTrue);
     expect(settings.dualCaptions, isTrue);
+    expect(settings.offset, const OverlayOffset(3, -50));
     expect(settings.colors.toJson(), {
       'textColor': 0xff0000,
       'backgroundColor': 0x00ff00,
@@ -49,7 +52,8 @@ void main() {
     await File('${directory.path}/settings.json').writeAsString(
       '{"sourceLanguage":"xx","translationField":"medical",'
       '"saveHistory":"yes","overlayColors":'
-      '{"textColor":-1,"backgroundColor":"red","backgroundOpacity":2}}',
+      '{"textColor":-1,"backgroundColor":"red","backgroundOpacity":2},'
+      '"overlayOffset":{"x":51,"y":"1"}}',
     );
     final settings = await SettingsStore(directory).load();
     expect(settings.source, SourceLanguage.automatic);
@@ -57,5 +61,6 @@ void main() {
     expect(settings.saveHistory, isFalse);
     expect(settings.dualCaptions, isFalse);
     expect(settings.colors, const OverlayColors());
+    expect(settings.offset, const OverlayOffset());
   });
 }

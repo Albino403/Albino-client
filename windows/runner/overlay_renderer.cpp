@@ -92,6 +92,15 @@ bool Overlaps(const RECT& box, const std::vector<RECT>& boxes, size_t self) {
   return false;
 }
 
+// Moves |box| but keeps it inside |client|, where its text can be read.
+void MoveInside(const RECT& client, LONG dx, LONG dy, RECT* box) {
+  dx = (std::max)((std::min)(dx, client.right - box->right),
+      client.left - box->left);
+  dy = (std::max)((std::min)(dy, client.bottom - box->bottom),
+      client.top - box->top);
+  OffsetRect(box, dx, dy);
+}
+
 // Grows |boxes[self]| around its center for larger text. Stays inside the
 // client and off the other boxes, using a smaller size when space is short.
 int EnlargeText(HDC dc, const std::wstring& text, int fitted, double scale,
@@ -293,6 +302,15 @@ bool OverlayRenderer::SetColors(const Value* value) {
   return true;
 }
 
+bool OverlayRenderer::SetOffset(const Value* value) {
+  double x = 0, y = 0;
+  if (!Number(Get(value, "x"), &x) || !Number(Get(value, "y"), &y) ||
+      std::abs(x) > 0.5 || std::abs(y) > 0.5) return false;
+  offset_x_ = x;
+  offset_y_ = y;
+  return true;
+}
+
 void OverlayRenderer::Paint(HDC dc, const RECT& client) const {
   if (high_contrast_) {
     PaintItems(dc, client, RGB(255, 229, 0), RGB(0, 0, 0), CLEARTYPE_QUALITY);
@@ -394,11 +412,14 @@ void OverlayRenderer::PaintItems(HDC dc, const RECT& client,
       }
     }
   }
+  const LONG dx = std::lround(offset_x_ * (client.right - client.left));
+  const LONG dy = std::lround(offset_y_ * (client.bottom - client.top));
   for (size_t i = 0; i < items_.size(); ++i) {
     const auto& text = items_[i].text;
     if (IsRectEmpty(&boxes[i])) continue;
     const int size = sizes[i];
     RECT box = boxes[i];
+    if (dx || dy) MoveInside(client, dx, dy, &box);
     const int saved = SaveDC(dc);
     if (!saved) continue;
     SetBkMode(dc, TRANSPARENT);

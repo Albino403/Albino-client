@@ -1,3 +1,4 @@
+import 'package:albino_client/features/overlay/overlay_offset.dart';
 import 'package:albino_client/features/overlay/overlay_style.dart';
 import 'package:albino_client/features/settings/domain/translation_mode.dart';
 import 'package:albino_client/features/translation/domain/translation_options.dart';
@@ -10,6 +11,7 @@ final class AppSettings {
     this.saveHistory = false,
     this.colors = const OverlayColors(),
     this.dualCaptions = false,
+    this.offset = const OverlayOffset(),
   });
 
   /// 알 수 없는 값은 기본값으로 바꾼다.
@@ -34,6 +36,7 @@ final class AppSettings {
       saveHistory: json['saveHistory'] == true,
       colors: OverlayColors.fromJson(json['overlayColors']),
       dualCaptions: json['dualCaptions'] == true,
+      offset: OverlayOffset.fromJson(json['overlayOffset']),
     );
   }
 
@@ -52,6 +55,9 @@ final class AppSettings {
   /// 영상 자막에 원문도 함께 보여줄지 여부. (STT-05)
   final bool dualCaptions;
 
+  /// 번역을 원문 위치에서 옮긴 거리. (OVL-09)
+  final OverlayOffset offset;
+
   AppSettings copyWith({
     TranslationMode? mode,
     SourceLanguage? source,
@@ -59,6 +65,7 @@ final class AppSettings {
     bool? saveHistory,
     OverlayColors? colors,
     bool? dualCaptions,
+    OverlayOffset? offset,
   }) {
     return AppSettings(
       mode: mode ?? this.mode,
@@ -67,6 +74,7 @@ final class AppSettings {
       saveHistory: saveHistory ?? this.saveHistory,
       colors: colors ?? this.colors,
       dualCaptions: dualCaptions ?? this.dualCaptions,
+      offset: offset ?? this.offset,
     );
   }
 
@@ -77,5 +85,6 @@ final class AppSettings {
     'saveHistory': saveHistory,
     'overlayColors': colors.toJson(),
     'dualCaptions': dualCaptions,
+    'overlayOffset': offset.toJson(),
   };
 }

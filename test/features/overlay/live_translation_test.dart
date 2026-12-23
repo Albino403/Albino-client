@@ -457,6 +457,30 @@ void main() {
     server.hold = null;
   });
 
+  testLive('moves the slanted box along with its text', (tester) async {
+    server.tilt = const TextTilt(
+      angle: -15,
+      centerX: 40,
+      centerY: 10,
+      width: 72,
+      height: 8,
+    );
+    native.scrolled = 0;
+    await start(tester);
+    native
+      ..scrolled = 40
+      ..frameId += 1;
+    await tester.pump(const Duration(milliseconds: 120));
+    await tester.pump();
+    final frame =
+        native.calls.lastWhere((c) => c.method == 'overlay.setFrame').arguments
+            as Map;
+    expect(
+      ((frame['items'] as List).single as Map)['tilt'],
+      allOf(containsPair('centerX', 40.0), containsPair('centerY', 50.0)),
+    );
+  });
+
   testLive('shows a late translation where its text is now', (tester) async {
     final hold = server.hold = Completer<void>();
     native.scrolled = 0;

@@ -63,6 +63,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    for (final label in ['번역 위로 옮기기', '번역 위치 초기화']) {
+      await tester.tap(find.byTooltip(label));
+      await tester.pumpAndSettle();
+    }
     await tester.tap(find.text('번역 종료'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('작은 창 닫기'));
@@ -71,6 +75,8 @@ void main() {
       'pauseToggle',
       'pauseToggle',
       'speech',
+      'moveUp',
+      'moveReset',
       'stop',
       'windowClosed',
     ]);
