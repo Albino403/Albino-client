@@ -42,7 +42,7 @@ void main() {
     await pump(tester);
     expect(find.text('꺼짐 · 예시'), findsOneWidget);
     expect(find.text('꺼짐'), findsOneWidget);
-    expect(find.textContaining('아직 연결되지 않아'), findsOneWidget);
+    expect(find.textContaining('새로 나온 번역문을 읽어요'), findsOneWidget);
     expect(find.textContaining('개발 진단'), findsNothing);
 
     await tap(tester, toggle('음성 자막'));

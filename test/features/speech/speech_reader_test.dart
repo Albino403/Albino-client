@@ -130,6 +130,26 @@ void main() {
     expect(reader.phase, SpeechPhase.off);
   });
 
+  testWidgets('clearing silences the old screen and stays on', (tester) async {
+    reader
+      ..start()
+      ..showSentences(['하나', '둘']);
+    await tester.pump();
+    reader.clear();
+    await tester.pump(poll * 2);
+    expect(stops, 1);
+    expect(spoken, ['하나']);
+    expect(reader.phase, SpeechPhase.waiting);
+    reader.showSentences(['하나']);
+    await tester.pump();
+    expect(spoken, ['하나', '하나']);
+    await finish(tester);
+
+    await reader.stop();
+    reader.clear();
+    expect(reader.phase, SpeechPhase.off);
+  });
+
   testWidgets('reports a missing voice and can be started again', (
     tester,
   ) async {

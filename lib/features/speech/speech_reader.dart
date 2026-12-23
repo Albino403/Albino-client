@@ -77,6 +77,15 @@ final class SpeechReader extends ChangeNotifier {
     if (_phase == SpeechPhase.waiting) unawaited(_readNext());
   }
 
+  /// Forgets the screen and silences its sentences, but keeps reading turned
+  /// on for the next translation.
+  void clear() {
+    _visible.clear();
+    _pending.clear();
+    if (_phase != SpeechPhase.speaking) return;
+    unawaited(_silence(SpeechPhase.waiting));
+  }
+
   /// Reads [text] once so that the user can check the voice.
   void preview(String text) {
     if (_phase != SpeechPhase.waiting) return;
