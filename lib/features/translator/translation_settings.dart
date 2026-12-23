@@ -1,3 +1,4 @@
+import 'package:albino_client/features/translation/presentation/server_connection_section.dart';
 import 'package:albino_client/features/translator/desktop_panels.dart';
 import 'package:flutter/material.dart';
 
@@ -396,6 +397,8 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                             ],
                           ),
                         ),
+                      const SizedBox(height: 24),
+                      const ServerConnectionSection(),
                       if (widget.showDiagnostics)
                         Align(
                           alignment: Alignment.centerLeft,

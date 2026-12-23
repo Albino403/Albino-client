@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:albino_client/core/network/api_exception.dart';
 import 'package:albino_client/features/translation/domain/screen_translation.dart';
+import 'package:albino_client/features/translation/domain/server_health.dart';
 import 'package:albino_client/features/translation/domain/translation_options.dart';
 
 /// 화면 이미지를 보내 문자 인식과 번역 결과를 한 번에 받는다.
@@ -47,22 +48,15 @@ final class ScreenTranslationApi {
       body: body,
     );
 
-    try {
-      final json = jsonDecode(responseBody);
-      if (json is! Map<String, Object?>) {
-        throw const FormatException('Expected a JSON object.');
-      }
-      return ScreenTranslation.fromJson(json);
-    } on FormatException catch (_, stackTrace) {
-      // 응답 본문에는 화면 속 문장이 들어 있어 오류 메시지에 넣지 않는다.
-      Error.throwWithStackTrace(
-        const ApiException(
-          code: ApiErrorCode.invalidResponse,
-          message: 'The server returned an invalid translation response.',
-        ),
-        stackTrace,
-      );
-    }
+    return _decode(responseBody, ScreenTranslation.fromJson);
+  }
+
+  /// 서버에 연결되는지와 문자 인식·번역기가 준비됐는지 확인한다.
+  Future<ServerHealth> checkHealth() async {
+    final responseBody = await _send('GET', [
+      'health',
+    ], timeout: const Duration(seconds: 5));
+    return _decode(responseBody, ServerHealth.fromJson);
   }
 
   /// 서버가 기억하는 직전 화면의 문장을 지운다.
@@ -77,6 +71,7 @@ final class ScreenTranslationApi {
     List<String> path, {
     String? contentType,
     Uint8List? body,
+    Duration? timeout,
   }) async {
     HttpClientRequest? request;
     Future<String> exchange() async {
@@ -103,7 +98,7 @@ final class ScreenTranslationApi {
     }
 
     try {
-      return await exchange().timeout(timeout);
+      return await exchange().timeout(timeout ?? this.timeout);
     } on TimeoutException catch (_, stackTrace) {
       request?.abort();
       Error.throwWithStackTrace(
@@ -126,6 +121,28 @@ final class ScreenTranslationApi {
         const ApiException(
           code: ApiErrorCode.invalidResponse,
           message: 'The server response is not valid UTF-8.',
+        ),
+        stackTrace,
+      );
+    }
+  }
+
+  static T _decode<T>(
+    String body,
+    T Function(Map<String, Object?> json) fromJson,
+  ) {
+    try {
+      final json = jsonDecode(body);
+      if (json is! Map<String, Object?>) {
+        throw const FormatException('Expected a JSON object.');
+      }
+      return fromJson(json);
+    } on FormatException catch (_, stackTrace) {
+      // 응답 본문에는 화면 속 문장이 들어 있어 오류 메시지에 넣지 않는다.
+      Error.throwWithStackTrace(
+        const ApiException(
+          code: ApiErrorCode.invalidResponse,
+          message: 'The server returned an invalid response.',
         ),
         stackTrace,
       );

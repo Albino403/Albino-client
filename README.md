@@ -61,7 +61,7 @@ fvm flutter run -d windows `
 ```
 
 - `APP_ENV`: `development` 또는 `production`, 기본값은 `development`
-- `API_BASE_URL`: 선택 사항. 절대 HTTP/HTTPS URL만 허용
+- `API_BASE_URL`: 선택 사항. 절대 HTTP/HTTPS URL만 허용. 같은 와이파이의 서버에 연결하는 방법은 `docs/TRANSLATION.md` 참고
 
 실제 개발·운영 서버 주소가 확정되기 전에는 예시 주소를 제품 설정으로 사용하지 않습니다. 비밀 키와 토큰은 Dart define 또는 저장소에 넣지 않습니다.
 

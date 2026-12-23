@@ -55,6 +55,7 @@ class _FakeServer {
   final errors = <ApiException>[];
   Completer<void>? hold;
   String? translatedText = '번역';
+  bool failed = false;
 
   Future<ScreenTranslation> translate({
     required String frameId,
@@ -79,6 +80,7 @@ class _FakeServer {
           box: const TextBox(x: 5, y: 6, width: 70, height: 8),
           cached: false,
           language: 'en',
+          failed: failed,
         ),
       ],
     );
@@ -291,5 +293,48 @@ void main() {
     await tester.pump();
     expect(controller.result!.items, isEmpty);
     expect(controller.translatedCount, 0);
+    await tester.pump(tick * 20);
+    expect(server.requests, hasLength(1));
+  });
+
+  testController('asks again for a still screen with a failed sentence', (
+    tester,
+  ) async {
+    server
+      ..translatedText = null
+      ..failed = true;
+    controller.start();
+    await tester.pump();
+    expect(controller.status, TranslationStatus.running);
+    expect(controller.result!.items, isEmpty);
+    await tester.pump(tick);
+    await tester.pump(tick);
+    expect(server.requests, hasLength(1));
+
+    server
+      ..translatedText = '번역'
+      ..failed = false;
+    await tester.pump(tick);
+    expect(server.requests, hasLength(2));
+    expect(controller.result!.items.single.translatedText, '번역');
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(tick);
+    }
+    expect(server.requests, hasLength(2));
+  });
+
+  testController('stops asking for a sentence that keeps failing', (
+    tester,
+  ) async {
+    server
+      ..translatedText = null
+      ..failed = true;
+    controller.start();
+    await tester.pump();
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(tick);
+    }
+    expect(server.requests, hasLength(4));
+    expect(controller.status, TranslationStatus.running);
   });
 }

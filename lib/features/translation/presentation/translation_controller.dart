@@ -43,6 +43,9 @@ final class TranslationController extends ChangeNotifier {
   static const _maxRetries = 3;
   static const _firstRetryDelay = Duration(milliseconds: 500);
 
+  /// 번역하지 못한 문장이 있으면 약 2초, 4초, 8초 뒤에 같은 화면을 다시 보낸다.
+  static const _firstRetryPolls = 3;
+
   final ReadFrame _readFrame;
   final TranslateFrame _translate;
   final DeleteSession _deleteSession;
@@ -63,6 +66,9 @@ final class TranslationController extends ChangeNotifier {
   Timer? _waitTimer;
   Completer<void>? _waiting;
   Uint8List? _shownImage;
+  Uint8List? _incompleteImage;
+  int _incompleteAttempts = 0;
+  int _pollsUntilRetry = 0;
   int _generation = 0;
   int _lastFrameId = 0;
   int _retries = 0;
@@ -133,6 +139,7 @@ final class TranslationController extends ChangeNotifier {
     _result = null;
     _error = null;
     _shownImage = null;
+    _incompleteImage = null;
     _cache.clear();
     final sessionId = _sessionId!;
     _sessionId = null;
@@ -154,6 +161,8 @@ final class TranslationController extends ChangeNotifier {
     _error = null;
     _retries = 0;
     _lastFrameId = 0;
+    _incompleteImage = null;
+    _pollsUntilRetry = 0;
     _loop = _translateUntilCancelled(_generation);
     notifyListeners();
   }
@@ -197,6 +206,11 @@ final class TranslationController extends ChangeNotifier {
   }
 
   Future<void> _translateLatestFrame(int generation, Duration startedAt) async {
+    if (_pollsUntilRetry > 0 && --_pollsUntilRetry == 0) {
+      // 멈춘 화면도 다시 읽어 서버에 보내도록 한다.
+      _lastFrameId = 0;
+      _shownImage = null;
+    }
     final frame = await _readFrame(afterFrameId: _lastFrameId, region: _region);
     if (frame == null || generation != _generation) {
       return;
@@ -234,6 +248,10 @@ final class TranslationController extends ChangeNotifier {
     }
 
     final result = TranslationResult.fromTranslation(frame, translation);
+    _scheduleIncompleteRetry(
+      image,
+      failed: translation.blocks.any((block) => block.failed),
+    );
     if (result.items.length == translation.blocks.length) {
       _cache.store(image, result);
     }
@@ -242,6 +260,21 @@ final class TranslationController extends ChangeNotifier {
     _latencySamples++;
     _latencyTotal += _clock.elapsed - startedAt;
     _publish(frame, result);
+  }
+
+  void _scheduleIncompleteRetry(Uint8List image, {required bool failed}) {
+    if (!failed) {
+      _incompleteImage = null;
+      _pollsUntilRetry = 0;
+      return;
+    }
+    _incompleteAttempts = listEquals(image, _incompleteImage)
+        ? _incompleteAttempts + 1
+        : 1;
+    _incompleteImage = image;
+    _pollsUntilRetry = _incompleteAttempts > _maxRetries
+        ? 0
+        : _firstRetryPolls << (_incompleteAttempts - 1);
   }
 
   void _publish(CapturedFrame frame, TranslationResult result) {
