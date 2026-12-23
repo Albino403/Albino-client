@@ -232,7 +232,7 @@ void main() {
   testLive('reads translations aloud until paused or stopped', (tester) async {
     Iterable<Object?> spoken() => native.calls
         .where((c) => c.method == 'speech.speak')
-        .map((c) => c.arguments);
+        .map((c) => (c.arguments as Map)['text']);
     await start(tester);
     expect(spoken(), isEmpty);
     speech.start();

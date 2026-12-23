@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:albino_client/features/overlay/floating_controls.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
+import 'package:albino_client/features/speech/speech_reader.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -71,6 +72,32 @@ void main() {
       expect(snapshots.last['busy'], isFalse);
     },
   );
+
+  test('tells the control window whether reading aloud is on', () async {
+    final speech = <Object?>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'controlWindow.sync') {
+        speech.add((call.arguments as Map)['speech']);
+      }
+      return null;
+    });
+    final session = TranslationSession();
+    final reader = SpeechReader();
+    final floating = FloatingControls(session, speech: reader);
+    addTearDown(() {
+      floating.dispose();
+      reader.dispose();
+      session.dispose();
+    });
+    await floating.setVisible(true);
+    reader
+      ..start()
+      ..speed = SpeechSpeed.fast;
+    await Future<void>.delayed(Duration.zero);
+    await reader.stop();
+    await Future<void>.delayed(Duration.zero);
+    expect(speech, [false, true, false]);
+  });
 
   test('hides after a stop request arrives while opening', () async {
     final gate = Completer<void>();

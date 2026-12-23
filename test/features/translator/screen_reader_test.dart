@@ -1,12 +1,13 @@
 import 'dart:ui' show Tristate;
 
 import 'package:albino_client/features/speech/speech_reader.dart';
-import 'package:albino_client/features/translator/accessibility_preview.dart';
 import 'package:albino_client/features/translator/broadcast_preview.dart';
 import 'package:albino_client/features/translator/compact_translator.dart';
+import 'package:albino_client/features/translator/speech_section.dart';
 import 'package:albino_client/features/translator/translation_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -32,7 +33,7 @@ void main() {
     await pump(tester, const CompactTranslator(isDevelopment: false));
     // An explicit false is read as "selected" by the Windows engine.
     expect(button(tester, '홈').flagsCollection.isSelected, Tristate.isTrue);
-    for (final label in ['개인 번역', '방송', '접근성', '설정']) {
+    for (final label in ['개인 번역', '방송', '설정']) {
       expect(
         button(tester, label).flagsCollection.isSelected,
         Tristate.none,
@@ -52,8 +53,6 @@ void main() {
       '개인 번역 시작하기',
       '알비노에서 바로 쓰는 방송 기능',
       '방송 시작하기',
-      '자막과 음성으로 화면을 더 쉽게 이용',
-      '접근성 시작하기',
     ].map(labels.indexOf).toList();
     expect(order, isNot(contains(-1)));
     expect(order, [...order]..sort());
@@ -62,18 +61,51 @@ void main() {
   testWidgets('a chosen option is part of its button', (tester) async {
     final reader = SpeechReader();
     addTearDown(reader.dispose);
-    await pump(
-      tester,
-      Scaffold(
-        body: SingleChildScrollView(
-          child: AccessibilityPreview(speech: reader),
-        ),
-      ),
-    );
-    await tester.tap(find.text('크게'));
+    await pump(tester, SpeechSettingsDialog(speech: reader));
+    await tester.tap(find.text('빠르게'));
     await tester.pumpAndSettle();
-    expect(button(tester, '크게').flagsCollection.isSelected, Tristate.isTrue);
+    expect(button(tester, '빠르게').flagsCollection.isSelected, Tristate.isTrue);
     expect(button(tester, '보통').flagsCollection.isSelected, Tristate.none);
+  });
+
+  testWidgets('reading aloud can be turned on with the keyboard alone', (
+    tester,
+  ) async {
+    addTearDown(SpeechReader.shared.stop);
+    await pump(tester, const CompactTranslator(isDevelopment: false));
+    Future<void> tabTo(String label) async {
+      for (var i = 0; i < 30; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        if (readingOrder(tester).any(
+          (data) =>
+              data.label == label &&
+              data.flagsCollection.isFocused == Tristate.isTrue,
+        )) {
+          return;
+        }
+      }
+      fail('$label was not reached');
+    }
+
+    Tristate toggled() => readingOrder(tester)
+        .singleWhere(
+          (data) =>
+              data.label == '번역문 음성으로 듣기' &&
+              data.flagsCollection.isToggled != Tristate.none,
+        )
+        .flagsCollection
+        .isToggled;
+
+    await tabTo('개인 번역');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(toggled(), Tristate.isFalse);
+    await tabTo('번역문 음성으로 듣기');
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pumpAndSettle();
+    expect(toggled(), Tristate.isTrue);
+    expect(SpeechReader.shared.isOn, isTrue);
   });
 
   testWidgets('fields and menus have Korean names', (tester) async {

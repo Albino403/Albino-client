@@ -83,6 +83,8 @@ class _ControlPopupAppState extends State<ControlPopupApp> {
           onResume: () => _controller.command('pauseToggle'),
           onStop: () => _controller.command('stop'),
           onOriginal: () => _controller.command('original'),
+          speech: _controller.speech,
+          onSpeech: () => _controller.command('speech'),
           onClose: () => _controller.command('windowClosed'),
           onDrag: _controller.drag,
           source: '자동 감지 · 영어',
