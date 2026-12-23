@@ -1,3 +1,4 @@
+import 'package:albino_client/features/overlay/overlay_offset.dart';
 import 'package:albino_client/features/translator/windows_panels.dart';
 import 'package:flutter/material.dart';
 
@@ -17,6 +18,7 @@ class FloatingControlPanel extends StatelessWidget {
     required this.onOriginal,
     required this.speech,
     required this.onSpeech,
+    this.onMove,
     required this.onPauseToggle,
     required this.onStop,
     this.onCollapse,
@@ -47,6 +49,9 @@ class FloatingControlPanel extends StatelessWidget {
   /// Whether translations are read aloud.
   final bool speech;
   final VoidCallback onSpeech;
+
+  /// Moves the translations over the target. The buttons are hidden when null.
+  final ValueChanged<OverlayMove>? onMove;
   final VoidCallback? onPauseToggle;
   final VoidCallback? onStop;
   final VoidCallback? onCollapse;
@@ -238,6 +243,25 @@ class FloatingControlPanel extends StatelessWidget {
       ),
       const SizedBox(height: 14),
       _toggle('음성으로 듣기', '번역문을 소리로 읽어요', speech, (_) => onSpeech()),
+      if (onMove case final onMove?) ...[
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            Expanded(child: _label('번역 위치', '조금씩 옮겨요')),
+            for (final move in OverlayMove.values)
+              IconButton(
+                tooltip: move.label,
+                onPressed: () => onMove(move),
+                icon: Icon(_moveIcon(move), size: 18),
+                constraints: const BoxConstraints.tightFor(
+                  width: 32,
+                  height: 32,
+                ),
+                padding: EdgeInsets.zero,
+              ),
+          ],
+        ),
+      ],
       const SizedBox(height: 15),
       Text(
         paused
@@ -312,32 +336,40 @@ class FloatingControlPanel extends StatelessWidget {
     ValueChanged<bool>? onChanged,
   ) => Row(
     children: [
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 13,
-                height: 1.4,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            Text(
-              detail,
-              style: const TextStyle(
-                fontSize: 11,
-                height: 1.45,
-                color: WindowsColors.faint,
-              ),
-            ),
-          ],
-        ),
-      ),
+      Expanded(child: _label(title, detail)),
       WindowsToggle(label: title, value: value, onChanged: onChanged),
     ],
   );
+
+  Widget _label(String title, String detail) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        title,
+        style: const TextStyle(
+          fontSize: 13,
+          height: 1.4,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      Text(
+        detail,
+        style: const TextStyle(
+          fontSize: 11,
+          height: 1.45,
+          color: WindowsColors.faint,
+        ),
+      ),
+    ],
+  );
+
+  static IconData _moveIcon(OverlayMove move) => switch (move) {
+    OverlayMove.up => Icons.keyboard_arrow_up,
+    OverlayMove.down => Icons.keyboard_arrow_down,
+    OverlayMove.left => Icons.keyboard_arrow_left,
+    OverlayMove.right => Icons.keyboard_arrow_right,
+    OverlayMove.reset => Icons.restart_alt,
+  };
 }
 
 class FloatingStatusBadge extends StatelessWidget {

@@ -90,6 +90,7 @@ class _ControlPopupAppState extends State<ControlPopupApp> {
           onOriginal: () => _controller.command('original'),
           speech: _controller.speech,
           onSpeech: () => _controller.command('speech'),
+          onMove: (move) => _controller.command(move.command),
           onClose: () => _controller.command('windowClosed'),
           onDrag: _controller.drag,
           source: '자동 감지 · 영어',
