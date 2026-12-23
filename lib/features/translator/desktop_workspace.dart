@@ -5,13 +5,15 @@ import 'package:albino_client/core/theme/app_colors.dart';
 import 'package:albino_client/core/theme/app_gradients.dart';
 import 'package:albino_client/core/theme/app_radius.dart';
 import 'package:albino_client/core/theme/app_typography.dart';
+import 'package:albino_client/features/broadcast/broadcast_controller.dart';
+import 'package:albino_client/features/broadcast/broadcast_screen.dart';
 import 'package:albino_client/features/captions/presentation/caption_controller.dart';
 import 'package:albino_client/features/captions/presentation/video_captions.dart';
+import 'package:albino_client/features/capture/domain/capture_target.dart';
 import 'package:albino_client/features/capture/domain/captured_frame.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
 import 'package:albino_client/features/settings/domain/translation_mode.dart';
 import 'package:albino_client/features/translation/domain/translation_result.dart';
-import 'package:albino_client/features/translator/broadcast_preview.dart';
 import 'package:albino_client/features/translator/caption_card.dart';
 import 'package:albino_client/features/translator/capture_preview.dart';
 import 'package:albino_client/features/translator/desktop_icons.dart';
@@ -34,6 +36,8 @@ class DesktopWorkspace extends StatelessWidget {
     required this.onModeChanged,
     required this.captions,
     required this.videoCaptions,
+    required this.broadcast,
+    required this.loadTargets,
     required this.source,
     required this.target,
     required this.captureTarget,
@@ -62,6 +66,10 @@ class DesktopWorkspace extends StatelessWidget {
   final ValueChanged<TranslationMode> onModeChanged;
   final CaptionController captions;
   final VideoCaptions videoCaptions;
+  final BroadcastController broadcast;
+
+  /// Lists the windows and monitors that can be broadcast.
+  final Future<List<CaptureTarget>> Function() loadTargets;
   final String source;
   final String target;
 
@@ -140,7 +148,9 @@ class DesktopWorkspace extends StatelessWidget {
                         DesktopSection.personal => _personal(
                           viewport.maxHeight,
                         ),
-                        DesktopSection.broadcast => BroadcastPreview(
+                        DesktopSection.broadcast => BroadcastScreen(
+                          controller: broadcast,
+                          loadTargets: loadTargets,
                           showStateExamples: showDevelopmentPreview,
                         ),
                       },

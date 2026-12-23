@@ -19,6 +19,7 @@ constexpr char kCaptureMethodPrefix[] = "capture.";
 constexpr char kPlatformMethodPrefix[] = "platform.";
 constexpr char kServerTokenMethodPrefix[] = "serverToken.";
 constexpr char kSpeechMethodPrefix[] = "speech.";
+constexpr char kStreamMethodPrefix[] = "stream.";
 
 bool StartsWith(const std::string& value, const std::string& prefix) {
   return value.rfind(prefix, 0) == 0;
@@ -113,6 +114,10 @@ void NativeChannel::HandleMethodCall(
     }
     if (StartsWith(method_call.method_name(), kSpeechMethodPrefix)) {
       speech_handler_.HandleMethodCall(method_call, result.get());
+      return;
+    }
+    if (StartsWith(method_call.method_name(), kStreamMethodPrefix)) {
+      stream_handler_.HandleMethodCall(method_call, result.get());
       return;
     }
     if (method_call.method_name() ==
