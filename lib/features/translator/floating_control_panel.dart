@@ -9,7 +9,9 @@ class FloatingControlPanel extends StatelessWidget {
     required this.note,
     required this.target,
     required this.languages,
-    required this.sentences,
+    this.sentences,
+    this.latency,
+    this.reused,
     required this.onSettings,
     required this.onOriginal,
     required this.onPauseToggle,
@@ -24,11 +26,15 @@ class FloatingControlPanel extends StatelessWidget {
   final bool paused;
   final bool original;
 
-  /// Marks the status as a test or an example, not a real translation.
-  final String note;
+  /// Marks an example. Null for a real translation.
+  final String? note;
   final String target;
   final String languages;
-  final List<(String, String)> sentences;
+
+  /// Null hides the results, for a window that does not receive them.
+  final List<(String, String)>? sentences;
+  final Duration? latency;
+  final int? reused;
   final VoidCallback onSettings;
   final VoidCallback? onOriginal;
   final VoidCallback? onPauseToggle;
@@ -159,48 +165,53 @@ class FloatingControlPanel extends StatelessWidget {
           ),
         ],
       ),
-      const SizedBox(height: 12),
-      Container(
-        height: 54,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: WindowsColors.surface,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Row(
-          children: [
-            for (final (value, label) in [
-              ('${sentences.length}', '예시 문장'),
-              ('—', '평균 지연'),
-              ('—', '캐시 재사용'),
-            ])
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      value,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        height: 1.25,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      label,
-                      style: const TextStyle(
-                        fontSize: 10,
-                        height: 1.4,
-                        color: WindowsColors.faint,
-                      ),
-                    ),
-                  ],
+      if (sentences case final sentences?) ...[
+        const SizedBox(height: 12),
+        Container(
+          height: 54,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: WindowsColors.surface,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            children: [
+              for (final (value, label) in [
+                ('${sentences.length}', note == null ? '번역 문장' : '예시 문장'),
+                (
+                  latency == null ? '—' : '${latency!.inMilliseconds}ms',
+                  '평균 지연',
                 ),
-              ),
-          ],
+                ('${reused ?? '—'}', '캐시 재사용'),
+              ])
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        value,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          height: 1.25,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        label,
+                        style: const TextStyle(
+                          fontSize: 10,
+                          height: 1.4,
+                          color: WindowsColors.faint,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ),
-      ),
+      ],
       const SizedBox(height: 16),
       Row(
         children: [
@@ -247,49 +258,55 @@ class FloatingControlPanel extends StatelessWidget {
           color: paused ? WindowsColors.warning : WindowsColors.muted,
         ),
       ),
-      const SizedBox(height: 15),
-      const Text(
-        '최근 번역 결과 · 예시',
-        style: TextStyle(fontSize: 12, height: 1.4, color: WindowsColors.muted),
-      ),
-      const SizedBox(height: 9),
-      for (final (index, (source, translated)) in sentences.indexed)
-        Container(
-          height: 28,
-          margin: EdgeInsets.only(top: index == 0 ? 0 : 6),
-          padding: const EdgeInsets.symmetric(horizontal: 9),
-          decoration: BoxDecoration(
-            color: WindowsColors.surface,
-            borderRadius: BorderRadius.circular(7),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  source,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    color: WindowsColors.faint,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  translated,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
+      if (sentences case final sentences?) ...[
+        const SizedBox(height: 15),
+        Text(
+          note == null ? '최근 번역 결과' : '최근 번역 결과 · 예시',
+          style: const TextStyle(
+            fontSize: 12,
+            height: 1.4,
+            color: WindowsColors.muted,
           ),
         ),
+        const SizedBox(height: 9),
+        for (final (index, (source, translated)) in sentences.take(3).indexed)
+          Container(
+            height: 28,
+            margin: EdgeInsets.only(top: index == 0 ? 0 : 6),
+            padding: const EdgeInsets.symmetric(horizontal: 9),
+            decoration: BoxDecoration(
+              color: WindowsColors.surface,
+              borderRadius: BorderRadius.circular(7),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    source,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: WindowsColors.faint,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    translated,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
     ],
   );
 }
@@ -302,12 +319,15 @@ class FloatingStatusBadge extends StatelessWidget {
   });
 
   final bool paused;
-  final String note;
+  final String? note;
 
   @override
-  Widget build(BuildContext context) => paused
-      ? WindowsBadge.warning('일시정지 · $note')
-      : WindowsBadge.running('번역 중 · $note');
+  Widget build(BuildContext context) {
+    final suffix = note == null ? '' : ' · $note';
+    return paused
+        ? WindowsBadge.warning('일시정지$suffix')
+        : WindowsBadge.running('번역 중$suffix');
+  }
 }
 
 /// The collapsed 360×56 form of the floating control (WD-E03).
@@ -326,7 +346,7 @@ class FloatingControlBar extends StatelessWidget {
 
   final bool paused;
   final bool original;
-  final String note;
+  final String? note;
   final String target;
   final VoidCallback? onOriginal;
   final VoidCallback? onPauseToggle;

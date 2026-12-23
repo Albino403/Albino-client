@@ -33,8 +33,10 @@ void main() {
     });
     await tester.pumpWidget(const ControlPopupApp());
     await tester.pumpAndSettle();
-    expect(find.text('● 번역 중 · 테스트'), findsOneWidget);
+    expect(find.text('● 번역 중'), findsOneWidget);
     expect(find.text('실시간 화면 번역'), findsOneWidget);
+    // The popup engine does not receive results, so it shows none.
+    expect(find.textContaining('최근 번역 결과'), findsNothing);
     expect(find.text('번역 시작'), findsNothing);
     await tester.tap(find.text('일시정지'));
     await tester.pumpAndSettle();

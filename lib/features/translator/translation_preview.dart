@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:albino_client/core/errors/app_exception.dart';
+import 'package:albino_client/features/capture/domain/captured_frame.dart';
 import 'package:albino_client/features/translator/desktop_panels.dart';
 import 'package:albino_client/features/translator/mock_scene.dart';
 import 'package:albino_client/features/translator/village_scene.dart';
@@ -157,11 +160,16 @@ class _DashedBorder extends CustomPainter {
   bool shouldRepaint(covariant _DashedBorder oldDelegate) => false;
 }
 
-/// Selection is normalized to the illustration, never to the desktop.
+/// Returns a selection normalized to the frame, or to the illustration when
+/// there is no [readFrame].
 class RegionPreviewDialog extends StatefulWidget {
-  const RegionPreviewDialog({this.initialRegion, super.key});
+  const RegionPreviewDialog({this.initialRegion, this.readFrame, super.key});
 
   final Rect? initialRegion;
+
+  /// Returns the newest frame of the chosen window, or null when nothing
+  /// changed. The dialog closes when it throws an [AppException].
+  final Future<CapturedFrame?> Function()? readFrame;
 
   @override
   State<RegionPreviewDialog> createState() => _RegionPreviewDialogState();
@@ -170,12 +178,62 @@ class RegionPreviewDialog extends StatefulWidget {
 class _RegionPreviewDialogState extends State<RegionPreviewDialog> {
   Rect? _region;
   Offset? _start;
+  CapturedFrame? _frame;
+  Timer? _timer;
+  bool _reading = false;
 
   @override
   void initState() {
     super.initState();
     _region = widget.initialRegion;
+    if (widget.readFrame != null) {
+      _timer = Timer.periodic(const Duration(milliseconds: 250), (_) {
+        // The dialog stays mounted while it closes.
+        if (_isOpen) _readFrame();
+      });
+      _readFrame();
+    }
   }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  bool get _isOpen => ModalRoute.of(context)?.isCurrent ?? false;
+
+  Future<void> _readFrame() async {
+    if (_reading) return;
+    _reading = true;
+    try {
+      final frame = await widget.readFrame!();
+      if (!mounted || frame == null) return;
+      final before = _frame;
+      setState(() {
+        _frame = frame;
+        if (before != null &&
+            (before.frameWidth != frame.frameWidth ||
+                before.frameHeight != frame.frameHeight)) {
+          // The selection would point at different content after a resize.
+          _region = null;
+          _start = null;
+        }
+      });
+    } on AppException {
+      _timer?.cancel();
+      if (mounted && _isOpen) Navigator.pop(context);
+    } finally {
+      _reading = false;
+    }
+  }
+
+  Size get _frameSize => widget.readFrame == null
+      ? const Size(1920, 1080)
+      : Size(
+          (_frame?.frameWidth ?? 0).toDouble(),
+          (_frame?.frameHeight ?? 0).toDouble(),
+        );
 
   Offset _normalized(Offset p, Size size) => Offset(
     (p.dx / math.max(size.width, 1)).clamp(0.0, 1.0).toDouble(),
@@ -184,7 +242,11 @@ class _RegionPreviewDialogState extends State<RegionPreviewDialog> {
 
   bool get _valid {
     final region = _region;
-    return region != null && region.width >= .01 && region.height >= .01;
+    return region != null &&
+        region.width >= .01 &&
+        region.height >= .01 &&
+        region.width * _frameSize.width >= 8 &&
+        region.height * _frameSize.height >= 8;
   }
 
   @override
@@ -206,21 +268,38 @@ class _RegionPreviewDialogState extends State<RegionPreviewDialog> {
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 4),
-              const Text(
-                '예시 화면에서 드래그해 영역을 지정하세요. 실제 화면 선택은 연결 전입니다.',
-                style: TextStyle(fontSize: 13, color: WindowsColors.muted),
+              Text(
+                widget.readFrame == null
+                    ? '예시 화면에서 드래그해 영역을 지정하세요.'
+                    : '선택한 창에서 번역할 부분을 드래그하세요.',
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: WindowsColors.muted,
+                ),
               ),
               const SizedBox(height: 24),
               Flexible(
                 child: Center(
                   heightFactor: 1,
-                  child: AspectRatio(aspectRatio: 912 / 420, child: _canvas()),
+                  child: AspectRatio(
+                    aspectRatio: _frame == null
+                        ? 912 / 420
+                        : _frame!.frameWidth / _frame!.frameHeight,
+                    child: _canvas(),
+                  ),
                 ),
               ),
               const SizedBox(height: 14),
-              const Text(
-                '예시 화면 · 1920 × 1080 기준',
-                style: TextStyle(fontSize: 11, color: WindowsColors.faint),
+              Text(
+                widget.readFrame == null
+                    ? '예시 화면 · 1920 × 1080 기준'
+                    : _frame == null
+                    ? '화면을 불러오고 있어요.'
+                    : '${_frame!.frameWidth} × ${_frame!.frameHeight}',
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: WindowsColors.faint,
+                ),
               ),
               const SizedBox(height: 18),
               Wrap(
@@ -304,7 +383,15 @@ class _RegionPreviewDialogState extends State<RegionPreviewDialog> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              const MockScene(),
+              if (widget.readFrame == null)
+                const MockScene()
+              else if (_frame case final frame?)
+                Image.memory(
+                  frame.imageBytes,
+                  fit: BoxFit.fill,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
               CustomPaint(painter: _RegionPainter(region)),
               if (region != null)
                 Positioned(
@@ -315,8 +402,8 @@ class _RegionPreviewDialogState extends State<RegionPreviewDialog> {
                   top: math.max(4, region.top * size.height - 25),
                   child: IgnorePointer(
                     child: Text(
-                      '선택 영역 · ${(region.width * 1920).round()} × '
-                      '${(region.height * 1080).round()} px',
+                      '선택 영역 · ${(region.width * _frameSize.width).round()} × '
+                      '${(region.height * _frameSize.height).round()} px',
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,

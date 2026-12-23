@@ -1,3 +1,5 @@
+import 'package:albino_client/core/network/api_exception.dart';
+import 'package:albino_client/features/capture/data/capture_session.dart';
 import 'package:albino_client/features/translator/windows_panels.dart';
 import 'package:flutter/material.dart';
 
@@ -82,21 +84,77 @@ abstract final class StatusInfos {
     action: StatusAction.chooseTarget,
   );
 
-  /// The notice for a native error code that stopped the session.
-  static StatusInfo forError(String? code) => switch (code) {
-    'target_closed' => targetClosed,
-    'access_denied' || 'capture_access_denied' => accessDenied,
-    'invalid_target' || 'unsupported_target' => unsupported,
-    _ => (
-      badge: '연결 오류',
-      tone: StatusTone.error,
-      title: '오버레이를 연결하지 못했어요',
-      first: 'Windows 연결 상태를 확인한 뒤 다시 시도하세요.',
-      second: '오류 코드 ${code ?? '알 수 없음'}',
-      label: '다시 시도',
-      action: StatusAction.retry,
-    ),
-  };
+  static const StatusInfo regionOutside = (
+    badge: '영역 벗어남',
+    tone: StatusTone.warning,
+    title: '번역 영역을 다시 지정해 주세요',
+    first: '창 크기가 바뀌어 지정한 영역을 벗어났어요.',
+    second: '영역을 다시 지정하면 번역을 이어갈 수 있어요.',
+    label: '영역 다시 지정',
+    action: StatusAction.chooseRegion,
+  );
+  static const StatusInfo captureUnsupported = (
+    badge: '지원 제한',
+    tone: StatusTone.warning,
+    title: '이 PC에서는 화면을 캡처할 수 없어요',
+    first: '이 Windows 버전은 화면 캡처를 지원하지 않아요.',
+    second: 'Windows를 업데이트한 뒤 다시 실행해 주세요.',
+    label: '확인',
+    action: StatusAction.none,
+  );
+  static const StatusInfo serverNotConfigured = (
+    badge: '설정 필요',
+    tone: StatusTone.error,
+    title: '서버 주소가 설정되지 않았어요',
+    first: '번역 서버 주소 없이 실행했어요.',
+    second: 'API_BASE_URL을 지정해 다시 실행해 주세요.',
+    label: '확인',
+    action: StatusAction.none,
+  );
+  static const StatusInfo rateLimited = (
+    badge: '요청 제한',
+    tone: StatusTone.warning,
+    title: '요청이 많아 번역을 멈췄어요',
+    first: '짧은 시간에 번역 요청이 많았어요.',
+    second: '잠시 후 다시 시도해 주세요.',
+    label: '다시 시도',
+    action: StatusAction.retry,
+  );
+  static const StatusInfo translationFailed = (
+    badge: '번역 실패',
+    tone: StatusTone.error,
+    title: '번역하지 못했어요',
+    first: '번역 서버가 요청을 처리하지 못했어요.',
+    second: '잠시 후 다시 시도해 주세요.',
+    label: '다시 시도',
+    action: StatusAction.retry,
+  );
+
+  /// The notice for an error code that stopped the session. [fromServer] is
+  /// true when the code came from the translation server or its client.
+  static StatusInfo forError(String? code, {bool fromServer = false}) =>
+      switch (code) {
+        ApiErrorCode.notConfigured => serverNotConfigured,
+        ApiErrorCode.network || ApiErrorCode.timeout => serverFailed,
+        ApiErrorCode.rateLimited => rateLimited,
+        _ when fromServer => translationFailed,
+        'target_closed' || CaptureErrorCode.targetClosed => targetClosed,
+        CaptureErrorCode.regionOutside => regionOutside,
+        CaptureErrorCode.unsupported => captureUnsupported,
+        'access_denied' ||
+        'capture_access_denied' ||
+        'capture_failed' => accessDenied,
+        'invalid_target' || 'unsupported_target' => unsupported,
+        _ => (
+          badge: '연결 오류',
+          tone: StatusTone.error,
+          title: '오버레이를 연결하지 못했어요',
+          first: 'Windows 연결 상태를 확인한 뒤 다시 시도하세요.',
+          second: '오류 코드 ${code ?? '알 수 없음'}',
+          label: '다시 시도',
+          action: StatusAction.retry,
+        ),
+      };
 }
 
 class StatusCard extends StatelessWidget {

@@ -1,7 +1,9 @@
+import 'package:albino_client/features/capture/domain/capture_target.dart';
 import 'package:albino_client/features/translator/example_dialogs.dart';
 import 'package:albino_client/features/translator/floating_control_panel.dart';
 import 'package:albino_client/features/translator/overlay_examples.dart';
 import 'package:albino_client/features/translator/status_card.dart';
+import 'package:albino_client/features/translator/target_dialog.dart';
 import 'package:albino_client/features/translator/translation_preview.dart';
 import 'package:albino_client/features/translator/translation_settings.dart';
 import 'package:albino_client/features/translator/windows_panels.dart';
@@ -16,7 +18,7 @@ class DesktopFlowPreview extends StatefulWidget {
 }
 
 class _DesktopFlowPreviewState extends State<DesktopFlowPreview> {
-  String? _target;
+  CaptureTarget? _target;
   Rect? _region;
   bool _running = false;
   bool _paused = false;
@@ -25,14 +27,13 @@ class _DesktopFlowPreviewState extends State<DesktopFlowPreview> {
   TranslationSettings _settings = const TranslationSettings();
 
   Future<void> _chooseTarget() async {
-    final target = await showDialog<String>(
+    final target = await showDialog<CaptureTarget>(
       context: context,
-      builder: (_) =>
-          ExampleTargetDialog(initialTarget: _target, showStates: true),
+      builder: (_) => TargetDialog(initialTarget: _target, showStates: true),
     );
     if (!mounted || target == null) return;
     setState(() {
-      if (target != _target) _region = null;
+      if (target.handle != _target?.handle) _region = null;
       _target = target;
       _running = true;
       _paused = false;
@@ -220,7 +221,7 @@ class _DesktopFlowPreviewState extends State<DesktopFlowPreview> {
             ),
             const SizedBox(height: 7),
             Text(
-              _target ?? '창을 선택한 뒤 번역을 시작할 수 있어요.',
+              _target?.title ?? '창을 선택한 뒤 번역을 시작할 수 있어요.',
               style: const TextStyle(fontSize: 13, color: WindowsColors.muted),
             ),
           ],
@@ -357,7 +358,7 @@ class _DesktopFlowPreviewState extends State<DesktopFlowPreview> {
             paused: _paused,
             original: _original,
             note: '예시',
-            target: _target ?? '예시 대상',
+            target: _target?.title ?? '예시 대상',
             onOriginal: _toggleOriginal,
             onPauseToggle: _togglePaused,
             onExpand: () => setState(() => _collapsed = false),
@@ -368,7 +369,7 @@ class _DesktopFlowPreviewState extends State<DesktopFlowPreview> {
               paused: _paused,
               original: _original,
               note: '예시',
-              target: _target ?? '예시 대상',
+              target: _target?.title ?? '예시 대상',
               languages: '영어 → ${_settings.target}',
               sentences: const [
                 ('ITEM SHOP', '아이템 상점'),

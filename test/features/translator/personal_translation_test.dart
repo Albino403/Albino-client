@@ -1,0 +1,321 @@
+import 'dart:convert';
+
+import 'package:albino_client/core/network/api_exception.dart';
+import 'package:albino_client/core/platform/native_channel.dart';
+import 'package:albino_client/features/translation/domain/screen_translation.dart';
+import 'package:albino_client/features/translator/capture_preview.dart';
+import 'package:albino_client/features/translator/compact_translator.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+final _onePixelPng = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwAD'
+  'hgGAWjR9awAAAABJRU5ErkJggg==',
+);
+
+Map<String, Object> _rect(int width, int height) => {
+  'x': 0,
+  'y': 0,
+  'width': width,
+  'height': height,
+};
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const tick = Duration(milliseconds: 700);
+  const channel = MethodChannel(NativeChannel.channelName);
+  final calls = <MethodCall>[];
+  final errors = <String, String>{};
+  late List<Object> targets;
+  ApiException? serverError;
+  var requests = 0;
+
+  Map<String, Object> target(String kind, int handle, String title) => {
+    'kind': kind,
+    'handle': handle,
+    'title': title,
+    ..._rect(1280, 720),
+    'dpi': 96,
+    'isPrimary': false,
+  };
+
+  Iterable<String> methods() => calls.map((call) => call.method);
+
+  Future<void> pumpApp(
+    WidgetTester tester, {
+    Size size = const Size(1280, 800),
+  }) async {
+    calls.clear();
+    errors.clear();
+    serverError = null;
+    requests = 0;
+    targets = [
+      target('window', 42, 'Game'),
+      target('window', 43, 'Movie'),
+      target('monitor', 7, 'Monitor'),
+    ];
+    var frameId = 0;
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final messenger = tester.binding.defaultBinaryMessenger;
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      if (errors[call.method] case final code?) {
+        throw PlatformException(code: code);
+      }
+      switch (call.method) {
+        case 'capture.listTargets':
+          return targets;
+        case 'capture.readFrame':
+          return {
+            'frameId': ++frameId,
+            'imageBytes': _onePixelPng,
+            'frameWidth': 1280,
+            'frameHeight': 720,
+            'region': (call.arguments as Map)['region'] ?? _rect(1280, 720),
+            'targetHandle': 42,
+            'targetBounds': _rect(1280, 720),
+            'dpi': 96,
+          };
+        case 'overlay.setFrame':
+          return true;
+      }
+      return null;
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CompactTranslator(
+          isDevelopment: false,
+          translate:
+              ({
+                required frameId,
+                required sessionId,
+                required jpegBytes,
+                required options,
+              }) async {
+                requests++;
+                if (serverError case final error?) throw error;
+                return ScreenTranslation(
+                  frameId: frameId,
+                  skipped: false,
+                  blocks: const [
+                    RecognizedText(
+                      text: 'Start',
+                      translatedText: '게임 시작',
+                      confidence: .9,
+                      box: TextBox(x: 10, y: 20, width: 200, height: 40),
+                      cached: false,
+                      language: 'en',
+                    ),
+                  ],
+                );
+              },
+        ),
+      ),
+    );
+    if (size.width >= 850) {
+      await tester.tap(find.byKey(const ValueKey('nav-personal')));
+      await tester.pumpAndSettle();
+    }
+  }
+
+  Future<void> pick(WidgetTester tester, String title) async {
+    await tester.tap(find.text(title));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('target-start')));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> start(WidgetTester tester) async {
+    await tester.tap(find.text('번역 시작'));
+    await tester.pumpAndSettle();
+    await pick(tester, 'Game');
+    await tester.tap(find.text('동의하고 계속'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('nothing is captured or sent without consent', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('번역 시작'));
+    await tester.pumpAndSettle();
+    expect(find.text('Monitor'), findsNothing);
+    await pick(tester, 'Game');
+    expect(find.text('번역하려면 화면을 서버로 보내야 해요'), findsOneWidget);
+    await tester.tap(find.text('나중에'));
+    await tester.pumpAndSettle();
+    await tester.pump(tick);
+    expect(methods(), ['capture.listTargets']);
+    expect(requests, 0);
+
+    // The region dialog also captures, so it asks again.
+    await tester.tap(find.text('선택 영역 번역'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('나중에'));
+    await tester.pumpAndSettle();
+    expect(methods(), isNot(contains('capture.start')));
+  });
+
+  for (final size in const [Size(1280, 800), Size(360, 464)]) {
+    testWidgets('shows real translations at $size', (tester) async {
+      await pumpApp(tester, size: size);
+      await start(tester);
+      expect(
+        calls.firstWhere((c) => c.method == 'overlay.attach').arguments,
+        '42',
+      );
+      final frame = calls.firstWhere((c) => c.method == 'overlay.setFrame');
+      final item = ((frame.arguments as Map)['items'] as List).single as Map;
+      expect(item['translatedText'], '게임 시작');
+      expect(find.textContaining('Start', skipOffstage: false), findsWidgets);
+      expect(find.text('게임 시작', skipOffstage: false), findsWidgets);
+      expect(find.textContaining('예시'), findsNothing);
+      expect(find.textContaining('테스트'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('original view removes translations from the preview', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await start(tester);
+    final translated = find.descendant(
+      of: find.byType(CapturePreview),
+      matching: find.text('게임 시작'),
+    );
+    expect(translated, findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('원본 보기').last);
+    await tester.pumpAndSettle();
+    expect(translated, findsNothing);
+  });
+
+  testWidgets('a closed window is explained and can be replaced', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await start(tester);
+    errors['capture.readFrame'] = 'capture_target_closed';
+    await tester.pump(tick);
+    await tester.pumpAndSettle();
+    final action = find.byKey(const ValueKey('status-action'));
+    expect(action, findsOneWidget);
+    expect(find.text('선택 전'), findsOneWidget);
+    expect(methods(), containsAll(['capture.stop', 'overlay.detach']));
+
+    errors.clear();
+    targets = [target('window', 43, 'Movie')];
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(find.text('Game'), findsNothing);
+    await pick(tester, 'Movie');
+    // Consent is asked once per run.
+    expect(find.text('번역 중'), findsOneWidget);
+    expect(
+      calls.lastWhere((c) => c.method == 'overlay.attach').arguments,
+      '43',
+    );
+  });
+
+  for (final (error, title) in const [
+    (
+      ApiException(code: ApiErrorCode.notConfigured, message: ''),
+      '서버 주소가 설정되지 않았어요',
+    ),
+    (
+      ApiException(code: 'INVALID_IMAGE', message: '', statusCode: 400),
+      '번역하지 못했어요',
+    ),
+  ]) {
+    testWidgets('explains the server error ${error.code}', (tester) async {
+      await pumpApp(tester);
+      serverError = error;
+      await start(tester);
+      expect(find.text(title), findsNWidgets(2));
+      expect(find.text('연결 오류'), findsOneWidget);
+    });
+  }
+
+  Future<void> dragRegion(WidgetTester tester) async {
+    final canvas = tester.getRect(find.byKey(const ValueKey('region-canvas')));
+    expect(canvas.width / canvas.height, moreOrLessEquals(1280 / 720));
+    await tester.dragFrom(
+      canvas.topLeft + Offset(canvas.width / 4, canvas.height / 4),
+      Offset(canvas.width / 2, canvas.height / 2),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('적용'));
+    await tester.pumpAndSettle();
+  }
+
+  Map<Object?, Object?>? lastRegion() =>
+      (calls.lastWhere((c) => c.method == 'capture.readFrame').arguments
+              as Map)['region']
+          as Map<Object?, Object?>?;
+
+  testWidgets('translates a region dragged on the real window', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('선택 영역 번역'));
+    await tester.pumpAndSettle();
+    await pick(tester, 'Game');
+    await tester.tap(find.text('동의하고 계속'));
+    await tester.pumpAndSettle();
+    expect(requests, 0);
+    await dragRegion(tester);
+    expect(find.text('번역 중'), findsOneWidget);
+    final region = lastRegion()!;
+    expect(region['x'], closeTo(320, 30));
+    expect(region['y'], closeTo(180, 30));
+    expect(region['width'], closeTo(640, 40));
+    expect(region['height'], closeTo(360, 40));
+  });
+
+  testWidgets('a new region restarts a running translation', (tester) async {
+    await pumpApp(tester);
+    await start(tester);
+    expect(lastRegion(), isNull);
+    await tester.tap(find.text('선택 영역 번역'));
+    await tester.pumpAndSettle();
+    expect(methods().where((m) => m == 'capture.start'), hasLength(1));
+    await tester.tap(find.text('취소'));
+    await tester.pumpAndSettle();
+    expect(find.text('번역 중'), findsOneWidget);
+    expect(methods(), isNot(contains('capture.stop')));
+
+    await tester.tap(find.text('선택 영역 번역'));
+    await tester.pumpAndSettle();
+    await dragRegion(tester);
+    expect(find.text('번역 중'), findsOneWidget);
+    expect(methods().where((m) => m == 'capture.start'), hasLength(2));
+    expect(lastRegion(), isNotNull);
+  });
+
+  testWidgets('a window closed during region selection shows one card', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await start(tester);
+    await tester.tap(find.text('선택 영역 번역'));
+    await tester.pumpAndSettle();
+    errors['capture.readFrame'] = 'capture_target_closed';
+    await tester.pump(tick);
+    await tester.pump(tick);
+    await tester.pumpAndSettle();
+    expect(find.text('번역 영역 선택'), findsNothing);
+    expect(find.byKey(const ValueKey('status-action')), findsOneWidget);
+  });
+
+  testWidgets('a failed window list can be loaded again', (tester) async {
+    await pumpApp(tester);
+    errors['capture.listTargets'] = 'capture_failed';
+    await tester.tap(find.text('번역 시작'));
+    await tester.pumpAndSettle();
+    expect(find.text('창 목록을 불러오지 못했어요'), findsOneWidget);
+    errors.clear();
+    await tester.tap(find.text('목록 새로고침'));
+    await tester.pumpAndSettle();
+    expect(find.text('Game'), findsOneWidget);
+  });
+}

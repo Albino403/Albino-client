@@ -54,9 +54,9 @@ class _ControlPopupAppState extends State<ControlPopupApp> {
               body: FloatingControlBar(
                 paused: _controller.state == TranslationState.paused,
                 original: _controller.original,
-                note: '테스트',
+                note: null,
                 target: _controller.errorCode == null
-                    ? _controller.target ?? '테스트 화면'
+                    ? _controller.target ?? '선택한 창'
                     : '제어 요청 실패',
                 onOriginal: locked
                     ? null

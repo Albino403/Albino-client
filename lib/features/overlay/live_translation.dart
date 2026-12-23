@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:albino_client/core/errors/app_exception.dart';
 import 'package:albino_client/core/platform/native_channel.dart';
 import 'package:albino_client/core/platform/native_platform_exception.dart';
 import 'package:albino_client/features/capture/data/capture_session.dart';
@@ -64,6 +65,10 @@ final class LiveTranslation {
   int _displayId = 0;
   bool _disposed = false;
 
+  /// Why capture or translation ended the last session.
+  AppException? get error => _error;
+  AppException? _error;
+
   /// Failures are reported by [TranslationSession.errorCode]. Does nothing
   /// while a session is active.
   Future<void> start(
@@ -73,6 +78,7 @@ final class LiveTranslation {
   }) => _session.start(
     useMock: false,
     prepare: () async {
+      _error = null;
       try {
         if (target.kind != CaptureTargetKind.window) {
           throw const NativePlatformException(
@@ -110,6 +116,7 @@ final class LiveTranslation {
 
   void _onTranslation() {
     if (_translation.error case final error?) {
+      _error = error;
       unawaited(_session.fail(error.code));
       return;
     }

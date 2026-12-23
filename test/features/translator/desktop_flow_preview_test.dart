@@ -1,5 +1,5 @@
 import 'package:albino_client/features/translator/desktop_flow_preview.dart';
-import 'package:albino_client/features/translator/example_dialogs.dart';
+import 'package:albino_client/features/translator/target_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -127,9 +127,9 @@ void main() {
   }
 
   testWidgets('searching clears a selection it hides', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(home: ExampleTargetDialog(initialTarget: '게임 창 · 예시')),
-    );
+    await tester.pumpWidget(const MaterialApp(home: TargetDialog()));
+    await tester.tap(find.text('게임 창 · 예시'));
+    await tester.pumpAndSettle();
     TextButton start() => tester.widget<TextButton>(
       find.descendant(
         of: find.byKey(const ValueKey('target-start')),
