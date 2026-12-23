@@ -27,6 +27,7 @@ class CompactPopup extends StatelessWidget {
     this.onClose,
     this.onDrag,
     required this.source,
+    this.languages = '영어 → 한국어',
     required this.mode,
     this.captions,
     required this.hasRegion,
@@ -58,6 +59,9 @@ class CompactPopup extends StatelessWidget {
   final int? reused;
   final VoidCallback? onCollapse, onClose, onDrag;
   final String source;
+
+  /// Source and target shown while translating.
+  final String languages;
   final TranslationMode mode;
 
   /// Captions of the PC sound, or null when the sound is not translated.
@@ -123,7 +127,7 @@ class CompactPopup extends StatelessWidget {
     original: original,
     note: null,
     target: target ?? '선택한 창',
-    languages: '영어 → 한국어',
+    languages: languages,
     sentences: sentences,
     latency: latency,
     reused: reused,

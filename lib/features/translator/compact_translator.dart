@@ -39,6 +39,18 @@ import 'package:albino_client/features/translator/translation_preview.dart';
 import 'package:albino_client/features/translator/translation_settings.dart';
 import 'package:flutter/material.dart';
 
+/// Languages the server can tell apart. Other codes are not shown.
+const _languageNames = {
+  'en': '영어',
+  'ja': '일본어',
+  'zh': '중국어',
+  'ko': '한국어',
+  'ru': '러시아어',
+  'ar': '아랍어',
+  'th': '태국어',
+  'el': '그리스어',
+};
+
 /// Compact desktop workspace based on the popup design.
 class CompactTranslator extends StatefulWidget {
   const CompactTranslator({
@@ -116,6 +128,15 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       _saved.source == SourceLanguage.english ? '영어' : '자동 감지 · 영어';
 
   TranslationMode get _mode => _saved.mode;
+
+  /// While translating, automatic detection shows what was found, not the option.
+  String get _sourceLabel {
+    // The server recognizes English speech only.
+    if (!_mode.usesScreen) return '영어';
+    if (!_active || _source == '영어') return _source;
+    final name = _languageNames[_translation.result?.detectedLanguage];
+    return name == null ? '자동 감지' : '자동 감지 · $name';
+  }
 
   bool get _active =>
       _session.state == TranslationState.running ||
@@ -513,7 +534,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
             mode: _mode,
             onModeChanged: (mode) => _save(_saved.copyWith(mode: mode)),
             captions: _captions,
-            source: _languageLabel,
+            source: _sourceLabel,
             target: _translationSettings.target,
             captureTarget: _targetLabel,
             frame: _shownFrame,
@@ -538,9 +559,6 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     },
   );
 
-  /// The server recognizes English speech only.
-  String get _languageLabel => _mode.usesScreen ? _source : '영어';
-
   String? get _targetLabel {
     if (!_mode.usesScreen) return _soundTarget;
     final region = _region;
@@ -564,6 +582,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       speech: SpeechReader.shared.isOn,
       onSpeech: _toggleSpeech,
       source: _source,
+      languages: '$_sourceLabel → ${_translationSettings.target}',
       mode: _mode,
       captions: _mode.usesAudio
           ? CaptionCard(captions: _captions, state: _session.state)
