@@ -95,6 +95,7 @@ void main() {
       expect(find.text('번역 시작'), findsOneWidget);
       await tester.tap(find.text('설정'));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('개발 진단'));
       await tester.tap(find.text('개발 진단'));
       await tester.pumpAndSettle();
       expect(find.text('투명 오버레이 PoC'), findsOneWidget);
@@ -116,8 +117,8 @@ void main() {
 
     await tester.tap(find.text('설정'));
     await tester.pumpAndSettle();
-    expect(find.text('기본값 복원'), findsOneWidget);
-    await tester.tap(find.text('확인'));
+    expect(find.text('초기화'), findsOneWidget);
+    await tester.tap(find.widgetWithText(OutlinedButton, '취소'));
     await tester.pumpAndSettle();
   });
 
