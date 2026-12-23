@@ -471,6 +471,52 @@ void main() {
     });
   });
 
+  Future<void> press(WidgetTester tester, String command) async {
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      channel.name,
+      const StandardMethodCodec().encodeMethodCall(
+        MethodCall('control.command', command),
+      ),
+      null,
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('shortcuts control a translation and end with it', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    expect(methods(), isNot(contains('hotkey.register')));
+    await start(tester);
+    expect(methods().where((m) => m == 'hotkey.register'), hasLength(1));
+    await press(tester, 'pauseToggle');
+    expect(find.text('일시정지'), findsOneWidget);
+    expect(find.text('재개'), findsOneWidget);
+    await press(tester, 'pauseToggle');
+    await press(tester, 'visibility');
+    expect(find.text('번역 숨김'), findsOneWidget);
+    await press(tester, 'visibility');
+    expect(find.text('번역 중'), findsOneWidget);
+    expect(methods(), isNot(contains('hotkey.unregister')));
+    await press(tester, 'stop');
+    expect(find.text('대기 중'), findsOneWidget);
+    expect(methods().where((m) => m == 'hotkey.register'), hasLength(1));
+    expect(methods().where((m) => m == 'hotkey.unregister'), hasLength(1));
+  });
+
+  testWidgets('a shortcut conflict is explained once', (tester) async {
+    await pumpApp(tester);
+    errors['hotkey.register'] = 'hotkey_registration_failed';
+    await start(tester);
+    await tester.pump(tick);
+    await tester.pump(tick);
+    expect(find.textContaining('단축키를 켜지 못했어요'), findsOneWidget);
+    expect(methods().where((m) => m == 'hotkey.register'), hasLength(1));
+    await tester.tap(find.text('종료'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('단축키를 켜지 못했어요'), findsNothing);
+  });
+
   group('sound', () {
     const sizes = [Size(1280, 800), Size(360, 464)];
     const hello = Caption(text: 'Hello', translatedText: '안녕', isFinal: true);
@@ -509,6 +555,11 @@ void main() {
         expect(find.text('소리를 듣고 있어요.'), findsOneWidget);
         expect(find.text('PC 소리'), findsOneWidget);
         expect(find.text('번역 결과는 원문 위치에 표시돼요.'), findsNothing);
+        expect(find.textContaining('번역 중'), findsOneWidget);
+        await press(tester, 'visibility');
+        await press(tester, 'original');
+        expect(find.text('번역 숨김'), findsNothing);
+        expect(methods(), isNot(contains('overlay.show')));
         audio.single.add(hello);
         await tester.pumpAndSettle();
         expect(find.text('안녕'), findsOneWidget);

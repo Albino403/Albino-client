@@ -394,6 +394,11 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        '번역하는 동안 다른 창에서도 쓸 수 있어요.',
+                        style: TextStyle(fontSize: 12, color: _muted),
+                      ),
                       const SizedBox(height: 8),
                       for (final item in const [
                         ('일시정지 / 재개', 'Ctrl + Alt + P'),

@@ -108,6 +108,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   bool _hasAudioConsent = false;
   bool _choosingRegion = false;
   bool _errorShown = false;
+  bool _shortcutsWanted = false;
   DesktopSection _section = DesktopSection.home;
 
   String get _source =>
@@ -213,6 +214,11 @@ class _CompactTranslatorState extends State<CompactTranslator> {
 
   void _sessionChanged() {
     if (!_active && !_session.busy) _floating.setVisible(false);
+    if (_shortcutsWanted != _active) {
+      // Only on a change, so that a conflict is not retried on every frame.
+      _shortcutsWanted = _active;
+      _controls?.setEnabled(_active);
+    }
     if (_session.busy) return;
     final failed = _session.state == TranslationState.error;
     // The region dialog closes by itself first; the error follows it.
@@ -252,6 +258,9 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   Future<void> _handleCommand(String command) async {
     if (command == 'windowClosed') {
       _floating.windowClosed();
+    } else if (!_mode.usesScreen &&
+        (command == 'original' || command == 'visibility')) {
+      // Nothing is drawn over a window while only the sound is translated.
     } else if (command != 'start') {
       await _session.handleCommand(command);
     }
@@ -474,7 +483,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       MaterialPageRoute(builder: (context) => const OverlayPocScreen()),
     );
     if (mounted) {
-      _controls = ControlShortcuts(onCommand: _handleCommand);
+      setState(() => _controls = ControlShortcuts(onCommand: _handleCommand));
     }
   }
 
@@ -483,7 +492,12 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     builder: (context, constraints) {
       if (constraints.maxWidth >= 850) {
         return ListenableBuilder(
-          listenable: Listenable.merge([_session, _floating, _captions]),
+          listenable: Listenable.merge([
+            _session,
+            _floating,
+            _controls,
+            _captions,
+          ]),
           builder: (context, _) => DesktopWorkspace(
             section: _section,
             onSectionChanged: (value) => setState(() => _section = value),
@@ -507,6 +521,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
             showDevelopmentPreview: widget.isDevelopment,
             onShowControls: _active ? () => _floating.setVisible(true) : null,
             controlsError: _floating.errorCode,
+            shortcutsFailed: _active && _controls?.errorCode != null,
             errorNotice: _notice(),
           ),
         );

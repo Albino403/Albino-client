@@ -41,6 +41,7 @@ class DesktopWorkspace extends StatelessWidget {
     required this.showDevelopmentPreview,
     this.onShowControls,
     this.controlsError,
+    this.shortcutsFailed = false,
     this.errorNotice,
     super.key,
   });
@@ -73,6 +74,9 @@ class DesktopWorkspace extends StatelessWidget {
   final bool showDevelopmentPreview;
   final VoidCallback? onShowControls;
   final String? controlsError;
+
+  /// Whether the global shortcuts could not be registered.
+  final bool shortcutsFailed;
   final Widget? errorNotice;
 
   bool get active =>
@@ -162,6 +166,12 @@ class DesktopWorkspace extends StatelessWidget {
         const SizedBox(height: 12),
         Text('작은 제어 창을 열지 못했어요. 다시 시도하세요. ($controlsError)'),
       ],
+      if (shortcutsFailed) ...[
+        const SizedBox(height: 12),
+        const Text(
+          '단축키를 켜지 못했어요. 다른 프로그램이 같은 단축키를 쓰고 있을 수 있어요. 번역은 버튼으로 조작할 수 있어요.',
+        ),
+      ],
       if (mode.usesAudio) ...[
         const SizedBox(height: 16),
         CaptionCard(captions: captions, state: session.state),
@@ -229,6 +239,9 @@ class DesktopWorkspace extends StatelessWidget {
               TranslationState.running when minimized => const DesktopBadge(
                 '표시 대기',
               ),
+              TranslationState.running
+                  when mode.usesScreen && !session.overlayVisible =>
+                const DesktopBadge('번역 숨김'),
               TranslationState.running => const DesktopBadge(
                 '번역 중',
                 background: DesktopColors.accessibilitySoft,
