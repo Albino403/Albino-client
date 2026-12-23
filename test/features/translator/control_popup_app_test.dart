@@ -64,6 +64,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('explains a minimized target in both sizes', (tester) async {
+    tester.view.physicalSize = const Size(358, 462);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'controlWindow.snapshot') {
+        return {
+          'revision': 1,
+          'state': 'running',
+          'busy': false,
+          'original': false,
+          'target': 'Game',
+          'minimized': true,
+        };
+      }
+      if (call.method == 'controlWindow.collapse') {
+        tester.view.physicalSize = const Size(358, 54);
+      }
+      return null;
+    });
+    await tester.pumpWidget(const ControlPopupApp());
+    await tester.pumpAndSettle();
+    expect(find.text('● 표시 대기'), findsOneWidget);
+    expect(find.text('대상 창이 최소화됐어요'), findsOneWidget);
+    expect(find.text('번역 종료'), findsOneWidget);
+    await tester.tap(find.text('접기'));
+    await tester.pumpAndSettle();
+    expect(find.text('● 표시 대기'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('collapses to one line and expands again', (tester) async {
     tester.view.physicalSize = const Size(360, 464);
     tester.view.devicePixelRatio = 1;

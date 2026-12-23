@@ -19,6 +19,7 @@ final class ControlPopupController extends ChangeNotifier {
   bool ready = false;
   bool collapsed = false;
   String? target;
+  bool minimized = false;
   bool sending = false;
   String? errorCode;
   int _revision = -1;
@@ -30,7 +31,8 @@ final class ControlPopupController extends ChangeNotifier {
         value['revision'] is! int ||
         value['busy'] is! bool ||
         value['original'] is! bool ||
-        value['target'] is! String?) {
+        value['target'] is! String? ||
+        value['minimized'] is! bool?) {
       errorCode = 'invalid_control_state';
       notifyListeners();
       return;
@@ -50,6 +52,7 @@ final class ControlPopupController extends ChangeNotifier {
     original = value['original'] as bool;
     busy = value['busy'] as bool;
     target = value['target'] as String?;
+    minimized = value['minimized'] as bool? ?? false;
     ready = true;
     errorCode = null;
     notifyListeners();

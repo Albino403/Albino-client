@@ -19,6 +19,16 @@ final class FloatingControls extends ChangeNotifier {
 
   /// Name of the chosen window, shown in the control window.
   String? target;
+
+  /// Whether the chosen window is minimized, shown in the control window.
+  bool get minimized => _minimized;
+  bool _minimized = false;
+  set minimized(bool value) {
+    if (_minimized == value) return;
+    _minimized = value;
+    _sessionChanged();
+  }
+
   String? errorCode;
   bool _disposed = false;
   bool _busy = false;
@@ -36,6 +46,7 @@ final class FloatingControls extends ChangeNotifier {
     'original': session.original,
     'busy': session.busy,
     'target': target,
+    'minimized': _minimized,
   });
 
   Future<void> _update() async {

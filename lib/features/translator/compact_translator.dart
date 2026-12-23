@@ -91,7 +91,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     _controls = ControlShortcuts(onCommand: _handleCommand);
     _session.addListener(_sessionChanged);
     // Created here so that it follows the session from the first start.
-    _live;
+    _live.minimized.addListener(_minimizedChanged);
     _translation.addListener(_translationChanged);
   }
 
@@ -110,6 +110,9 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   void _translationChanged() => setState(() {
     _shownFrame = _translation.result == null ? null : _lastFrame;
   });
+
+  void _minimizedChanged() =>
+      setState(() => _floating.minimized = _live.minimized.value);
 
   void _sessionChanged() {
     if (!_active && !_session.busy) _floating.setVisible(false);
@@ -162,6 +165,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     _controls?.dispose();
     _session.removeListener(_sessionChanged);
     _translation.removeListener(_translationChanged);
+    _live.minimized.removeListener(_minimizedChanged);
     _floating.dispose();
     // The API client stays open: its last request deletes the server session.
     _live.dispose();
@@ -364,6 +368,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
             captureTarget: _targetLabel,
             frame: _shownFrame,
             result: _translation.result,
+            minimized: _live.minimized.value,
             onSettings: _settings,
             onSelectRegion: _translateRegion,
             onChooseTarget: _chooseTarget,
@@ -374,9 +379,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
             showDevelopmentPreview: widget.isDevelopment,
             onShowControls: _active ? () => _floating.setVisible(true) : null,
             controlsError: _floating.errorCode,
-            errorNotice: _session.state == TranslationState.error
-                ? _errorNotice()
-                : null,
+            errorNotice: _notice(),
           ),
         );
       }
@@ -396,6 +399,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     listenable: _session,
     builder: (context, _) => CompactPopup(
       state: _session.state,
+      minimized: _live.minimized.value,
       busy: _session.busy,
       original: _session.original,
       onPause: _session.pause,
@@ -422,17 +426,22 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       onSettings: _settings,
       onStart: _start,
       onCancel: _resetForm,
-      errorNotice: _session.state == TranslationState.error
-          ? _errorNotice()
-          : null,
+      errorNotice: _notice(),
     ),
   );
-  Widget _errorNotice() {
-    final info = StatusInfos.forError(
-      _session.errorCode,
-      fromServer: _live.error is ApiException,
-    );
-    return _Notice(title: info.title, detail: '${info.first} ${info.second}');
+
+  Widget? _notice() {
+    if (_session.state == TranslationState.error) {
+      return StatusNotice(
+        StatusInfos.forError(
+          _session.errorCode,
+          fromServer: _live.error is ApiException,
+        ),
+      );
+    }
+    return _live.minimized.value
+        ? const StatusNotice(StatusInfos.minimized)
+        : null;
   }
 }
 
@@ -448,27 +457,3 @@ TranslateFrame get _translateWithoutServer =>
         message: 'API_BASE_URL is not configured.',
       ),
     );
-
-class _Notice extends StatelessWidget {
-  const _Notice({required this.title, required this.detail});
-
-  final String title;
-  final String detail;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: const Color(0xfffff1dc),
-      borderRadius: BorderRadius.circular(9),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 4),
-        Text(detail, style: const TextStyle(fontSize: 12, height: 1.4)),
-      ],
-    ),
-  );
-}

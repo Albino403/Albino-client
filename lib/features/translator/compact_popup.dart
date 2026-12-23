@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 class CompactPopup extends StatelessWidget {
   const CompactPopup({
     required this.state,
+    this.minimized = false,
     required this.busy,
     required this.original,
     required this.onPause,
@@ -36,6 +37,9 @@ class CompactPopup extends StatelessWidget {
   });
 
   final TranslationState state;
+
+  /// Whether the target window is minimized.
+  final bool minimized;
   final bool busy, original;
   final VoidCallback onPause, onResume, onStop, onOriginal;
   final String? target;
@@ -104,6 +108,7 @@ class CompactPopup extends StatelessWidget {
 
   Widget _running() => FloatingControlPanel(
     paused: state == TranslationState.paused,
+    minimized: minimized,
     original: original,
     note: null,
     target: target ?? '선택한 창',

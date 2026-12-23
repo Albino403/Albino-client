@@ -30,6 +30,7 @@ void main() {
   late List<Object> targets;
   ApiException? serverError;
   var requests = 0;
+  var minimized = false;
 
   Map<String, Object> target(String kind, int handle, String title) => {
     'kind': kind,
@@ -50,6 +51,7 @@ void main() {
     errors.clear();
     serverError = null;
     requests = 0;
+    minimized = false;
     targets = [
       target('window', 42, 'Game'),
       target('window', 43, 'Movie'),
@@ -82,6 +84,8 @@ void main() {
           };
         case 'overlay.setFrame':
           return true;
+        case 'overlay.getStatus':
+          return {'state': 'suspended', 'minimized': minimized};
       }
       return null;
     });
@@ -306,6 +310,43 @@ void main() {
     expect(find.text('번역 영역 선택'), findsNothing);
     expect(find.byKey(const ValueKey('status-action')), findsOneWidget);
   });
+
+  for (final size in [const Size(1280, 800), const Size(360, 640)]) {
+    testWidgets('a minimized window is explained at $size', (tester) async {
+      await pumpApp(tester, size: size);
+      await start(tester);
+      Object? synced() =>
+          (calls.lastWhere((c) => c.method == 'controlWindow.sync').arguments
+              as Map)['minimized'];
+      expect(find.text('대상 창이 최소화됐어요'), findsNothing);
+      expect(synced(), false);
+
+      minimized = true;
+      await tester.pump(tick);
+      await tester.pump();
+      expect(find.text('대상 창이 최소화됐어요'), findsOneWidget);
+      expect(find.textContaining('표시 대기'), findsOneWidget);
+      expect(find.textContaining('번역 중'), findsNothing);
+      expect(synced(), true);
+
+      minimized = false;
+      await tester.pump(tick);
+      await tester.pump();
+      expect(find.text('대상 창이 최소화됐어요'), findsNothing);
+      expect(find.textContaining('번역 중'), findsOneWidget);
+      expect(synced(), false);
+
+      minimized = true;
+      await tester.pump(tick);
+      await tester.pump();
+      await tester.tap(find.text(size.width >= 850 ? '종료' : '번역 종료'));
+      await tester.pumpAndSettle();
+      expect(find.text('대상 창이 최소화됐어요'), findsNothing);
+      calls.clear();
+      await tester.pump(tick);
+      expect(methods(), isNot(contains('overlay.getStatus')));
+    });
+  }
 
   testWidgets('a failed window list can be loaded again', (tester) async {
     await pumpApp(tester);

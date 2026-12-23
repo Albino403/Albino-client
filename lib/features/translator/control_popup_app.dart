@@ -2,6 +2,7 @@ import 'package:albino_client/features/overlay/translation_session.dart';
 import 'package:albino_client/features/translator/compact_popup.dart';
 import 'package:albino_client/features/translator/control_popup_controller.dart';
 import 'package:albino_client/features/translator/floating_control_panel.dart';
+import 'package:albino_client/features/translator/status_card.dart';
 import 'package:albino_client/features/translator/windows_panels.dart';
 import 'package:flutter/material.dart';
 
@@ -53,6 +54,7 @@ class _ControlPopupAppState extends State<ControlPopupApp> {
               backgroundColor: Colors.white,
               body: FloatingControlBar(
                 paused: _controller.state == TranslationState.paused,
+                minimized: _controller.minimized,
                 original: _controller.original,
                 note: null,
                 target: _controller.errorCode == null
@@ -74,6 +76,7 @@ class _ControlPopupAppState extends State<ControlPopupApp> {
           target: _controller.target,
           onCollapse: () => _controller.setCollapsed(true),
           state: _controller.state,
+          minimized: _controller.minimized,
           original: _controller.original,
           busy: locked,
           onPause: () => _controller.command('pauseToggle'),
@@ -103,9 +106,11 @@ class _ControlPopupAppState extends State<ControlPopupApp> {
           ),
           onStart: () {},
           onCancel: () => _controller.command('windowClosed'),
-          errorNotice: _controller.errorCode == null
-              ? null
-              : Text('제어 요청을 처리하지 못했어요. (${_controller.errorCode})'),
+          errorNotice: _controller.errorCode != null
+              ? Text('제어 요청을 처리하지 못했어요. (${_controller.errorCode})')
+              : _controller.minimized
+              ? const StatusNotice(StatusInfos.minimized)
+              : null,
         );
       },
     ),

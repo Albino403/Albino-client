@@ -244,6 +244,7 @@ flutter::EncodableValue OverlayHandler::Status() const {
   using Map = flutter::EncodableMap;
   return Value(Map{{Value("state"), Value(std::string(state_))},
       {Value("tracking"), Value(tracking_)}, {Value("visible"), Value(visible_)},
+      {Value("minimized"), Value(target_ != nullptr && IsIconic(target_) != FALSE)},
       {Value("x"), Value(static_cast<int32_t>(bounds_.left))},
       {Value("y"), Value(static_cast<int32_t>(bounds_.top))},
       {Value("width"), Value(static_cast<int32_t>(bounds_.right - bounds_.left))},
