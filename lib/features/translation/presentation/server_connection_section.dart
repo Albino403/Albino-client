@@ -1,7 +1,9 @@
 import 'package:albino_client/core/config/app_config.dart';
 import 'package:albino_client/core/network/api_exception.dart';
+import 'package:albino_client/core/platform/native_platform_exception.dart';
 import 'package:albino_client/features/capture/presentation/error_message.dart';
 import 'package:albino_client/features/translation/data/screen_translation_api.dart';
+import 'package:albino_client/features/translation/data/server_token_store.dart';
 import 'package:albino_client/features/translation/domain/server_health.dart';
 import 'package:flutter/material.dart';
 
@@ -11,10 +13,16 @@ typedef CheckServer = Future<ServerHealth> Function();
 class ServerConnectionSection extends StatefulWidget {
   const ServerConnectionSection({
     this.check = checkConfiguredServer,
+    this.server,
+    this.tokens,
     super.key,
   });
 
   final CheckServer check;
+
+  /// 토큰을 보낼 서버. 생략하면 실행할 때 지정한 주소를 쓴다.
+  final Uri? server;
+  final ServerTokenStore? tokens;
 
   @override
   State<ServerConnectionSection> createState() =>
@@ -22,6 +30,11 @@ class ServerConnectionSection extends StatefulWidget {
 }
 
 class _ServerConnectionSectionState extends State<ServerConnectionSection> {
+  late final _server = widget.server ?? AppConfig.fromEnvironment().apiBaseUrl;
+  late final _tokens = widget.tokens ?? ServerTokenStore.shared;
+  final _token = TextEditingController();
+  bool _savingToken = false;
+  String? _tokenError;
   bool _checking = false;
   String _message = '번역을 시작하기 전에 서버에 연결되는지 확인할 수 있어요.';
 
@@ -40,6 +53,40 @@ class _ServerConnectionSectionState extends State<ServerConnectionSection> {
     setState(() {
       _checking = false;
       _message = message;
+    });
+  }
+
+  @override
+  void dispose() {
+    _token.dispose();
+    super.dispose();
+  }
+
+  Future<void> _saveToken(Uri server) async {
+    final token = _token.text.trim();
+    if (!ServerTokenStore.isValid(token)) {
+      setState(() => _tokenError = '토큰은 공백 없는 영문, 숫자, 기호로 입력해 주세요.');
+      return;
+    }
+    await _changeToken(() => _tokens.save(server, token));
+  }
+
+  Future<void> _changeToken(Future<void> Function() change) async {
+    setState(() {
+      _savingToken = true;
+      _tokenError = null;
+    });
+    String? error;
+    try {
+      await change();
+    } on NativePlatformException {
+      error = '토큰을 바꾸지 못했어요. 다시 시도해 주세요.';
+    }
+    if (!mounted) return;
+    setState(() {
+      _savingToken = false;
+      _tokenError = error;
+      if (error == null) _token.clear();
     });
   }
 
@@ -64,8 +111,64 @@ class _ServerConnectionSectionState extends State<ServerConnectionSection> {
           ),
         ],
       ),
+      if (_server case final server?) ..._tokenFields(server),
     ],
   );
+
+  List<Widget> _tokenFields(Uri server) {
+    final saved = _tokens.tokenFor(server) != null;
+    return [
+      const SizedBox(height: 12),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: TextField(
+              key: const ValueKey('server-token'),
+              controller: _token,
+              obscureText: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              style: const TextStyle(fontSize: 13),
+              decoration: InputDecoration(
+                labelText: '서버 접속 토큰',
+                errorText: _tokenError,
+                errorMaxLines: 2,
+              ),
+              onSubmitted: _savingToken ? null : (_) => _saveToken(server),
+            ),
+          ),
+          const SizedBox(width: 12),
+          OutlinedButton(
+            key: const ValueKey('server-token-save'),
+            onPressed: _savingToken ? null : () => _saveToken(server),
+            child: const Text('토큰 저장'),
+          ),
+        ],
+      ),
+      const SizedBox(height: 6),
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              saved
+                  ? '저장한 토큰이 있어요. 새로 저장하면 바뀌어요.'
+                  : '접속 토큰을 쓰는 서버에만 필요해요. 이 PC의 자격 증명 관리자에 저장해요.',
+              style: const TextStyle(fontSize: 12),
+            ),
+          ),
+          if (saved)
+            TextButton(
+              key: const ValueKey('server-token-delete'),
+              onPressed: _savingToken
+                  ? null
+                  : () => _changeToken(() => _tokens.delete(server)),
+              child: const Text('토큰 삭제'),
+            ),
+        ],
+      ),
+    ];
+  }
 }
 
 String serverHealthMessage(ServerHealth health) => switch (health) {
@@ -86,9 +189,14 @@ Future<ServerHealth> checkConfiguredServer() async {
       message: 'API_BASE_URL is not configured.',
     );
   }
-  final api = ScreenTranslationApi(baseUrl: baseUrl);
+  final api = ScreenTranslationApi(
+    baseUrl: baseUrl,
+    readToken: () => ServerTokenStore.shared.tokenFor(baseUrl),
+  );
   try {
-    return await api.checkHealth();
+    final health = await api.checkHealth();
+    await api.checkToken();
+    return health;
   } finally {
     api.close();
   }

@@ -111,6 +111,45 @@ void main() {
     expect(result.blocks.last.failed, isTrue);
   });
 
+  test('sends the access token without following redirects', () async {
+    final tokens = <String?>[];
+    handle((request) async {
+      tokens.add(request.headers.value('X-App-Token'));
+      if (tokens.length == 1) return;
+      request.response.statusCode = 302;
+      request.response.headers.set('location', '/elsewhere');
+    });
+    String? token;
+    final api = ScreenTranslationApi(
+      baseUrl: Uri.parse('http://127.0.0.1:${server.port}/'),
+      readToken: () => token,
+    );
+    addTearDown(api.close);
+    await api.deleteSession('session-1');
+    token = 'secret';
+    await expectLater(
+      api.checkHealth(),
+      throwsApi('http_302', retryable: false),
+    );
+    expect(tokens, [null, 'secret']);
+  });
+
+  test('reports a rejected token', () async {
+    handle((request) async {
+      expect(request.method, 'DELETE');
+      request.response.statusCode = 401;
+      request.response.write(
+        jsonEncode({
+          'error': {'code': 'UNAUTHORIZED', 'message': 'missing or invalid'},
+        }),
+      );
+    });
+    await expectLater(
+      api.checkToken(),
+      throwsApi(ApiErrorCode.unauthorized, retryable: false),
+    );
+  });
+
   test('reads the server state', () async {
     late String request;
     handle((incoming) async {

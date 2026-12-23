@@ -21,6 +21,7 @@ import 'package:albino_client/features/settings/data/settings_store.dart';
 import 'package:albino_client/features/settings/domain/app_settings.dart';
 import 'package:albino_client/features/settings/domain/translation_mode.dart';
 import 'package:albino_client/features/translation/data/screen_translation_api.dart';
+import 'package:albino_client/features/translation/data/server_token_store.dart';
 import 'package:albino_client/features/translation/domain/translation_options.dart';
 import 'package:albino_client/features/translation/domain/translation_result.dart';
 import 'package:albino_client/features/translation/presentation/translation_controller.dart';
@@ -75,7 +76,12 @@ class _PartAHomeState extends State<PartAHome> {
 
   ScreenTranslationApi? _createApi() {
     final baseUrl = widget.config.apiBaseUrl;
-    return baseUrl == null ? null : ScreenTranslationApi(baseUrl: baseUrl);
+    return baseUrl == null
+        ? null
+        : ScreenTranslationApi(
+            baseUrl: baseUrl,
+            readToken: () => ServerTokenStore.shared.tokenFor(baseUrl),
+          );
   }
 
   Future<AudioConnection> _connectAudioStream(TargetLanguage target) async {
@@ -83,7 +89,10 @@ class _PartAHomeState extends State<PartAHome> {
     if (baseUrl == null) {
       throw _serverNotConfigured;
     }
-    return AudioStreamApi(baseUrl: baseUrl).connect(target);
+    return AudioStreamApi(
+      baseUrl: baseUrl,
+      token: ServerTokenStore.shared.tokenFor(baseUrl),
+    ).connect(target);
   }
 
   @override

@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 enum StatusTone { warning, error, progress }
 
 /// What the primary button of a status card does.
-enum StatusAction { chooseTarget, chooseRegion, retry, none }
+enum StatusAction { chooseTarget, chooseRegion, openSettings, retry, none }
 
 typedef StatusInfo = ({
   String badge,
@@ -141,6 +141,15 @@ abstract final class StatusInfos {
     label: '확인',
     action: StatusAction.none,
   );
+  static const StatusInfo unauthorized = (
+    badge: '토큰 확인',
+    tone: StatusTone.error,
+    title: '서버 접속 토큰을 확인해 주세요',
+    first: '접속 토큰이 없거나 서버의 토큰과 달라요.',
+    second: '설정의 번역 서버에서 토큰을 저장한 뒤 다시 시도해 주세요.',
+    label: '설정 열기',
+    action: StatusAction.openSettings,
+  );
   static const StatusInfo rateLimited = (
     badge: '요청 제한',
     tone: StatusTone.warning,
@@ -178,6 +187,7 @@ abstract final class StatusInfos {
       switch (code) {
         ApiErrorCode.notConfigured => serverNotConfigured,
         ApiErrorCode.network || ApiErrorCode.timeout => serverFailed,
+        ApiErrorCode.unauthorized => unauthorized,
         ApiErrorCode.rateLimited => rateLimited,
         _ when fromServer => translationFailed,
         'target_closed' || CaptureErrorCode.targetClosed => targetClosed,

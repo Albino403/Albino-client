@@ -29,6 +29,7 @@ import 'package:albino_client/features/settings/domain/app_settings.dart';
 import 'package:albino_client/features/settings/domain/translation_mode.dart';
 import 'package:albino_client/features/speech/speech_reader.dart';
 import 'package:albino_client/features/translation/data/screen_translation_api.dart';
+import 'package:albino_client/features/translation/data/server_token_store.dart';
 import 'package:albino_client/features/translation/domain/translation_options.dart';
 import 'package:albino_client/features/translation/domain/translation_result.dart';
 import 'package:albino_client/features/translation/presentation/translation_controller.dart';
@@ -87,9 +88,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   final _channel = NativeChannel();
   final _session = TranslationSession();
   late final _capture = CaptureSession(_channel);
-  late final _api = widget.apiBaseUrl == null
-      ? null
-      : ScreenTranslationApi(baseUrl: widget.apiBaseUrl!);
+  late final _api = _createApi();
   late final _translation = TranslationController(
     readFrame: _readFrame,
     translate: widget.translate ?? _api?.translate ?? _translateWithoutServer,
@@ -214,10 +213,23 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     );
   }
 
+  ScreenTranslationApi? _createApi() {
+    final baseUrl = widget.apiBaseUrl;
+    return baseUrl == null
+        ? null
+        : ScreenTranslationApi(
+            baseUrl: baseUrl,
+            readToken: () => ServerTokenStore.shared.tokenFor(baseUrl),
+          );
+  }
+
   Future<AudioConnection> _connectAudio(TargetLanguage target) async {
     final baseUrl = widget.apiBaseUrl;
     if (baseUrl == null) throw _serverNotConfigured;
-    return AudioStreamApi(baseUrl: baseUrl).connect(target);
+    return AudioStreamApi(
+      baseUrl: baseUrl,
+      token: ServerTokenStore.shared.tokenFor(baseUrl),
+    ).connect(target);
   }
 
   /// Captions follow the session, but their failure never ends it. (ERR-06)
@@ -298,6 +310,8 @@ class _CompactTranslatorState extends State<CompactTranslator> {
         await _chooseTarget();
       case StatusAction.chooseRegion:
         await _translateRegion();
+      case StatusAction.openSettings:
+        await _settings();
       case StatusAction.retry:
         await _start();
       case StatusAction.none || null:

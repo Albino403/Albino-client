@@ -8,6 +8,7 @@
 
 #include "capture_target_handler.h"
 #include "platform_handler.h"
+#include "server_token_handler.h"
 
 namespace {
 
@@ -16,6 +17,7 @@ constexpr char kAudioMethodPrefix[] = "audio.";
 constexpr char kCaptionMethodPrefix[] = "caption.";
 constexpr char kCaptureMethodPrefix[] = "capture.";
 constexpr char kPlatformMethodPrefix[] = "platform.";
+constexpr char kServerTokenMethodPrefix[] = "serverToken.";
 constexpr char kSpeechMethodPrefix[] = "speech.";
 
 bool StartsWith(const std::string& value, const std::string& prefix) {
@@ -103,6 +105,10 @@ void NativeChannel::HandleMethodCall(
     }
     if (StartsWith(method_call.method_name(), kCaptionMethodPrefix)) {
       caption_handler_.HandleMethodCall(method_call, result.get());
+      return;
+    }
+    if (StartsWith(method_call.method_name(), kServerTokenMethodPrefix)) {
+      server_token_handler::HandleMethodCall(method_call, result.get());
       return;
     }
     if (StartsWith(method_call.method_name(), kSpeechMethodPrefix)) {

@@ -16,14 +16,22 @@ final class ScreenTranslationApi {
   ScreenTranslationApi({
     required Uri baseUrl,
     HttpClient? httpClient,
+    String? Function()? readToken,
     this.timeout = const Duration(seconds: 12),
   }) : _baseUrl = baseUrl,
+       _readToken = readToken,
        _httpClient = httpClient ?? HttpClient() {
     _httpClient.connectionTimeout = const Duration(seconds: 3);
   }
 
+  static const _tokenHeader = 'X-App-Token';
+  static const _checkTimeout = Duration(seconds: 5);
+
   final Uri _baseUrl;
   final HttpClient _httpClient;
+
+  /// 서버 접속 토큰. 저장한 토큰이 없으면 null을 반환한다.
+  final String? Function()? _readToken;
 
   /// 서버의 문자 인식(5초)과 번역 재시도(약 6.6초)를 합친 최악의 시간보다 길다.
   final Duration timeout;
@@ -53,11 +61,16 @@ final class ScreenTranslationApi {
 
   /// 서버에 연결되는지와 문자 인식·번역기가 준비됐는지 확인한다.
   Future<ServerHealth> checkHealth() async {
-    final responseBody = await _send('GET', [
-      'health',
-    ], timeout: const Duration(seconds: 5));
+    final responseBody = await _send('GET', ['health'], timeout: _checkTimeout);
     return _decode(responseBody, ServerHealth.fromJson);
   }
+
+  /// 접속 토큰이 맞는지 확인한다. 틀리면 [ApiErrorCode.unauthorized]로 실패한다.
+  ///
+  /// 상태 확인은 토큰을 검사하지 않는다. 없는 세션을 지우는 요청은 서버에 남기는
+  /// 것이 없다.
+  Future<void> checkToken() =>
+      _send('DELETE', ['sessions', _randomHex()], timeout: _checkTimeout);
 
   /// 서버가 기억하는 직전 화면의 문장을 지운다.
   Future<void> deleteSession(String sessionId) async {
@@ -84,6 +97,11 @@ final class ScreenTranslationApi {
         ],
       );
       final opened = request = await _httpClient.openUrl(method, url);
+      if (_readToken?.call() case final token?) {
+        // 다른 주소로 넘어가면 토큰도 함께 전달되므로 따라가지 않는다.
+        opened.followRedirects = false;
+        opened.headers.set(_tokenHeader, token);
+      }
       if (body != null) {
         opened.headers.set(HttpHeaders.contentTypeHeader, contentType!);
         opened.contentLength = body.length;
@@ -177,13 +195,14 @@ final class ScreenTranslationApi {
     );
   }
 
-  static String _createBoundary() {
+  static String _createBoundary() => 'albino-${_randomHex()}';
+
+  static String _randomHex() {
     final random = Random.secure();
-    final suffix = List.generate(
+    return List.generate(
       16,
       (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
     ).join();
-    return 'albino-$suffix';
   }
 
   static Uint8List _encodeMultipart(

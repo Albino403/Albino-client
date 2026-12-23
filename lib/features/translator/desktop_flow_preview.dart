@@ -80,7 +80,10 @@ class _DesktopFlowPreviewState extends State<DesktopFlowPreview> {
         await _chooseTarget();
       case StatusAction.chooseRegion:
         await _chooseRegion();
-      case StatusAction.retry || StatusAction.none || null:
+      case StatusAction.openSettings ||
+          StatusAction.retry ||
+          StatusAction.none ||
+          null:
         break;
     }
   }
