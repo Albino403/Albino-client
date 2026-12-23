@@ -33,6 +33,36 @@ class _FakeNative {
   int frameId = 1;
   int image = 1;
 
+  /// How far the text has scrolled down, or null for a screen without a gray
+  /// image.
+  int? scrolled;
+
+  /// A bright pattern where the server finds the text.
+  Map<String, Object> gray() {
+    const width = 320, height = 180;
+    final pixels = Uint8List(width * height);
+    for (var y = 0; y < 8; y++) {
+      for (var x = 0; x < 70; x++) {
+        final row = 6 + scrolled! + y;
+        if (row >= 0 && row < height) {
+          pixels[row * width + 5 + x] = (x * 37 + y * 91) % 251;
+        }
+      }
+    }
+    return {'width': width, 'height': height, 'scale': 1, 'pixels': pixels};
+  }
+
+  /// Top of the only item in every frame sent to the overlay, or null when it
+  /// was hidden.
+  List<Object?> get tops => [
+    for (final call in calls)
+      if (call.method == 'overlay.setFrame')
+        switch ((call.arguments as Map)['items']) {
+          [{'bbox': {'y': final Object y}}, ...] => y,
+          _ => null,
+        },
+  ];
+
   List<String> get methods => [for (final call in calls) call.method];
 
   /// Translated texts of every frame sent to the overlay.
@@ -59,6 +89,10 @@ class _FakeNative {
       case 'overlay.setFrame':
         await holdFrame?.future;
         return true;
+      case 'capture.readGray':
+        final arguments = call.arguments as Map;
+        if (frameId <= (arguments['afterFrameId'] as int)) return null;
+        return {...gray(), 'frameId': frameId};
       case 'capture.readFrame':
         final arguments = call.arguments as Map;
         if (frameId <= (arguments['afterFrameId'] as int)) return null;
@@ -72,6 +106,7 @@ class _FakeNative {
           'targetHandle': 42,
           'targetBounds': full,
           'dpi': 96,
+          if (scrolled != null) 'gray': gray(),
         };
     }
     return null;
@@ -364,10 +399,88 @@ void main() {
     });
   }
 
-  testLive('refuses a monitor without capturing it', (tester) async {
+  testLive('follows scrolled text until the next translation', (tester) async {
+    const track = Duration(milliseconds: 120);
+    native.scrolled = 0;
+    await start(tester);
+    expect(native.tops, [6]);
+    final requests = server.requests;
+
+    server.hold = Completer<void>();
+    native
+      ..scrolled = 40
+      ..frameId += 1;
+    await tester.pump(track);
+    await tester.pump();
+    expect(native.tops, [6, 46]);
+    // A still screen is not sent to the overlay again.
+    await tester.pump(track);
+    expect(native.tops, [6, 46]);
+    expect(server.requests, requests);
+
+    await session.pause();
+    native
+      ..scrolled = 60
+      ..frameId += 1;
+    await tester.pump(track);
+    expect(native.tops, [6, 46]);
+    server.hold!.complete();
+    server.hold = null;
+  });
+
+  testLive('shows a late translation where its text is now', (tester) async {
+    final hold = server.hold = Completer<void>();
+    native.scrolled = 0;
+    await start(tester);
+    expect(native.tops, isEmpty);
+    native
+      ..scrolled = 30
+      ..frameId += 1;
+    hold.complete();
+    server.hold = null;
+    await tester.pump();
+    await tester.pump();
+    expect(native.tops, [36]);
+  });
+
+  testLive('shows the translation when text cannot be followed', (
+    tester,
+  ) async {
+    native.scrolled = 0;
+    native.errors['capture.readGray'] = 'failed';
+    await start(tester);
+    native.frameId++;
+    await tester.pump(const Duration(milliseconds: 360));
+    expect(native.tops, [6]);
+    expect(session.state, TranslationState.running);
+  });
+
+  testLive('shows results over a whole monitor', (tester) async {
+    unawaited(live.start(_target(kind: CaptureTargetKind.monitor)));
+    await tester.pump();
+    await tester.pump();
+    expect(session.state, TranslationState.running);
+    expect(
+      native.calls.firstWhere((c) => c.method == 'capture.start').arguments,
+      containsPair('kind', 'monitor'),
+    );
+    expect(
+      native.calls
+          .firstWhere((c) => c.method == 'overlay.attachMonitor')
+          .arguments,
+      42,
+    );
+    expect(native.methods, isNot(contains('overlay.attach')));
+    expect(native.shown, [
+      ['번역 1'],
+    ]);
+  });
+
+  testLive('a disconnected monitor releases the capture', (tester) async {
+    native.errors['overlay.attachMonitor'] = 'invalid_target';
     await live.start(_target(kind: CaptureTargetKind.monitor));
-    expect(session.errorCode, 'unsupported_target');
-    expect(native.methods, isNot(contains('capture.start')));
+    expect(session.errorCode, 'invalid_target');
+    expect(native.methods, containsAll(['capture.stop', 'overlay.detach']));
   });
 
   testLive('sends no more items than the overlay accepts', (tester) async {

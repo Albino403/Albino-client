@@ -26,10 +26,15 @@ final class AudioConnection {
 final class AudioStreamApi {
   const AudioStreamApi({
     required Uri baseUrl,
+    String? token,
     this.timeout = const Duration(seconds: 5),
-  }) : _baseUrl = baseUrl;
+  }) : _baseUrl = baseUrl,
+       _token = token;
 
   final Uri _baseUrl;
+
+  /// 서버 접속 토큰. 틀리면 서버가 자막 대신 오류를 보내고 연결을 닫는다.
+  final String? _token;
   final Duration timeout;
 
   Future<AudioConnection> connect(TargetLanguage target) async {
@@ -47,6 +52,7 @@ final class AudioStreamApi {
     try {
       socket = await WebSocket.connect(
         '$url',
+        headers: {'X-App-Token': ?_token},
         customClient: client,
       ).timeout(timeout);
     } on TimeoutException catch (_, stackTrace) {

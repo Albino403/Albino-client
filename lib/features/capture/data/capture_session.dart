@@ -2,6 +2,7 @@ import 'package:albino_client/core/platform/native_channel.dart';
 import 'package:albino_client/core/platform/native_platform_exception.dart';
 import 'package:albino_client/features/capture/domain/capture_target.dart';
 import 'package:albino_client/features/capture/domain/captured_frame.dart';
+import 'package:albino_client/features/capture/domain/gray_image.dart';
 
 abstract final class CaptureErrorCode {
   static const targetClosed = 'capture_target_closed';
@@ -17,6 +18,7 @@ final class CaptureSession {
 
   static const _startMethod = 'capture.start';
   static const _readFrameMethod = 'capture.readFrame';
+  static const _readGrayMethod = 'capture.readGray';
   static const _stopMethod = 'capture.stop';
 
   final NativeChannel _channel;
@@ -35,7 +37,33 @@ final class CaptureSession {
     int afterFrameId = 0,
     ScreenRect? region,
   }) async {
-    final response = await _channel.invoke<Object?>(_readFrameMethod, {
+    return _read(_readFrameMethod, afterFrameId, region, CapturedFrame.fromMap);
+  }
+
+  /// [readFrame]과 같은 영역의 축소 이미지만 빠르게 읽는다.
+  ///
+  /// 새 프레임이 없거나 읽을 수 없으면 null을 반환한다. 대상이 닫히는 등의
+  /// 오류는 [readFrame]이 알린다.
+  Future<GrayFrame?> readGray({
+    required int afterFrameId,
+    ScreenRect? region,
+  }) => _read(
+    _readGrayMethod,
+    afterFrameId,
+    region,
+    (map) => (
+      frameId: readNativeValue<int>(map, 'frameId'),
+      image: GrayImage.fromMap(map),
+    ),
+  );
+
+  Future<T?> _read<T>(
+    String method,
+    int afterFrameId,
+    ScreenRect? region,
+    T Function(Map<Object?, Object?> map) fromMap,
+  ) async {
+    final response = await _channel.invoke<Object?>(method, {
       'afterFrameId': afterFrameId,
       if (region != null)
         'region': {
@@ -52,7 +80,7 @@ final class CaptureSession {
       if (response is! Map<Object?, Object?>) {
         throw const FormatException('Expected a captured frame map.');
       }
-      return CapturedFrame.fromMap(response);
+      return fromMap(response);
     } on FormatException catch (error, stackTrace) {
       Error.throwWithStackTrace(
         NativePlatformException(

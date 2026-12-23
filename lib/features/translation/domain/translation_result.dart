@@ -1,5 +1,6 @@
 import 'package:albino_client/features/capture/domain/capture_target.dart';
 import 'package:albino_client/features/capture/domain/captured_frame.dart';
+import 'package:albino_client/features/capture/domain/gray_image.dart';
 import 'package:albino_client/features/translation/domain/screen_translation.dart';
 
 /// 오버레이가 번역문을 화면에 배치하는 데 필요한 대상 정보.
@@ -10,6 +11,8 @@ final class CaptureInfo {
     required this.frameHeight,
     required this.targetBounds,
     required this.dpi,
+    this.region,
+    this.gray,
   });
 
   factory CaptureInfo.fromFrame(CapturedFrame frame) {
@@ -19,6 +22,8 @@ final class CaptureInfo {
       frameHeight: frame.frameHeight,
       targetBounds: frame.targetBounds,
       dpi: frame.dpi,
+      region: frame.region,
+      gray: frame.gray,
     );
   }
 
@@ -28,6 +33,21 @@ final class CaptureInfo {
   final int frameHeight;
   final ScreenRect targetBounds;
   final int dpi;
+
+  /// 전체 프레임에서 번역한 영역.
+  final ScreenRect? region;
+
+  /// [region]을 축소한 이미지. 글자를 따라 번역을 옮길 때 비교한다.
+  final GrayImage? gray;
+
+  CaptureInfo withoutGray() => CaptureInfo(
+    targetHandle: targetHandle,
+    frameWidth: frameWidth,
+    frameHeight: frameHeight,
+    targetBounds: targetBounds,
+    dpi: dpi,
+    region: region,
+  );
 }
 
 final class TranslatedItem {
@@ -102,6 +122,13 @@ final class TranslationResult {
     }
     return most;
   }
+
+  /// 다시 쓸 때는 [forFrame]이 새 이미지를 넣으므로 저장할 때는 뺀다.
+  TranslationResult withoutGray() => TranslationResult(
+    frameId: frameId,
+    items: items,
+    captureInfo: captureInfo.withoutGray(),
+  );
 
   TranslationResult forFrame(CapturedFrame frame) {
     return TranslationResult(

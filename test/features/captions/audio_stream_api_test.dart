@@ -15,9 +15,10 @@ void main() {
   });
   tearDown(() => server.close(force: true));
 
-  Future<AudioConnection> connect() async {
+  Future<AudioConnection> connect({String? token}) async {
     final connection = await AudioStreamApi(
       baseUrl: Uri.parse('http://127.0.0.1:${server.port}/'),
+      token: token,
     ).connect(TargetLanguage.korean);
     addTearDown(connection.close);
     return connection;
@@ -35,6 +36,33 @@ void main() {
     await socket.close();
     return received;
   }
+
+  test('sends the access token and reports a rejected one', () async {
+    final rejected = server.first.then((request) async {
+      final token = request.headers.value('X-App-Token');
+      final socket = await WebSocketTransformer.upgrade(request);
+      socket.add(
+        jsonEncode({
+          'type': 'error',
+          'error': {'code': 'UNAUTHORIZED', 'message': 'missing or invalid'},
+        }),
+      );
+      await socket.close(1008);
+      return token;
+    });
+    final connection = await connect(token: 'secret');
+    await expectLater(
+      connection.captions,
+      emitsError(
+        isA<ApiException>().having(
+          (error) => error.code,
+          'code',
+          ApiErrorCode.unauthorized,
+        ),
+      ),
+    );
+    expect(await rejected, 'secret');
+  });
 
   test('sends sound and decodes captions', () async {
     final served = serve([

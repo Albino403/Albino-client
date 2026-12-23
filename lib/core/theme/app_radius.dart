@@ -1,5 +1,5 @@
 abstract final class AppRadius {
-  static const small = 8.0;
-  static const medium = 10.0;
-  static const card = 14.0;
+  static const small = 12.0;
+  static const medium = 16.0;
+  static const card = 24.0;
 }

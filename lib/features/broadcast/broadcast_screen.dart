@@ -1,6 +1,11 @@
 import 'dart:async';
 
 import 'package:albino_client/core/errors/app_exception.dart';
+import 'package:albino_client/core/theme/app_buttons.dart';
+import 'package:albino_client/core/theme/app_colors.dart';
+import 'package:albino_client/core/theme/app_gradients.dart';
+import 'package:albino_client/core/theme/app_radius.dart';
+import 'package:albino_client/core/theme/app_typography.dart';
 import 'package:albino_client/features/broadcast/broadcast_controller.dart';
 import 'package:albino_client/features/broadcast/broadcast_status.dart';
 import 'package:albino_client/features/capture/domain/capture_target.dart';
@@ -213,21 +218,32 @@ class _BroadcastScreenState extends State<BroadcastScreen> {
         ),
         if (widget.showStateExamples && _controller.phase == null) ...[
           const SizedBox(height: 14),
-          const Text(
-            '개발 진단 · 상태 예시',
-            style: TextStyle(fontSize: 12, color: DesktopColors.textSecondary),
-          ),
-          const SizedBox(height: 6),
-          ExampleTabs(
-            labels: [
-              '방송 준비',
-              for (final phase in BroadcastPhase.values) phase.label,
-            ],
-            selected: _example == null ? 0 : _example!.index + 1,
-            onSelected: (index) => setState(
-              () => _example = index == 0
-                  ? null
-                  : BroadcastPhase.values[index - 1],
+          DesktopCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  '개발 진단 · 상태 예시',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: DesktopColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                ExampleTabs(
+                  labels: [
+                    '방송 준비',
+                    for (final phase in BroadcastPhase.values) phase.label,
+                  ],
+                  selected: _example == null ? 0 : _example!.index + 1,
+                  onSelected: (index) => setState(
+                    () => _example = index == 0
+                        ? null
+                        : BroadcastPhase.values[index - 1],
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -277,7 +293,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: DesktopColors.background,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.medium),
               ),
               padding: const EdgeInsets.all(16),
               child: Text(
@@ -363,13 +379,6 @@ class _BroadcastScreenState extends State<BroadcastScreen> {
           label: label,
           selected: selected,
           padding: 14,
-          background: selected ? DesktopColors.broadcastSoft : Colors.white,
-          foreground: selected
-              ? DesktopColors.broadcastDark
-              : DesktopColors.text,
-          borderColor: selected
-              ? DesktopColors.broadcast
-              : DesktopColors.borderStrong,
           onPressed: onPressed,
         ),
     ],
@@ -441,8 +450,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> {
               '확인이 필요해요: ${_missing.join(', ')}',
               style: const TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: DesktopColors.broadcastDark,
+                color: DesktopColors.dangerDark,
               ),
             ),
           ),
@@ -469,7 +477,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> {
     bool secret = false,
   }) {
     OutlineInputBorder border(Color color) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(18),
       borderSide: BorderSide(color: color),
       gapPadding: 0,
     );
@@ -495,7 +503,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> {
             vertical: 12,
           ),
           enabledBorder: border(DesktopColors.borderStrong),
-          focusedBorder: border(DesktopColors.broadcast),
+          focusedBorder: border(DesktopColors.personal),
         ),
       ),
     );
@@ -512,7 +520,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> {
     padding: const EdgeInsets.symmetric(horizontal: 12),
     decoration: BoxDecoration(
       border: Border.all(color: DesktopColors.borderStrong),
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(18),
     ),
     child: DropdownButtonHideUnderline(
       child: DropdownButton<T>(
@@ -522,7 +530,8 @@ class _BroadcastScreenState extends State<BroadcastScreen> {
         isDense: true,
         menuMaxHeight: 360,
         style: const TextStyle(
-          fontFamily: 'Noto Sans KR',
+          fontFamily: AppTypography.family,
+          fontFamilyFallback: AppTypography.fallback,
           fontSize: 13,
           color: DesktopColors.text,
         ),
@@ -558,16 +567,10 @@ class _BroadcastScreenState extends State<BroadcastScreen> {
 
   Widget _toggle(String label, bool value, ValueChanged<bool> onChanged) => Row(
     children: [
-      Expanded(
-        child: Text(
-          label,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-        ),
-      ),
+      Expanded(child: Text(label, style: const TextStyle(fontSize: 14))),
       WindowsToggle(
         label: label,
         value: value,
-        color: DesktopColors.broadcast,
         onChanged: (value) => setState(() => onChanged(value)),
       ),
     ],
@@ -575,14 +578,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> {
 
   Widget _primary(String label, VoidCallback onPressed) => FilledButton(
     key: const ValueKey('broadcast-primary'),
-    style: FilledButton.styleFrom(
-      backgroundColor: DesktopColors.broadcast,
-      // Figma uses dark text on the red and green buttons.
-      foregroundColor: DesktopColors.text,
-      minimumSize: const Size(0, 40),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-    ),
+    style: AppButtons.primary(),
     onPressed: onPressed,
     child: Text(label),
   );
@@ -608,20 +604,14 @@ class _BroadcastScreenState extends State<BroadcastScreen> {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: phase.isFailure
-                      ? DesktopColors.broadcastSoft
+                      ? DesktopColors.dangerSoft
                       : DesktopColors.background,
-                  borderRadius: BorderRadius.circular(9),
+                  borderRadius: BorderRadius.circular(AppRadius.medium),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      phase.title,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    Text(phase.title, style: const TextStyle(fontSize: 16)),
                     const SizedBox(height: 4),
                     Text(
                       phase.detail,
@@ -688,9 +678,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> {
     Widget back(String label) => DesktopSecondaryButton(
       key: const ValueKey('broadcast-stop'),
       label: label,
-      borderColor: phase.isFailure
-          ? DesktopColors.borderStrong
-          : DesktopColors.danger,
+      danger: !phase.isFailure,
       onPressed: _stop,
     );
     if (phase == BroadcastPhase.connecting) return back('연결 취소');
@@ -728,7 +716,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+            style: const TextStyle(fontSize: 13),
           ),
         ),
       ],
@@ -747,9 +735,9 @@ class _BroadcastScreenState extends State<BroadcastScreen> {
       ),
       _ => DesktopBadge(
         label,
-        background: DesktopColors.broadcastSoft,
-        dot: DesktopColors.broadcast,
-        foreground: DesktopColors.broadcastDark,
+        background: DesktopColors.dangerSoft,
+        dot: DesktopColors.danger,
+        foreground: DesktopColors.dangerDark,
       ),
     };
   }
@@ -768,12 +756,12 @@ class _CardTitle extends StatelessWidget {
         height: 31,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: DesktopColors.broadcastSoft,
-          borderRadius: BorderRadius.circular(8),
+          gradient: AppGradients.icon,
+          borderRadius: BorderRadius.circular(10),
         ),
         child: const DesktopIcon(
           DesktopIconShape.broadcast,
-          color: DesktopColors.broadcastDark,
+          color: AppColors.textInverse,
         ),
       ),
       const SizedBox(width: 10),
@@ -782,11 +770,7 @@ class _CardTitle extends StatelessWidget {
           text,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontSize: 18,
-            height: 26 / 18,
-            fontWeight: FontWeight.w700,
-          ),
+          style: const TextStyle(fontSize: 18, height: 26 / 18),
         ),
       ),
     ],
@@ -803,12 +787,9 @@ class _Notice extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
     decoration: BoxDecoration(
       color: WindowsColors.warningSoft,
-      borderRadius: BorderRadius.circular(9),
+      borderRadius: BorderRadius.circular(AppRadius.medium),
     ),
-    child: Text(
-      text,
-      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
-    ),
+    child: Text(text, style: const TextStyle(fontSize: 12)),
   );
 }
 

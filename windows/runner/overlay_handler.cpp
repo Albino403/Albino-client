@@ -8,6 +8,10 @@
 #include <limits>
 #include <string>
 
+#ifndef WDA_EXCLUDEFROMCAPTURE
+#define WDA_EXCLUDEFROMCAPTURE 0x00000011
+#endif
+
 namespace {
 constexpr wchar_t kClassName[] = L"AlbinoOverlayPoc";
 constexpr COLORREF kTransparent = RGB(255, 0, 255);
@@ -27,6 +31,14 @@ bool ParseWindow(const flutter::EncodableValue* value, HWND* window) {
   if (errno == ERANGE || !end || end == text->c_str() || *end != '\0' || number == 0 ||
       number > (std::numeric_limits<uintptr_t>::max)()) return false;
   *window = reinterpret_cast<HWND>(static_cast<uintptr_t>(number));
+  return true;
+}
+
+bool GetMonitorBounds(HMONITOR monitor, RECT* bounds) {
+  MONITORINFO info{};
+  info.cbSize = sizeof(info);
+  if (!GetMonitorInfoW(monitor, &info)) return false;
+  *bounds = info.rcMonitor;
   return true;
 }
 
@@ -61,7 +73,7 @@ LRESULT CALLBACK OverlayHandler::WindowProc(HWND window, UINT message,
       self->translucent_ = false;
       self->visible_ = false;
       self->requested_visible_ = false;
-      self->state_ = self->target_ ? "attached" : "idle";
+      self->state_ = self->HasTarget() ? "attached" : "idle";
     }
     return DefWindowProcW(window, message, wparam, lparam);
   }
@@ -236,6 +248,7 @@ bool OverlayHandler::Attach(HWND target) {
       pid == GetCurrentProcessId() || GetAncestor(target, GA_ROOT) != target) return false;
   StopTracking();
   target_ = target;
+  monitor_ = nullptr;
   target_pid_ = pid;
   target_tid_ = tid;
   OffsetRect(&bounds, origin.x, origin.y);
@@ -246,36 +259,70 @@ bool OverlayHandler::Attach(HWND target) {
   return true;
 }
 
+bool OverlayHandler::AttachMonitor(HMONITOR monitor) {
+  RECT bounds{};
+  if (!GetMonitorBounds(monitor, &bounds)) return false;
+  StopTracking();
+  target_ = nullptr;
+  monitor_ = monitor;
+  bounds_ = bounds;
+  // Replaced by the DPI of the overlay once it is on the monitor.
+  dpi_ = 96;
+  state_ = "attached";
+  return true;
+}
+
+void OverlayHandler::TargetClosed() {
+  CloseWindow();
+  target_ = nullptr;
+  monitor_ = nullptr;
+  state_ = "target_closed";
+}
+
 void OverlayHandler::UpdateTarget() {
   if (!tracking_ || !window_) return;
-  DWORD pid = 0;
-  const DWORD tid = GetWindowThreadProcessId(target_, &pid);
-  if (!IsWindow(target_) || pid != target_pid_ || tid != target_tid_) {
-    CloseWindow();
-    target_ = nullptr;
-    state_ = "target_closed";
-    return;
-  }
   const HWND foreground = GetForegroundWindow();
-  const bool active = foreground && GetAncestor(foreground, GA_ROOTOWNER) ==
-      GetAncestor(target_, GA_ROOTOWNER);
-  // Leaving an exclusive full screen usually minimizes the target, so the last
-  // answer is kept until the target is in front again.
-  if (active && !IsIconic(target_)) {
-    exclusive_fullscreen_ = IsExclusiveFullscreen();
-  }
-  RECT client{};
-  POINT origin{};
-  if (IsIconic(target_) || !IsWindowVisible(target_) ||
-      !GetClientRect(target_, &client) || !ClientToScreen(target_, &origin) ||
-      client.right <= 0 || client.bottom <= 0) {
-    if (visible_) ShowWindow(window_, SW_HIDE);
-    visible_ = false;
-    state_ = requested_visible_ ? "suspended" : "hidden";
-    return;
+  DWORD pid = 0;
+  bool active = false;
+  RECT next{};
+  if (monitor_) {
+    if (!GetMonitorBounds(monitor_, &next)) {
+      TargetClosed();
+      return;
+    }
+    // Every program on the monitor is translated, but the overlay must not
+    // cover this app while the user works in it.
+    GetWindowThreadProcessId(foreground, &pid);
+    const bool on_monitor = foreground &&
+        MonitorFromWindow(foreground, MONITOR_DEFAULTTONULL) == monitor_;
+    active = !on_monitor || pid != GetCurrentProcessId();
+    exclusive_fullscreen_ = on_monitor && IsExclusiveFullscreen();
+  } else {
+    const DWORD tid = GetWindowThreadProcessId(target_, &pid);
+    if (!IsWindow(target_) || pid != target_pid_ || tid != target_tid_) {
+      TargetClosed();
+      return;
+    }
+    active = foreground && GetAncestor(foreground, GA_ROOTOWNER) ==
+        GetAncestor(target_, GA_ROOTOWNER);
+    // Leaving an exclusive full screen usually minimizes the target, so the last
+    // answer is kept until the target is in front again.
+    if (active && !IsIconic(target_)) {
+      exclusive_fullscreen_ = IsExclusiveFullscreen();
+    }
+    RECT client{};
+    POINT origin{};
+    if (IsIconic(target_) || !IsWindowVisible(target_) ||
+        !GetClientRect(target_, &client) || !ClientToScreen(target_, &origin) ||
+        client.right <= 0 || client.bottom <= 0) {
+      if (visible_) ShowWindow(window_, SW_HIDE);
+      visible_ = false;
+      state_ = requested_visible_ ? "suspended" : "hidden";
+      return;
+    }
+    next = {origin.x, origin.y, origin.x + client.right, origin.y + client.bottom};
   }
   // PerMonitorV2 makes these screen coordinates physical pixels. Do not scale again.
-  RECT next{origin.x, origin.y, origin.x + client.right, origin.y + client.bottom};
   const UINT next_dpi = GetDpiForWindow(window_);
   const bool changed = !EqualRect(&bounds_, &next) || (next_dpi && dpi_ != next_dpi);
   bounds_ = next;
@@ -385,7 +432,20 @@ void OverlayHandler::HandleMethodCall(
     result->Success(Status());
     return;
   }
-  if (method == "overlay.attach" || method == "overlay.attachForeground") {
+  if (method == "overlay.attachMonitor") {
+    // An HMONITOR as an integer, which arrives as int32 when it is small.
+    const auto* value = call.arguments();
+    const auto* int32 = value ? std::get_if<int32_t>(value) : nullptr;
+    const auto* int64 = value ? std::get_if<int64_t>(value) : nullptr;
+    const int64_t handle = int32 ? *int32 : int64 ? *int64 : 0;
+    if (!AttachMonitor(reinterpret_cast<HMONITOR>(static_cast<intptr_t>(handle)))) {
+      result->Error("invalid_target", "Target must be a connected monitor.");
+      return;
+    }
+    requested_visible_ = false;
+    if (window_) ShowWindow(window_, SW_HIDE);
+    visible_ = false;
+  } else if (method == "overlay.attach" || method == "overlay.attachForeground") {
     HWND target = GetForegroundWindow();
     if (method == "overlay.attach" && !ParseWindow(call.arguments(), &target)) {
       result->Error("invalid_target", "Expected a window handle string.");
@@ -401,10 +461,12 @@ void OverlayHandler::HandleMethodCall(
   } else if (method == "overlay.detach") {
     CloseWindow();
     target_ = nullptr;
+    monitor_ = nullptr;
     state_ = "idle";
   } else if (method == "overlay.start") {
     DWORD pid = 0;
-    if (!target_ || GetWindowThreadProcessId(target_, &pid) != target_tid_ || pid != target_pid_) {
+    if (!monitor_ && (!target_ ||
+        GetWindowThreadProcessId(target_, &pid) != target_tid_ || pid != target_pid_)) {
       result->Error("invalid_target", "Attach a valid target first.");
       return;
     }
@@ -413,12 +475,15 @@ void OverlayHandler::HandleMethodCall(
       result->Error("tracking_start_failed", "Cannot start overlay tracking.");
       return;
     }
+    // Capture excludes visible windows before each read. Done here as well, so
+    // that a frame taken right after the overlay appears does not contain it.
+    if (monitor_) SetWindowDisplayAffinity(window_, WDA_EXCLUDEFROMCAPTURE);
     tracking_ = true;
     requested_visible_ = true;
     UpdateTarget();
   } else if (method == "overlay.stop") {
     CloseWindow();
-    state_ = target_ ? "attached" : "idle";
+    state_ = HasTarget() ? "attached" : "idle";
   } else if (method == "overlay.create") {
     if (!CreateWindowIfNeeded()) {
       result->Error("overlay_create_failed", "Cannot create overlay window.");
@@ -426,7 +491,7 @@ void OverlayHandler::HandleMethodCall(
     }
   } else if (method == "overlay.close") {
     CloseWindow();
-    state_ = target_ ? "attached" : "idle";
+    state_ = HasTarget() ? "attached" : "idle";
   } else if (method == "overlay.show" || method == "overlay.hide") {
     if (!window_) {
       result->Error("overlay_not_created", "Create the overlay first.");

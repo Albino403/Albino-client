@@ -37,6 +37,10 @@ constexpr float kJpegQuality = 0.92f;
 constexpr BYTE kMaxBlack = 8;
 // Windows 11 draws gray rounded corners into the image of a window.
 constexpr UINT kCornerSize = 24;
+// Largest gray image. Letters stay recognizable at half the size of a 1440p
+// screen.
+constexpr UINT kMaxGrayWidth = 1280;
+constexpr UINT kMaxGrayHeight = 720;
 
 winrt::com_ptr<ID3D11Device> CreateDevice() {
   winrt::com_ptr<ID3D11Device> device;
@@ -95,6 +99,36 @@ bool IsBlack(UINT width, UINT height, UINT stride, const BYTE* pixels) {
     }
   }
   return true;
+}
+
+// Averages the green channel, which is close to the brightness.
+GrayImage ShrinkToGray(UINT width, UINT height, UINT stride,
+                       const BYTE* pixels) {
+  const UINT scale =
+      std::max({1u, (width + kMaxGrayWidth - 1) / kMaxGrayWidth,
+                (height + kMaxGrayHeight - 1) / kMaxGrayHeight});
+  const UINT gray_width = width / scale;
+  const UINT gray_height = height / scale;
+  GrayImage gray;
+  gray.width = gray_width;
+  gray.height = gray_height;
+  gray.scale = scale;
+  gray.pixels.reserve(static_cast<size_t>(gray_width) * gray_height);
+  for (UINT y = 0; y < gray_height; ++y) {
+    for (UINT x = 0; x < gray_width; ++x) {
+      UINT sum = 0;
+      for (UINT row = 0; row < scale; ++row) {
+        const BYTE* pixel =
+            pixels + (static_cast<size_t>(y) * scale + row) * stride +
+            static_cast<size_t>(x) * scale * 4;
+        for (UINT column = 0; column < scale; ++column) {
+          sum += pixel[static_cast<size_t>(column) * 4 + 1];
+        }
+      }
+      gray.pixels.push_back(static_cast<std::uint8_t>(sum / (scale * scale)));
+    }
+  }
+  return gray;
 }
 
 }  // namespace
@@ -410,7 +444,8 @@ bool CaptureSession::UseLatestFrame(const FrameUser& use) const {
 }
 
 std::optional<CapturedImage> CaptureSession::ReadFrame(
-    std::int64_t after_frame_id, const std::optional<CaptureRegion>& region) {
+    std::int64_t after_frame_id, const std::optional<CaptureRegion>& region,
+    bool encode_jpeg) {
   winrt::check_hresult(state_->device->GetDeviceRemovedReason());
 
   CapturedImage image;
@@ -470,12 +505,14 @@ std::optional<CapturedImage> CaptureSession::ReadFrame(
   winrt::check_hresult(
       state_->context->Map(staging.get(), 0, D3D11_MAP_READ, 0, &mapped));
   try {
-    image.black = IsBlack(static_cast<UINT>(image.region.width),
-                          static_cast<UINT>(image.region.height),
-                          mapped.RowPitch, static_cast<BYTE*>(mapped.pData));
-    image.jpeg = EncodeJpeg(static_cast<UINT>(image.region.width),
-                            static_cast<UINT>(image.region.height),
-                            mapped.RowPitch, static_cast<BYTE*>(mapped.pData));
+    const UINT width = static_cast<UINT>(image.region.width);
+    const UINT height = static_cast<UINT>(image.region.height);
+    BYTE* pixels = static_cast<BYTE*>(mapped.pData);
+    image.gray = ShrinkToGray(width, height, mapped.RowPitch, pixels);
+    if (encode_jpeg) {
+      image.black = IsBlack(width, height, mapped.RowPitch, pixels);
+      image.jpeg = EncodeJpeg(width, height, mapped.RowPitch, pixels);
+    }
   } catch (...) {
     state_->context->Unmap(staging.get(), 0);
     throw;

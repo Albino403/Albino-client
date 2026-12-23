@@ -1,3 +1,4 @@
+import 'package:albino_client/core/theme/app_buttons.dart';
 import 'package:albino_client/core/theme/app_colors.dart';
 import 'package:albino_client/core/theme/app_radius.dart';
 import 'package:albino_client/core/theme/app_typography.dart';
@@ -7,9 +8,6 @@ abstract final class AppTheme {
   static const _buttonPadding = EdgeInsets.symmetric(
     horizontal: 18,
     vertical: 10,
-  );
-  static const _buttonShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(AppRadius.small)),
   );
 
   static ThemeData light() {
@@ -23,39 +21,42 @@ abstract final class AppTheme {
         error: AppColors.danger,
       ),
       scaffoldBackgroundColor: AppColors.backgroundApp,
+      fontFamily: AppTypography.family,
+      fontFamilyFallback: AppTypography.fallback,
       textTheme: AppTypography.textTheme,
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          padding: _buttonPadding,
-          shape: _buttonShape,
+      dialogTheme: const DialogThemeData(
+        backgroundColor: AppColors.backgroundSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(AppRadius.card)),
         ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: AppButtons.primary(padding: _buttonPadding),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          padding: _buttonPadding,
-          shape: _buttonShape,
-          backgroundColor: AppColors.backgroundSurface,
-          foregroundColor: AppColors.textPrimary,
-          side: const BorderSide(color: AppColors.borderStrong),
-        ),
+        style: AppButtons.soft(padding: _buttonPadding),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          padding: _buttonPadding,
-          shape: _buttonShape,
-          backgroundColor: AppColors.backgroundSubtle,
-          foregroundColor: AppColors.textSecondary,
-        ),
+        style: AppButtons.soft(padding: _buttonPadding),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: SegmentedButton.styleFrom(
-          shape: _buttonShape,
+          shape: const StadiumBorder(),
           backgroundColor: AppColors.backgroundSubtle,
           foregroundColor: AppColors.textSecondary,
-          selectedBackgroundColor: AppColors.backgroundSurface,
-          selectedForegroundColor: AppColors.textPrimary,
+          selectedBackgroundColor: AppColors.brandPrimary,
+          selectedForegroundColor: AppColors.textInverse,
           side: const BorderSide(color: AppColors.borderStrong),
         ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: const WidgetStatePropertyAll(AppColors.textInverse),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.brandPrimary
+              : AppColors.borderStrong,
+        ),
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
       useMaterial3: true,
     );

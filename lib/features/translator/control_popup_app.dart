@@ -1,3 +1,5 @@
+import 'package:albino_client/core/theme/app_colors.dart';
+import 'package:albino_client/core/theme/app_theme.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
 import 'package:albino_client/features/settings/domain/translation_mode.dart';
 import 'package:albino_client/features/translator/compact_popup.dart';
@@ -32,7 +34,7 @@ class _ControlPopupAppState extends State<ControlPopupApp> {
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
-    theme: ThemeData(fontFamily: 'Noto Sans KR', useMaterial3: true),
+    theme: AppTheme.light(),
     home: ListenableBuilder(
       listenable: _controller,
       builder: (context, _) {
@@ -56,7 +58,7 @@ class _ControlPopupAppState extends State<ControlPopupApp> {
         if (_controller.collapsed) {
           return WindowsTheme(
             child: Scaffold(
-              backgroundColor: Colors.white,
+              backgroundColor: AppColors.night,
               body: FloatingControlBar(
                 paused: _controller.state == TranslationState.paused,
                 waiting: notice != null,

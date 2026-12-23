@@ -21,6 +21,7 @@ using flutter::EncodableValue;
 
 constexpr char kStartMethod[] = "capture.start";
 constexpr char kReadFrameMethod[] = "capture.readFrame";
+constexpr char kReadGrayMethod[] = "capture.readGray";
 constexpr char kStopMethod[] = "capture.stop";
 
 const EncodableValue* Find(const EncodableMap& map, const char* key) {
@@ -43,6 +44,36 @@ std::optional<std::int64_t> FindInt(const EncodableMap& map, const char* key) {
   return std::nullopt;
 }
 
+struct ReadRequest {
+  std::int64_t after_frame_id = 0;
+  std::optional<CaptureRegion> region;
+};
+
+// Returns nullopt when the region is invalid.
+std::optional<ReadRequest> ParseReadRequest(const EncodableValue* arguments) {
+  ReadRequest request;
+  const auto* map =
+      arguments == nullptr ? nullptr : std::get_if<EncodableMap>(arguments);
+  if (map == nullptr) {
+    return request;
+  }
+  request.after_frame_id = FindInt(*map, "afterFrameId").value_or(0);
+  if (const auto* region_value = Find(*map, "region")) {
+    const auto* region_map = std::get_if<EncodableMap>(region_value);
+    const auto x = region_map ? FindInt(*region_map, "x") : std::nullopt;
+    const auto y = region_map ? FindInt(*region_map, "y") : std::nullopt;
+    const auto width =
+        region_map ? FindInt(*region_map, "width") : std::nullopt;
+    const auto height =
+        region_map ? FindInt(*region_map, "height") : std::nullopt;
+    if (!x || !y || !width || !height || *width <= 0 || *height <= 0) {
+      return std::nullopt;
+    }
+    request.region = CaptureRegion{*x, *y, *width, *height};
+  }
+  return request;
+}
+
 struct AffinityRequest {
   DWORD affinity;
   bool succeeded;
@@ -51,10 +82,12 @@ struct AffinityRequest {
 BOOL CALLBACK ApplyAffinity(HWND window, LPARAM parameter) {
   DWORD process_id = 0;
   GetWindowThreadProcessId(window, &process_id);
-  if (process_id != GetCurrentProcessId() || !IsWindowVisible(window)) {
+  auto* request = reinterpret_cast<AffinityRequest*>(parameter);
+  // A window that was hidden meanwhile must still be restored.
+  if (process_id != GetCurrentProcessId() ||
+      (request->affinity != WDA_NONE && !IsWindowVisible(window))) {
     return TRUE;
   }
-  auto* request = reinterpret_cast<AffinityRequest*>(parameter);
   DWORD current = WDA_NONE;
   if (GetWindowDisplayAffinity(window, &current) &&
       current == request->affinity) {
@@ -124,6 +157,15 @@ EncodableValue EncodeRegion(const CaptureRegion& region) {
   return EncodableValue(map);
 }
 
+EncodableMap EncodeGray(GrayImage gray) {
+  EncodableMap map;
+  map[EncodableValue("width")] = EncodableValue(gray.width);
+  map[EncodableValue("height")] = EncodableValue(gray.height);
+  map[EncodableValue("scale")] = EncodableValue(gray.scale);
+  map[EncodableValue("pixels")] = EncodableValue(std::move(gray.pixels));
+  return map;
+}
+
 }  // namespace
 
 CaptureSessionHandler::CaptureSessionHandler() = default;
@@ -139,6 +181,8 @@ void CaptureSessionHandler::HandleMethodCall(
       Start(method_call.arguments(), result);
     } else if (method == kReadFrameMethod) {
       ReadFrame(method_call.arguments(), result);
+    } else if (method == kReadGrayMethod) {
+      ReadGray(method_call.arguments(), result);
     } else if (method == kStopMethod) {
       Stop();
       result->Success();
@@ -223,26 +267,10 @@ void CaptureSessionHandler::Start(
 void CaptureSessionHandler::ReadFrame(
     const EncodableValue* arguments,
     flutter::MethodResult<EncodableValue>* result) {
-  std::int64_t after_frame_id = 0;
-  std::optional<CaptureRegion> region;
-  if (const auto* map = arguments == nullptr
-                            ? nullptr
-                            : std::get_if<EncodableMap>(arguments)) {
-    after_frame_id = FindInt(*map, "afterFrameId").value_or(0);
-    if (const auto* region_value = Find(*map, "region")) {
-      const auto* region_map = std::get_if<EncodableMap>(region_value);
-      const auto x = region_map ? FindInt(*region_map, "x") : std::nullopt;
-      const auto y = region_map ? FindInt(*region_map, "y") : std::nullopt;
-      const auto width =
-          region_map ? FindInt(*region_map, "width") : std::nullopt;
-      const auto height =
-          region_map ? FindInt(*region_map, "height") : std::nullopt;
-      if (!x || !y || !width || !height || *width <= 0 || *height <= 0) {
-        result->Error("invalid_arguments", "The capture region is invalid.");
-        return;
-      }
-      region = CaptureRegion{*x, *y, *width, *height};
-    }
+  const auto request = ParseReadRequest(arguments);
+  if (!request) {
+    result->Error("invalid_arguments", "The capture region is invalid.");
+    return;
   }
 
   if (!session_) {
@@ -267,7 +295,7 @@ void CaptureSessionHandler::ReadFrame(
     return;
   }
 
-  auto image = session_->ReadFrame(after_frame_id, region);
+  auto image = session_->ReadFrame(request->after_frame_id, request->region);
   if (!image) {
     result->Success();
     return;
@@ -289,7 +317,45 @@ void CaptureSessionHandler::ReadFrame(
   frame[EncodableValue("frameHeight")] = EncodableValue(image->frame_height);
   frame[EncodableValue("region")] = EncodeRegion(image->region);
   frame[EncodableValue("black")] = EncodableValue(image->black);
+  if (!image->gray.pixels.empty()) {
+    frame[EncodableValue("gray")] =
+        EncodableValue(EncodeGray(std::move(image->gray)));
+  }
   frame[EncodableValue("imageBytes")] = EncodableValue(std::move(image->jpeg));
+  result->Success(EncodableValue(std::move(frame)));
+}
+
+void CaptureSessionHandler::ReadGray(
+    const EncodableValue* arguments,
+    flutter::MethodResult<EncodableValue>* result) {
+  const auto request = ParseReadRequest(arguments);
+  if (!request) {
+    result->Error("invalid_arguments", "The capture region is invalid.");
+    return;
+  }
+  // Problems with the target only skip this image. ReadFrame reports them and
+  // ends the session.
+  if (!session_ || session_->IsTargetClosed() ||
+      session_->IsTargetProtected() ||
+      session_->last_frame_id() <= request->after_frame_id ||
+      (session_->monitor() != nullptr && !SetOwnWindowsExcluded(true))) {
+    result->Success();
+    return;
+  }
+  std::optional<CapturedImage> image;
+  try {
+    image = session_->ReadFrame(request->after_frame_id, request->region,
+                                /*encode_jpeg=*/false);
+  } catch (const winrt::hresult_error&) {
+    result->Success();
+    return;
+  }
+  if (!image || image->gray.pixels.empty()) {
+    result->Success();
+    return;
+  }
+  EncodableMap frame = EncodeGray(std::move(image->gray));
+  frame[EncodableValue("frameId")] = EncodableValue(image->frame_id);
   result->Success(EncodableValue(std::move(frame)));
 }
 

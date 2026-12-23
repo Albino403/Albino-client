@@ -5,6 +5,9 @@ abstract final class ApiErrorCode {
   static const network = 'network_error';
   static const timeout = 'network_timeout';
   static const invalidResponse = 'invalid_api_response';
+
+  /// 접속 토큰이 없거나 틀림.
+  static const unauthorized = 'UNAUTHORIZED';
   static const rateLimited = 'RATE_LIMITED';
 }
 
