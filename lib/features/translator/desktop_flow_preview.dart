@@ -1,6 +1,7 @@
 import 'package:albino_client/features/translator/example_dialogs.dart';
 import 'package:albino_client/features/translator/floating_control_panel.dart';
 import 'package:albino_client/features/translator/overlay_examples.dart';
+import 'package:albino_client/features/translator/status_card.dart';
 import 'package:albino_client/features/translator/translation_preview.dart';
 import 'package:albino_client/features/translator/translation_settings.dart';
 import 'package:albino_client/features/translator/windows_panels.dart';
@@ -26,7 +27,8 @@ class _DesktopFlowPreviewState extends State<DesktopFlowPreview> {
   Future<void> _chooseTarget() async {
     final target = await showDialog<String>(
       context: context,
-      builder: (_) => ExampleTargetDialog(initialTarget: _target),
+      builder: (_) =>
+          ExampleTargetDialog(initialTarget: _target, showStates: true),
     );
     if (!mounted || target == null) return;
     setState(() {
@@ -63,17 +65,17 @@ class _DesktopFlowPreviewState extends State<DesktopFlowPreview> {
   );
 
   Future<void> _showStatuses() async {
-    final action = await showDialog<StatusExampleAction>(
+    final action = await showDialog<StatusAction>(
       context: context,
       builder: (_) => const StatusExamplesDialog(),
     );
     if (!mounted) return;
     switch (action) {
-      case StatusExampleAction.chooseTarget:
+      case StatusAction.chooseTarget:
         await _chooseTarget();
-      case StatusExampleAction.chooseRegion:
+      case StatusAction.chooseRegion:
         await _chooseRegion();
-      case null:
+      case StatusAction.retry || StatusAction.none || null:
         break;
     }
   }

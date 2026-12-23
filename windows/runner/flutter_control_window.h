@@ -29,6 +29,9 @@ class FlutterControlWindow : public Win32Window {
 
  private:
   void Place(UINT flags);
+  // Switches between the full panel and the one-line bar.
+  void SetCollapsed(bool collapsed);
+  int height_ = 464;
   bool moved_ = false;
   HWND owner_;
   std::function<void(const char*)> command_;

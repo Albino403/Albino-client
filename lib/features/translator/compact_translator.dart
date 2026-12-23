@@ -5,6 +5,8 @@ import 'package:albino_client/features/overlay/translation_session.dart';
 import 'package:albino_client/features/translator/compact_popup.dart';
 import 'package:albino_client/features/translator/desktop_flow_preview.dart';
 import 'package:albino_client/features/translator/desktop_workspace.dart';
+import 'package:albino_client/features/translator/example_dialogs.dart';
+import 'package:albino_client/features/translator/status_card.dart';
 import 'package:albino_client/features/translator/translation_preview.dart';
 import 'package:albino_client/features/translator/translation_settings.dart';
 import 'package:flutter/material.dart';
@@ -27,6 +29,8 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   TranslationSettings _translationSettings = const TranslationSettings();
   String _mode = '화면 글자';
   Rect? _region;
+  String? _target;
+  bool _errorShown = false;
   DesktopSection _section = DesktopSection.home;
 
   bool get _active =>
@@ -42,6 +46,29 @@ class _CompactTranslatorState extends State<CompactTranslator> {
 
   void _sessionChanged() {
     if (!_active && !_session.busy) _floating.setVisible(false);
+    if (_session.busy) return;
+    final failed = _session.state == TranslationState.error;
+    if (failed && !_errorShown) _showError();
+    _errorShown = failed;
+  }
+
+  Future<void> _showError() async {
+    final action = await showDialog<StatusAction>(
+      context: context,
+      builder: (_) =>
+          StatusDialog(info: StatusInfos.forError(_session.errorCode)),
+    );
+    if (!mounted) return;
+    switch (action) {
+      case StatusAction.chooseTarget:
+        await _chooseTarget();
+      case StatusAction.chooseRegion:
+        await _selectRegion();
+      case StatusAction.retry:
+        await _start();
+      case StatusAction.none || null:
+        break;
+    }
   }
 
   Future<void> _handleCommand(String command) async {
@@ -61,7 +88,25 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     super.dispose();
   }
 
+  /// The dialog confirms with "번역 시작", so a choice also starts the session.
+  Future<void> _chooseTarget() async {
+    final target = await showDialog<String>(
+      context: context,
+      builder: (_) => ExampleTargetDialog(initialTarget: _target),
+    );
+    if (!mounted || target == null) return;
+    setState(() {
+      if (target != _target) _region = null;
+      _target = target;
+    });
+    _floating.target = target;
+    await _start();
+  }
+
   Future<void> _start() async {
+    if (_target == null) return _chooseTarget();
+    // A retry that fails again must be reported again.
+    _errorShown = false;
     // No target window is connected yet, so the test labels must not float
     // over the desktop. The in-app preview shows the example instead.
     await _session.start(showOverlay: false);
@@ -73,6 +118,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     _translationSettings = _translationSettings.copyWith(source: _source);
     _mode = '화면 글자';
     _region = null;
+    _target = null;
   });
 
   void _changeRegion(bool enabled) {
@@ -134,9 +180,11 @@ class _CompactTranslatorState extends State<CompactTranslator> {
             session: _session,
             source: _source,
             target: _translationSettings.target,
+            captureTarget: _target,
             region: _region,
             onSettings: _settings,
             onSelectRegion: _selectRegion,
+            onChooseTarget: _chooseTarget,
             onStart: _start,
             onFlowPreview: () => Navigator.of(context).push<void>(
               MaterialPageRoute(builder: (_) => const DesktopFlowPreview()),
@@ -167,6 +215,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       source: _source,
       mode: _mode,
       hasRegion: _region != null,
+      target: _target,
       onSourceChanged: (value) => setState(() {
         _source = value;
         _translationSettings = _translationSettings.copyWith(source: value);

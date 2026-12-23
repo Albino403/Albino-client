@@ -142,3 +142,37 @@ class DesktopBadge extends StatelessWidget {
     ),
   );
 }
+
+class DesktopSecondaryButton extends StatelessWidget {
+  const DesktopSecondaryButton({
+    required this.label,
+    required this.onPressed,
+    this.borderColor = DesktopColors.borderStrong,
+    this.background = Colors.white,
+    this.foreground = DesktopColors.text,
+    this.padding = 18,
+    super.key,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final Color borderColor;
+  final Color background;
+  final Color foreground;
+  final double padding;
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton(
+    style: OutlinedButton.styleFrom(
+      backgroundColor: background,
+      foregroundColor: foreground,
+      minimumSize: const Size(0, 40),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      padding: EdgeInsets.symmetric(horizontal: padding),
+      side: BorderSide(color: borderColor),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+    ),
+    onPressed: onPressed,
+    child: Text(label),
+  );
+}
