@@ -1,5 +1,4 @@
 import 'package:albino_client/features/translator/control_popup_app.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -35,7 +34,7 @@ void main() {
     await tester.pumpWidget(const ControlPopupApp());
     await tester.pumpAndSettle();
     expect(find.text('● 번역 중 · 테스트'), findsOneWidget);
-    expect(find.byType(Image), findsOneWidget);
+    expect(find.text('실시간 화면 번역'), findsOneWidget);
     expect(find.text('번역 시작'), findsNothing);
     await tester.tap(find.text('일시정지'));
     await tester.pumpAndSettle();
@@ -55,7 +54,7 @@ void main() {
     expect(find.text('재개'), findsOneWidget);
     await tester.tap(find.text('재개'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('번역 끄기'));
+    await tester.tap(find.text('번역 종료'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('작은 창 닫기'));
     await tester.pumpAndSettle();
