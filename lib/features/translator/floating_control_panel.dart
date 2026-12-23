@@ -20,6 +20,7 @@ class FloatingControlPanel extends StatelessWidget {
     this.onCollapse,
     this.onClose,
     this.onDrag,
+    this.captions,
     this.errorNotice,
     super.key,
   });
@@ -44,6 +45,9 @@ class FloatingControlPanel extends StatelessWidget {
   final VoidCallback? onCollapse;
   final VoidCallback? onClose;
   final VoidCallback? onDrag;
+
+  /// Captions of the PC sound, or null when the sound is not translated.
+  final Widget? captions;
   final Widget? errorNotice;
 
   static const _divider = Divider(height: 1, color: WindowsColors.border);
@@ -167,6 +171,10 @@ class FloatingControlPanel extends StatelessWidget {
           ),
         ],
       ),
+      if (captions case final captions?) ...[
+        const SizedBox(height: 12),
+        captions,
+      ],
       if (sentences case final sentences?) ...[
         const SizedBox(height: 12),
         Container(
@@ -253,6 +261,8 @@ class FloatingControlPanel extends StatelessWidget {
             ? '새 번역은 잠시 멈췄어요.'
             : original
             ? '원본 화면을 보고 있어요.'
+            : captions != null && sentences == null
+            ? '자막은 이 창에 표시돼요.'
             : '번역 결과는 원문 위치에 표시돼요.',
         style: TextStyle(
           fontSize: 12,

@@ -1,4 +1,5 @@
 import 'package:albino_client/features/overlay/translation_session.dart';
+import 'package:albino_client/features/settings/domain/translation_mode.dart';
 import 'package:albino_client/features/translator/compact_popup.dart';
 import 'package:albino_client/features/translator/control_popup_controller.dart';
 import 'package:albino_client/features/translator/floating_control_panel.dart';
@@ -86,7 +87,7 @@ class _ControlPopupAppState extends State<ControlPopupApp> {
           onClose: () => _controller.command('windowClosed'),
           onDrag: _controller.drag,
           source: '자동 감지 · 영어',
-          mode: '화면 글자',
+          mode: TranslationMode.screen,
           hasRegion: false,
           onSourceChanged: (_) {},
           onModeChanged: (_) {},
