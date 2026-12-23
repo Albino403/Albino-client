@@ -96,7 +96,9 @@ class DesktopWorkspace extends StatelessWidget {
                             onSectionChanged(DesktopSection.accessibility),
                       ),
                       DesktopSection.personal => _personal(viewport.maxHeight),
-                      DesktopSection.broadcast => const BroadcastPreview(),
+                      DesktopSection.broadcast => BroadcastPreview(
+                        showStateExamples: showDevelopmentPreview,
+                      ),
                       DesktopSection.accessibility => AccessibilityPreview(
                         showStateExamples: showDevelopmentPreview,
                       ),
