@@ -66,15 +66,16 @@ BOOL CALLBACK ApplyAffinity(HWND window, LPARAM parameter) {
   return TRUE;
 }
 
-// Hides this process's windows, including the overlay, from monitor capture so
-// that translated text is not recognized again. Windows can appear at any time,
-// so this runs before every read.
+}  // namespace
+
 bool SetOwnWindowsExcluded(bool excluded) {
   AffinityRequest request{
       static_cast<DWORD>(excluded ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE), true};
   EnumWindows(ApplyAffinity, reinterpret_cast<LPARAM>(&request));
   return request.succeeded;
 }
+
+namespace {
 
 // Fills the target's current position. Returns false when the target is gone.
 bool AddTargetGeometry(const CaptureSession& session,

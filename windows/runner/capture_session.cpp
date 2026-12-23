@@ -97,6 +97,8 @@ bool IsBlack(UINT width, UINT height, UINT stride, const BYTE* pixels) {
   return true;
 }
 
+}  // namespace
+
 std::vector<std::uint8_t> EncodeJpeg(UINT width, UINT height, UINT stride,
                                      BYTE* pixels) {
   auto factory = winrt::create_instance<IWICImagingFactory>(
@@ -146,6 +148,8 @@ std::vector<std::uint8_t> EncodeJpeg(UINT width, UINT height, UINT stride,
   bytes.resize(read);
   return bytes;
 }
+
+namespace {
 
 CaptureRegion ClampRegion(const std::optional<CaptureRegion>& region,
                           std::int64_t width, std::int64_t height) {
@@ -267,7 +271,8 @@ struct CaptureSession::State {
         desc.MipLevels = 1;
         desc.ArraySize = 1;
         desc.Usage = D3D11_USAGE_DEFAULT;
-        desc.BindFlags = 0;
+        // Broadcasting draws the texture.
+        desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
         desc.CPUAccessFlags = 0;
         desc.MiscFlags = 0;
         winrt::com_ptr<ID3D11Texture2D> copy;
@@ -297,7 +302,7 @@ bool CaptureSession::IsSupported() {
 }
 
 CaptureSession::CaptureSession(HWND window, HMONITOR monitor,
-                               std::int64_t last_frame_id)
+                               std::int64_t last_frame_id, bool show_cursor)
     : window_(window), monitor_(monitor), state_(std::make_shared<State>()) {
   state_->frame_id = last_frame_id;
   state_->device = CreateDevice();
@@ -319,7 +324,8 @@ CaptureSession::CaptureSession(HWND window, HMONITOR monitor,
   state_->session = state_->pool.CreateCaptureSession(state_->item);
 
   // The mouse pointer would hide text. The property needs Windows 10 2004.
-  if (winrt::Windows::Foundation::Metadata::ApiInformation::IsPropertyPresent(
+  if (!show_cursor &&
+      winrt::Windows::Foundation::Metadata::ApiInformation::IsPropertyPresent(
           L"Windows.Graphics.Capture.GraphicsCaptureSession",
           L"IsCursorCaptureEnabled")) {
     state_->session.IsCursorCaptureEnabled(false);
@@ -383,6 +389,26 @@ std::int64_t CaptureSession::last_frame_id() const {
   return state_->frame_id;
 }
 
+ID3D11Device* CaptureSession::device() const { return state_->device.get(); }
+
+bool CaptureSession::UseLatestFrame(const FrameUser& use) const {
+  winrt::check_hresult(state_->device->GetDeviceRemovedReason());
+  const std::lock_guard<std::mutex> lock(state_->mutex);
+  if (!state_->latest) {
+    return false;
+  }
+  CaptureRegion area{0, 0, state_->width, state_->height};
+  if (window_ != nullptr) {
+    const auto client = FindClientArea(window_, state_->width, state_->height);
+    if (!client) {
+      return false;
+    }
+    area = client->crop;
+  }
+  use(state_->latest.get(), area);
+  return true;
+}
+
 std::optional<CapturedImage> CaptureSession::ReadFrame(
     std::int64_t after_frame_id, const std::optional<CaptureRegion>& region) {
   winrt::check_hresult(state_->device->GetDeviceRemovedReason());
@@ -425,6 +451,7 @@ std::optional<CapturedImage> CaptureSession::ReadFrame(
     desc.Width = static_cast<UINT>(image.region.width);
     desc.Height = static_cast<UINT>(image.region.height);
     desc.Usage = D3D11_USAGE_STAGING;
+    desc.BindFlags = 0;
     desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
     winrt::check_hresult(
         state_->device->CreateTexture2D(&desc, nullptr, staging.put()));

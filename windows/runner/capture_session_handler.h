@@ -8,6 +8,11 @@
 #include <cstdint>
 #include <memory>
 
+// Hides this process's windows, including the overlay, from monitor capture so
+// that translated text is not recognized again. Windows can appear at any time,
+// so this runs repeatedly while a monitor is captured.
+bool SetOwnWindowsExcluded(bool excluded);
+
 class CaptureSession;
 
 // Owns the single active Windows Graphics Capture session.
