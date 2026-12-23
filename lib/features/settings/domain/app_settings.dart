@@ -6,6 +6,7 @@ final class AppSettings {
   const AppSettings({
     this.mode = TranslationMode.screen,
     this.source = SourceLanguage.automatic,
+    this.field = TranslationField.general,
     this.saveHistory = false,
     this.colors = const OverlayColors(),
     this.dualCaptions = false,
@@ -26,6 +27,10 @@ final class AppSettings {
         (language) => language.code == json['sourceLanguage'],
         orElse: () => defaults.source,
       ),
+      field: TranslationField.values.firstWhere(
+        (field) => field.code == json['translationField'],
+        orElse: () => defaults.field,
+      ),
       saveHistory: json['saveHistory'] == true,
       colors: OverlayColors.fromJson(json['overlayColors']),
       dualCaptions: json['dualCaptions'] == true,
@@ -34,6 +39,9 @@ final class AppSettings {
 
   final TranslationMode mode;
   final SourceLanguage source;
+
+  /// 화면 번역의 분야. (TRN-06)
+  final TranslationField field;
 
   /// 번역한 문장을 PC에 남기는 데 동의했는지 여부. (SET-10)
   final bool saveHistory;
@@ -47,6 +55,7 @@ final class AppSettings {
   AppSettings copyWith({
     TranslationMode? mode,
     SourceLanguage? source,
+    TranslationField? field,
     bool? saveHistory,
     OverlayColors? colors,
     bool? dualCaptions,
@@ -54,6 +63,7 @@ final class AppSettings {
     return AppSettings(
       mode: mode ?? this.mode,
       source: source ?? this.source,
+      field: field ?? this.field,
       saveHistory: saveHistory ?? this.saveHistory,
       colors: colors ?? this.colors,
       dualCaptions: dualCaptions ?? this.dualCaptions,
@@ -63,6 +73,7 @@ final class AppSettings {
   Map<String, Object?> toJson() => {
     'mode': mode.name,
     'sourceLanguage': source.code,
+    'translationField': field.code,
     'saveHistory': saveHistory,
     'overlayColors': colors.toJson(),
     'dualCaptions': dualCaptions,

@@ -48,6 +48,7 @@ final class ScreenTranslationApi {
       'sessionId': sessionId,
       'sourceLanguage': options.source.code,
       'targetLanguage': options.target.code,
+      'mode': options.field.code,
     });
     final responseBody = await _send(
       'POST',

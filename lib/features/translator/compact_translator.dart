@@ -405,7 +405,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       await _live.start(
         target,
         region: _region,
-        options: TranslationOptions(source: _saved.source),
+        options: TranslationOptions(source: _saved.source, field: _saved.field),
       );
     } else {
       // No window is captured or covered; captions start with the session.
@@ -527,6 +527,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       builder: (context) => TranslationSettingsDialog(
         initial: _translationSettings.copyWith(
           source: _source,
+          field: _saved.field,
           saveHistory: _saved.saveHistory,
           dualCaptions: _saved.dualCaptions,
           textColor: _saved.colors.text,
@@ -553,6 +554,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       _save(
         _saved.copyWith(
           source: _sourceFrom(action.source),
+          field: action.field,
           saveHistory: action.saveHistory,
           dualCaptions: action.dualCaptions,
           colors: colors,

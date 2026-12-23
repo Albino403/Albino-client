@@ -2,6 +2,7 @@ import 'package:albino_client/core/theme/app_buttons.dart';
 import 'package:albino_client/core/theme/app_colors.dart';
 import 'package:albino_client/core/theme/app_gradients.dart';
 import 'package:albino_client/core/theme/app_radius.dart';
+import 'package:albino_client/features/translation/domain/translation_options.dart';
 import 'package:albino_client/features/translation/presentation/server_connection_section.dart';
 import 'package:albino_client/features/translator/desktop_panels.dart';
 import 'package:albino_client/features/translator/overlay_style_section.dart';
@@ -20,6 +21,7 @@ class TranslationSettings {
   const TranslationSettings({
     this.source = '자동 감지 · 영어',
     this.target = '한국어',
+    this.field = TranslationField.general,
     this.fontSize = 18,
     this.textColor = const Color(0xffffffff),
     this.backgroundColor = const Color(0xff171b27),
@@ -30,6 +32,9 @@ class TranslationSettings {
 
   final String source;
   final String target;
+
+  /// What the text is about, which sets the tone of the translation.
+  final TranslationField field;
   final double fontSize;
   final Color textColor;
   final Color backgroundColor;
@@ -44,6 +49,7 @@ class TranslationSettings {
   TranslationSettings copyWith({
     String? source,
     String? target,
+    TranslationField? field,
     double? fontSize,
     Color? textColor,
     Color? backgroundColor,
@@ -53,6 +59,7 @@ class TranslationSettings {
   }) => TranslationSettings(
     source: source ?? this.source,
     target: target ?? this.target,
+    field: field ?? this.field,
     fontSize: fontSize ?? this.fontSize,
     textColor: textColor ?? this.textColor,
     backgroundColor: backgroundColor ?? this.backgroundColor,
@@ -183,7 +190,7 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                   const Text('언어와 색상', style: TextStyle(fontSize: 15)),
                   const SizedBox(height: 4),
                   const Text(
-                    '적용을 누르면 색상과 불투명도가 실제 번역 화면에 반영돼요. 고대비를 켜면 고대비 색으로 보여요. 아래 글자 크기는 예시 미리보기에만 적용돼요.',
+                    '적용을 누르면 색상과 불투명도가 실제 번역 화면에 반영돼요. 고대비를 켜면 고대비 색으로 보여요. 언어와 번역 분야는 다음 번역부터 적용돼요. 아래 글자 크기는 예시 미리보기에만 적용돼요.',
                     style: TextStyle(fontSize: 13, color: _muted),
                   ),
                   const SizedBox(height: 16),
@@ -223,6 +230,23 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                               options: const {'한국어': '한국어'},
                               onChanged: (value) => setState(
                                 () => _draft = _draft.copyWith(target: value),
+                              ),
+                            ),
+                          ),
+                          _field(
+                            width,
+                            '번역 분야',
+                            _select<TranslationField>(
+                              label: '번역 분야',
+                              key: const ValueKey('settings-field'),
+                              width: width,
+                              value: _draft.field,
+                              options: {
+                                for (final field in TranslationField.values)
+                                  field: field.label,
+                              },
+                              onChanged: (value) => setState(
+                                () => _draft = _draft.copyWith(field: value),
                               ),
                             ),
                           ),

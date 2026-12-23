@@ -28,7 +28,7 @@ void main() {
     frameId: 'f-7',
     sessionId: 'session-1',
     jpegBytes: Uint8List.fromList([0xFF, 0xD8, 0x0D, 0x0A, 0xFF, 0xD9]),
-    options: const TranslationOptions(),
+    options: const TranslationOptions(field: TranslationField.game),
   );
 
   Matcher throwsApi(String code, {required bool retryable}) => throwsA(
@@ -93,6 +93,7 @@ void main() {
     expect(body, contains('name="sessionId"\r\n\r\nsession-1\r\n'));
     expect(body, contains('name="sourceLanguage"\r\n\r\nen\r\n'));
     expect(body, contains('name="targetLanguage"\r\n\r\nko\r\n'));
+    expect(body, contains('name="mode"\r\n\r\ngame\r\n'));
     expect(
       body,
       contains(

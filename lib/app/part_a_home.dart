@@ -171,7 +171,10 @@ class _PartAHomeState extends State<PartAHome> {
             : CaptureScreen(
                 capture: _capture,
                 translation: _translation,
-                options: TranslationOptions(source: _settings.source),
+                options: TranslationOptions(
+                  source: _settings.source,
+                  field: _settings.field,
+                ),
                 captions: mode.usesAudio ? _captions : null,
               ),
       ),

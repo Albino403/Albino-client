@@ -38,6 +38,7 @@ void main() {
   late List<Object> targets;
   ApiException? serverError;
   var requests = 0;
+  TranslationOptions? sentOptions;
   var minimized = false;
   var exclusiveFullscreen = false;
   var black = false;
@@ -138,6 +139,7 @@ void main() {
                 required options,
               }) async {
                 requests++;
+                sentOptions = options;
                 if (serverError case final error?) throw error;
                 return ScreenTranslation(
                   frameId: frameId,
@@ -577,15 +579,23 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('영어').last);
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('settings-field')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('게임').last);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('적용'));
-      await untilSaved(tester, '"sourceLanguage":"en"');
+      await untilSaved(tester, '"translationField":"game"');
 
       final saved = await tester.runAsync(SettingsStore(directory).load);
       expect(saved!.source, SourceLanguage.english);
       expect(saved.mode, TranslationMode.both);
+      expect(saved.field, TranslationField.game);
       await tester.pumpWidget(const SizedBox());
       await pumpApp(tester, initialSettings: saved, dataDirectory: directory);
       expect(find.text('영어 → 한국어'), findsOneWidget);
+      await start(tester);
+      expect(sentOptions?.source, SourceLanguage.english);
+      expect(sentOptions?.field, TranslationField.game);
     });
 
     testWidgets('chosen colors reach the overlay and the next run', (
