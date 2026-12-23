@@ -26,6 +26,9 @@
 `suspended`는 최소화·비활성 등으로 일시 숨김, `hidden`은 사용자 숨김,
 `target_closed`는 대상 종료, `position_error`는 위치 변경 실패다.
 오류는 `invalid_target`, `tracking_start_failed` 등의 채널 오류로 전달한다.
+오버레이 창은 외부 `WM_CLOSE`를 무시한다. 그래도 `overlay.close/stop/detach` 밖에서
+창이 파괴되면 추적과 표시 상태를 초기화하고 state를 `attached` 또는 `idle`로 바꾼다.
+다음 `overlay.create`나 `overlay.start`가 새 창을 만든다.
 
 ## 제한 및 검증
 

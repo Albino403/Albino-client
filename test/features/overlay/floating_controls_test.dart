@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:albino_client/features/overlay/floating_controls.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
 import 'package:flutter/services.dart';
@@ -20,8 +22,9 @@ void main() {
     final floating = FloatingControls(session);
     await floating.setVisible(true);
     expect(floating.visible, isTrue);
-    expect(calls.take(2).map((c) => c.method), [
+    expect(calls.take(3).map((c) => c.method), [
       'controlWindow.update',
+      'controlWindow.sync',
       'controlWindow.show',
     ]);
     await session.handleCommand('start');
@@ -36,6 +39,60 @@ void main() {
     expect(floating.visible, isFalse);
     floating.dispose();
     session.dispose();
+  });
+
+  test(
+    'synchronizes changes made while the control window is opening',
+    () async {
+      final gate = Completer<void>();
+      final snapshots = <Map<Object?, Object?>>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'controlWindow.sync') {
+          snapshots.add(Map<Object?, Object?>.from(call.arguments as Map));
+        }
+        if (call.method == 'controlWindow.show') await gate.future;
+        return call.method == 'overlay.setFrame' ? true : null;
+      });
+      final session = TranslationSession();
+      final floating = FloatingControls(session);
+      addTearDown(() {
+        floating.dispose();
+        session.dispose();
+      });
+      await session.start(useMock: false);
+      final showing = floating.setVisible(true);
+      await Future<void>.delayed(Duration.zero);
+      await session.pause();
+      await session.toggleOriginal();
+      gate.complete();
+      await showing;
+      expect(snapshots.last['state'], 'paused');
+      expect(snapshots.last['original'], isTrue);
+      expect(snapshots.last['busy'], isFalse);
+    },
+  );
+
+  test('hides after a stop request arrives while opening', () async {
+    final gate = Completer<void>();
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      if (call.method == 'controlWindow.show') await gate.future;
+      return null;
+    });
+    final session = TranslationSession();
+    final floating = FloatingControls(session);
+    addTearDown(() {
+      floating.dispose();
+      session.dispose();
+    });
+    final showing = floating.setVisible(true);
+    await Future<void>.delayed(Duration.zero);
+    await floating.setVisible(false);
+    gate.complete();
+    await showing;
+    expect(floating.visible, isFalse);
+    expect(calls.last, 'controlWindow.hide');
   });
 
   test('sends a session state that changes while showing', () async {
