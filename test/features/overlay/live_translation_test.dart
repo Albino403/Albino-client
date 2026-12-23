@@ -364,10 +364,32 @@ void main() {
     });
   }
 
-  testLive('refuses a monitor without capturing it', (tester) async {
+  testLive('shows results over a whole monitor', (tester) async {
+    unawaited(live.start(_target(kind: CaptureTargetKind.monitor)));
+    await tester.pump();
+    await tester.pump();
+    expect(session.state, TranslationState.running);
+    expect(
+      native.calls.firstWhere((c) => c.method == 'capture.start').arguments,
+      containsPair('kind', 'monitor'),
+    );
+    expect(
+      native.calls
+          .firstWhere((c) => c.method == 'overlay.attachMonitor')
+          .arguments,
+      42,
+    );
+    expect(native.methods, isNot(contains('overlay.attach')));
+    expect(native.shown, [
+      ['번역 1'],
+    ]);
+  });
+
+  testLive('a disconnected monitor releases the capture', (tester) async {
+    native.errors['overlay.attachMonitor'] = 'invalid_target';
     await live.start(_target(kind: CaptureTargetKind.monitor));
-    expect(session.errorCode, 'unsupported_target');
-    expect(native.methods, isNot(contains('capture.start')));
+    expect(session.errorCode, 'invalid_target');
+    expect(native.methods, containsAll(['capture.stop', 'overlay.detach']));
   });
 
   testLive('sends no more items than the overlay accepts', (tester) async {

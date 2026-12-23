@@ -21,6 +21,9 @@ class OverlayHandler {
   void StopTracking();
   void CloseWindow();
   bool Attach(HWND target);
+  bool AttachMonitor(HMONITOR monitor);
+  bool HasTarget() const { return target_ != nullptr || monitor_ != nullptr; }
+  void TargetClosed();
   void UpdateTarget();
   void Paint(HWND window);
   // Shows the latest frame and style in the mode that they need.
@@ -30,7 +33,9 @@ class OverlayHandler {
   flutter::EncodableValue Status() const;
 
   HWND window_ = nullptr;
+  // At most one of the two is set.
   HWND target_ = nullptr;
+  HMONITOR monitor_ = nullptr;
   DWORD target_pid_ = 0;
   DWORD target_tid_ = 0;
   bool tracking_ = false;

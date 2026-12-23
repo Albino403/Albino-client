@@ -51,10 +51,12 @@ struct AffinityRequest {
 BOOL CALLBACK ApplyAffinity(HWND window, LPARAM parameter) {
   DWORD process_id = 0;
   GetWindowThreadProcessId(window, &process_id);
-  if (process_id != GetCurrentProcessId() || !IsWindowVisible(window)) {
+  auto* request = reinterpret_cast<AffinityRequest*>(parameter);
+  // A window that was hidden meanwhile must still be restored.
+  if (process_id != GetCurrentProcessId() ||
+      (request->affinity != WDA_NONE && !IsWindowVisible(window))) {
     return TRUE;
   }
-  auto* request = reinterpret_cast<AffinityRequest*>(parameter);
   DWORD current = WDA_NONE;
   if (GetWindowDisplayAffinity(window, &current) &&
       current == request->affinity) {

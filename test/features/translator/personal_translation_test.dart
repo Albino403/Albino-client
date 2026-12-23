@@ -182,7 +182,6 @@ void main() {
     await pumpApp(tester);
     await tester.tap(find.text('번역 시작'));
     await tester.pumpAndSettle();
-    expect(find.text('Monitor'), findsNothing);
     await pick(tester, 'Game');
     expect(find.text('번역하려면 화면을 서버로 보내야 해요'), findsOneWidget);
     await tester.tap(find.text('나중에'));
@@ -247,6 +246,43 @@ void main() {
     await tester.pumpAndSettle();
     await start(tester);
     expect(find.text('영어 → 한국어'), findsOneWidget);
+  });
+
+  for (final size in const [Size(1280, 800), Size(360, 464)]) {
+    testWidgets('translates a whole monitor at $size', (tester) async {
+      await pumpApp(tester, size: size);
+      await tester.tap(find.text('번역 시작'));
+      await tester.pumpAndSettle();
+      // The device name of Windows is replaced by a readable one.
+      expect(find.text('Monitor', skipOffstage: false), findsNothing);
+      final monitor = find.text('모니터 1', skipOffstage: false);
+      await tester.ensureVisible(monitor);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('메신저'), findsNothing);
+      await tester.tap(monitor);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('메신저', skipOffstage: false), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('target-start')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('동의하고 계속'));
+      await tester.pumpAndSettle();
+      expect(
+        calls.firstWhere((c) => c.method == 'overlay.attachMonitor').arguments,
+        7,
+      );
+      expect(methods(), contains('overlay.setFrame'));
+      expect(find.textContaining('모니터 1', skipOffstage: false), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('explains that this Windows cannot capture a monitor', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    errors['capture.start'] = 'capture_exclusion_failed';
+    await start(tester);
+    expect(find.text('모니터 전체는 번역할 수 없어요'), findsWidgets);
   });
 
   testWidgets('original view removes translations from the preview', (

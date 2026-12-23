@@ -25,7 +25,7 @@ abstract final class StatusInfos {
     badge: '창 종료',
     tone: StatusTone.warning,
     title: '대상 창이 종료됐어요',
-    first: '번역하던 프로그램 창을 더 이상 찾을 수 없어요.',
+    first: '번역하던 창이나 모니터를 더 이상 찾을 수 없어요.',
     second: '다른 창을 선택하면 번역을 다시 시작할 수 있어요.',
     label: '대상 다시 선택',
     action: StatusAction.chooseTarget,
@@ -122,6 +122,15 @@ abstract final class StatusInfos {
     label: '확인',
     action: StatusAction.none,
   );
+  static const StatusInfo monitorUnsupported = (
+    badge: '지원 제한',
+    tone: StatusTone.warning,
+    title: '모니터 전체는 번역할 수 없어요',
+    first: '이 Windows에서는 알비노 창을 캡처에서 뺄 수 없어요.',
+    second: '모니터 대신 번역할 창을 선택해 주세요.',
+    label: '창 선택',
+    action: StatusAction.chooseTarget,
+  );
   static const StatusInfo serverNotConfigured = (
     badge: '설정 필요',
     tone: StatusTone.error,
@@ -173,12 +182,11 @@ abstract final class StatusInfos {
         'target_closed' || CaptureErrorCode.targetClosed => targetClosed,
         CaptureErrorCode.regionOutside => regionOutside,
         CaptureErrorCode.unsupported => captureUnsupported,
+        CaptureErrorCode.exclusionFailed => monitorUnsupported,
         'access_denied' ||
         'capture_access_denied' ||
         'capture_failed' => accessDenied,
-        CaptureErrorCode.targetProtected ||
-        'invalid_target' ||
-        'unsupported_target' => unsupported,
+        CaptureErrorCode.targetProtected || 'invalid_target' => unsupported,
         _ => (
           badge: '연결 오류',
           tone: StatusTone.error,

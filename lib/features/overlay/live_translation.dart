@@ -99,14 +99,13 @@ final class LiveTranslation {
     prepare: () async {
       _error = null;
       try {
-        if (target.kind != CaptureTargetKind.window) {
-          throw const NativePlatformException(
-            code: 'unsupported_target',
-            message: 'The overlay can only follow a window.',
-          );
-        }
         await _capture.start(target);
-        await _channel.invoke<void>('overlay.attach', '${target.handle}');
+        switch (target.kind) {
+          case CaptureTargetKind.window:
+            await _channel.invoke<void>('overlay.attach', '${target.handle}');
+          case CaptureTargetKind.monitor:
+            await _channel.invoke<void>('overlay.attachMonitor', target.handle);
+        }
         await _channel.invoke<void>('overlay.start');
       } on NativePlatformException {
         _release();

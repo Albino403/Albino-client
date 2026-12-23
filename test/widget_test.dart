@@ -111,7 +111,7 @@ void main() {
     expect(find.text('선택 전'), findsOneWidget);
     await tester.tap(find.text('번역 시작'));
     await tester.pumpAndSettle();
-    expect(find.text('번역할 창 선택'), findsOneWidget);
+    expect(find.text('번역할 화면 선택'), findsOneWidget);
     // The empty and loading frames stay in the development preview.
     expect(find.text('목록 없음'), findsNothing);
     await tester.tap(find.text('취소'));
