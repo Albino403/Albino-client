@@ -15,6 +15,15 @@ struct CaptureRegion {
   std::int64_t height = 0;
 };
 
+// A shrunk image that is only used to follow moving text.
+struct GrayImage {
+  std::int64_t width = 0;
+  std::int64_t height = 0;
+  // Captured pixels per gray pixel in both directions.
+  std::int64_t scale = 1;
+  std::vector<std::uint8_t> pixels;
+};
+
 struct CapturedImage {
   std::int64_t frame_id = 0;
   // Windows are cropped to their client area, the same area the overlay covers.
@@ -25,7 +34,10 @@ struct CapturedImage {
   RECT client_bounds{};
   // Whether every pixel is black, as in a protected video.
   bool black = false;
+  // Empty when only the gray image was requested.
   std::vector<std::uint8_t> jpeg;
+  // Shows |region|. Has no pixels when the region is too narrow to shrink.
+  GrayImage gray;
 };
 
 // Captures one window or monitor. Methods throw winrt::hresult_error when a
@@ -54,9 +66,10 @@ class CaptureSession {
   // Encodes the newest frame, limited to |region| when it is given. Returns
   // nullopt when there is no frame newer than |after_frame_id| or the window is
   // minimized. The returned region is empty when |region| lies outside the
-  // frame.
+  // frame. Without |encode_jpeg| only the gray image is filled.
   std::optional<CapturedImage> ReadFrame(
-      std::int64_t after_frame_id, const std::optional<CaptureRegion>& region);
+      std::int64_t after_frame_id, const std::optional<CaptureRegion>& region,
+      bool encode_jpeg = true);
 
  private:
   struct State;

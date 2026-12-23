@@ -28,9 +28,12 @@ Windows Graphics Capture를 사용한다. 세션은 동시에 하나만 열린�
 | --- | --- | --- |
 | `capture.start` | `kind`, `handle` | 없음. 이전 세션이 있으면 먼저 종료한다 |
 | `capture.readFrame` | `afterFrameId`, `region`(선택) | 프레임 또는 `null`(새 프레임 없음) |
+| `capture.readGray` | `afterFrameId`, `region`(선택) | 축소한 흑백 이미지 또는 `null`(새 프레임 없음, 읽을 수 없음) |
 | `capture.stop` | 없음 | 없음. 세션이 없어도 성공한다 |
 
-프레임은 `frameId`, `imageBytes`(JPEG), `frameWidth`, `frameHeight`, `region`, `targetHandle`, `targetBounds`, `dpi`, `black`을 담는다. `black`은 `region`이 모두 검은색인지 나타낸다. 화면 좌표는 `targetBounds`의 원점에 프레임 좌표를 더해 구한다.
+프레임은 `frameId`, `imageBytes`(JPEG), `frameWidth`, `frameHeight`, `region`, `targetHandle`, `targetBounds`, `dpi`, `black`, `gray`를 담는다. `black`은 `region`이 모두 검은색인지 나타낸다. 화면 좌표는 `targetBounds`의 원점에 프레임 좌표를 더해 구한다.
+
+`gray`와 `capture.readGray`의 결과는 `region`을 최대 1280×720으로 줄인 흑백 이미지(`width`, `height`, `scale`, `pixels`)다. `scale`은 한 픽셀이 나타내는 원래 픽셀 수다. 글자 추적에만 쓰며 서버로 보내지 않는다. `capture.readGray`는 JPEG를 만들지 않고, 대상이 닫히는 등의 오류를 알리거나 세션을 끝내지 않는다. 그 오류는 `capture.readFrame`이 알린다.
 
 ### 좌표 기준
 

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:albino_client/features/capture/domain/capture_target.dart';
+import 'package:albino_client/features/capture/domain/gray_image.dart';
 
 final class CapturedFrame {
   const CapturedFrame({
@@ -13,6 +14,7 @@ final class CapturedFrame {
     required this.targetBounds,
     required this.dpi,
     this.black = false,
+    this.gray,
   });
 
   factory CapturedFrame.fromMap(Map<Object?, Object?> map) {
@@ -30,6 +32,10 @@ final class CapturedFrame {
       ),
       dpi: readNativeValue<int>(map, 'dpi'),
       black: readNativeValue<bool?>(map, 'black') ?? false,
+      gray: switch (readNativeValue<Map<Object?, Object?>?>(map, 'gray')) {
+        final gray? => GrayImage.fromMap(gray),
+        null => null,
+      },
     );
   }
 
@@ -49,4 +55,10 @@ final class CapturedFrame {
 
   /// [region]이 모두 검은색인지 여부. 보호된 영상은 이렇게 캡처된다.
   final bool black;
+
+  /// [region]을 축소한 이미지. 글자의 움직임을 비교할 때 쓴다.
+  final GrayImage? gray;
 }
+
+/// 번역하지 않고 글자의 움직임만 확인할 때 읽는 프레임.
+typedef GrayFrame = ({int frameId, GrayImage image});

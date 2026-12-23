@@ -5,6 +5,8 @@ import 'package:albino_client/core/platform/native_channel.dart';
 import 'package:albino_client/core/platform/native_platform_exception.dart';
 import 'package:albino_client/features/capture/data/capture_session.dart';
 import 'package:albino_client/features/capture/domain/capture_target.dart';
+import 'package:albino_client/features/capture/domain/captured_frame.dart';
+import 'package:albino_client/features/overlay/text_tracker.dart';
 import 'package:albino_client/features/overlay/translation_frame.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
 import 'package:albino_client/features/overlay/unsupported_screen.dart';
@@ -17,30 +19,39 @@ import 'package:flutter/foundation.dart';
 /// The native renderer rejects a whole frame with more items than this.
 const _maxItems = 256;
 
+/// Reading and comparing one image takes a fraction of this.
+const _trackInterval = Duration(milliseconds: 120);
+
 const _targetCheckInterval = Duration(milliseconds: 500);
 
 /// Boxes already use the full captured client area, so nothing is rescaled.
-TranslationFrame overlayFrameFrom(int id, TranslationResult result) =>
-    TranslationFrame(
-      id,
-      result.captureInfo.frameWidth,
-      result.captureInfo.frameHeight,
-      result.items
-          .take(_maxItems)
-          .map(
-            (item) => TranslationItem(
-              item.text,
-              item.translatedText,
-              PixelBox(
-                item.box.x.toDouble(),
-                item.box.y.toDouble(),
-                item.box.width.toDouble(),
-                item.box.height.toDouble(),
-              ),
-              item.confidence,
-            ),
+/// [moves] holds how far every item scrolled, or null for a hidden one.
+TranslationFrame overlayFrameFrom(
+  int id,
+  TranslationResult result, {
+  List<TextMove?>? moves,
+}) => TranslationFrame(
+  id,
+  result.captureInfo.frameWidth,
+  result.captureInfo.frameHeight,
+  [
+    for (final (index, item) in result.items.take(_maxItems).indexed)
+      if (moves == null ? _still : moves[index] case final move?)
+        TranslationItem(
+          item.text,
+          item.translatedText,
+          PixelBox(
+            (item.box.x + move.x).toDouble(),
+            (item.box.y + move.y).toDouble(),
+            item.box.width.toDouble(),
+            item.box.height.toDouble(),
           ),
-    );
+          item.confidence,
+        ),
+  ],
+);
+
+const TextMove _still = (x: 0, y: 0);
 
 /// Runs capture and translation for one window and shows the results over it.
 ///
@@ -70,6 +81,12 @@ final class LiveTranslation {
   late final StreamSubscription<TranslationCommand> _commands;
   ({ScreenRect? region, TranslationOptions options})? _request;
   TranslationResult? _shown;
+
+  /// Follows the texts of [_shown] while the next translation is on its way.
+  TextTracker? _tracker;
+  List<TextMove?>? _moves;
+  int _trackedFrameId = 0;
+  Timer? _trackTimer;
   Timer? _targetCheck;
   int _displayId = 0;
   bool _disposed = false;
@@ -123,6 +140,7 @@ final class LiveTranslation {
         if (request == null) return;
         _translation.start(region: request.region, options: request.options);
         _watchTarget();
+        _watchText();
       case TranslationCommand.pause:
         _translation.pause();
         _speech.clear();
@@ -156,6 +174,45 @@ final class LiveTranslation {
     });
   }
 
+  void _watchText() {
+    _trackTimer?.cancel();
+    var tracking = false;
+    _trackTimer = Timer.periodic(_trackInterval, (_) async {
+      if (tracking || _session.state != TranslationState.running) return;
+      tracking = true;
+      await _track();
+      tracking = false;
+    });
+  }
+
+  /// Moves the translations to where their texts are now. (OCR-07)
+  Future<void> _track({bool show = false}) async {
+    final result = _shown;
+    final tracker = _tracker;
+    if (result == null || tracker == null) return;
+    GrayFrame? frame;
+    try {
+      frame = await _capture.readGray(
+        afterFrameId: _trackedFrameId,
+        region: _request?.region,
+      );
+    } on NativePlatformException {
+      // The translation stays where it is; capture reports real failures.
+    }
+    // A newer result or the end of the session replaced the tracker.
+    if (!identical(tracker, _tracker)) return;
+    var changed = show;
+    if (frame != null) {
+      _trackedFrameId = frame.frameId;
+      final moves = tracker.update(frame.image);
+      if (!listEquals(moves, _moves)) {
+        _moves = moves;
+        changed = true;
+      }
+    }
+    if (changed) _show(result);
+  }
+
   void _updateUnsupported() => _unsupported.value = _exclusiveFullscreen
       ? UnsupportedScreen.exclusiveFullscreen
       : _translation.blackScreen
@@ -173,15 +230,40 @@ final class LiveTranslation {
     if (result == null || identical(result, _shown)) return;
     _shown = result;
     _speech.showSentences(result.items.map((item) => item.translatedText));
-    // A still screen keeps its capture frame ID when it is translated again,
-    // and the overlay ignores repeated IDs.
-    unawaited(_session.acceptFrame(overlayFrameFrom(_displayId++, result)));
+    _moves = null;
+    _tracker = _trackerFor(result);
+    if (_tracker == null) {
+      _show(result);
+    } else {
+      // The screen may have scrolled while the server was translating.
+      _trackedFrameId = result.frameId;
+      unawaited(_track(show: true));
+    }
   }
+
+  static TextTracker? _trackerFor(TranslationResult result) {
+    final CaptureInfo(:gray, :region) = result.captureInfo;
+    if (gray == null || region == null || result.items.isEmpty) return null;
+    return TextTracker(gray, [
+      for (final item in result.items.take(_maxItems))
+        item.box.shift(-region.x, -region.y),
+    ]);
+  }
+
+  /// A still screen keeps its capture frame ID when it is shown again, and the
+  /// overlay ignores repeated IDs, so every call gets an own one.
+  void _show(TranslationResult result) => unawaited(
+    _session.acceptFrame(overlayFrameFrom(_displayId++, result, moves: _moves)),
+  );
 
   /// Both calls are sent at once so they cannot land after a later start.
   void _release() {
     _request = null;
     _shown = null;
+    _tracker = null;
+    _moves = null;
+    _trackTimer?.cancel();
+    _trackTimer = null;
     _targetCheck?.cancel();
     _targetCheck = null;
     _minimized.value = false;
