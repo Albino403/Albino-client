@@ -40,6 +40,10 @@ final class ScreenTranslationApi {
       'sessionId': sessionId,
       'sourceLanguage': options.source.code,
       'targetLanguage': options.target.code,
+      if (options.glossary.isNotEmpty)
+        'glossary': jsonEncode([
+          for (final term in options.glossary) term.toJson(),
+        ]),
     });
     final responseBody = await _send(
       'POST',

@@ -56,6 +56,7 @@ class TranslationSettingsDialog extends StatefulWidget {
     required this.initial,
     required this.showDiagnostics,
     this.onOpenHistory,
+    this.onOpenGlossary,
     super.key,
   });
 
@@ -64,6 +65,9 @@ class TranslationSettingsDialog extends StatefulWidget {
 
   /// Opens the saved history. The history section is hidden when null.
   final VoidCallback? onOpenHistory;
+
+  /// Opens the user's terms. The section is hidden when null.
+  final VoidCallback? onOpenGlossary;
 
   @override
   State<TranslationSettingsDialog> createState() =>
@@ -441,6 +445,10 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                           ),
                         ),
                       const SizedBox(height: 24),
+                      if (widget.onOpenGlossary case final onOpenGlossary?) ...[
+                        _glossarySection(onOpenGlossary),
+                        const SizedBox(height: 24),
+                      ],
                       if (widget.onOpenHistory case final onOpenHistory?) ...[
                         _historySection(onOpenHistory),
                         const SizedBox(height: 24),
@@ -540,6 +548,22 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
       ),
     );
   }
+
+  Widget _glossarySection(VoidCallback onOpenGlossary) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Text(
+        '용어 사전',
+        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+      ),
+      const SizedBox(height: 4),
+      const Text(
+        '이름이나 게임 용어를 원하는 말로 번역하게 해요. 화면 번역에만 적용돼요.',
+        style: TextStyle(fontSize: 12, color: _muted),
+      ),
+      TextButton(onPressed: onOpenGlossary, child: const Text('용어 사전 열기')),
+    ],
+  );
 
   Widget _historySection(VoidCallback onOpenHistory) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,

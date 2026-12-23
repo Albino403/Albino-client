@@ -15,6 +15,8 @@ import 'package:albino_client/features/capture/domain/capture_target.dart';
 import 'package:albino_client/features/capture/domain/captured_frame.dart';
 import 'package:albino_client/features/capture/presentation/capture_consent_dialog.dart';
 import 'package:albino_client/features/capture/presentation/region_picker.dart';
+import 'package:albino_client/features/glossary/presentation/glossary_controller.dart';
+import 'package:albino_client/features/glossary/presentation/glossary_screen.dart';
 import 'package:albino_client/features/history/presentation/history_controller.dart';
 import 'package:albino_client/features/history/presentation/history_screen.dart';
 import 'package:albino_client/features/overlay/control_shortcuts.dart';
@@ -108,6 +110,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   ControlShortcuts? _controls;
   late final _settingsStore = SettingsStore(widget.dataDirectory);
   late final _history = HistoryController(widget.dataDirectory);
+  late final _glossary = GlossaryController(widget.dataDirectory);
   late AppSettings _saved = widget.initialSettings;
   List<TranslatedItem>? _recordedItems;
   Caption? _recordedCaption;
@@ -157,6 +160,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     _live.unsupported.addListener(_targetChanged);
     _translation.addListener(_translationChanged);
     unawaited(_history.load());
+    unawaited(_glossary.load());
     // A fresh renderer already uses the default colors.
     if (_saved.colors != const OverlayColors()) unawaited(_applyColors());
   }
@@ -324,6 +328,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     _live.dispose();
     _translation.dispose();
     _history.dispose();
+    _glossary.dispose();
     _session.dispose();
     super.dispose();
   }
@@ -376,7 +381,10 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       await _live.start(
         target,
         region: _region,
-        options: TranslationOptions(source: _saved.source),
+        options: TranslationOptions(
+          source: _saved.source,
+          glossary: _glossary.terms,
+        ),
       );
     } else {
       // No window is captured or covered; captions start with the session.
@@ -502,6 +510,11 @@ class _CompactTranslatorState extends State<CompactTranslator> {
           textColor: _saved.colors.text,
           backgroundColor: _saved.colors.background,
           opacity: _saved.colors.opacity,
+        ),
+        onOpenGlossary: () => Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => GlossaryScreen(glossary: _glossary),
+          ),
         ),
         onOpenHistory: () => Navigator.of(context).push<void>(
           MaterialPageRoute(builder: (_) => HistoryScreen(history: _history)),
