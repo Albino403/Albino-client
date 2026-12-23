@@ -66,7 +66,8 @@ jobs:
       fail-fast: false
       matrix:
         os:
-          - macos-latest
+          # The arm64 runners behind macos-latest are often unavailable.
+          - macos-15-intel
           - ubuntu-latest
 
     steps:
