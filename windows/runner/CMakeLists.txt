@@ -7,6 +7,11 @@ project(runner LANGUAGES CXX)
 #
 # Any new source files that you add to the application should be added here.
 add_executable(${BINARY_NAME} WIN32
+  "audio_handler.cpp"
+  "audio_session.cpp"
+  "capture_session.cpp"
+  "capture_session_handler.cpp"
+  "capture_target_handler.cpp"
   "control_window.cpp"
   "flutter_window.cpp"
   "flutter_control_window.cpp"
@@ -37,10 +42,20 @@ target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_BUILD=${FLUTT
 # Disable Windows macros that collide with C++ standard library functions.
 target_compile_definitions(${BINARY_NAME} PRIVATE "NOMINMAX")
 
+# C++/WinRT includes the experimental coroutine header in C++17 mode, which
+# newer MSVC versions reject unless this is defined.
+target_compile_definitions(${BINARY_NAME} PRIVATE "_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS")
+
 # Add dependency libraries and include directories. Add any application-specific
 # dependencies here.
 target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app)
-target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib")
+target_link_libraries(${BINARY_NAME} PRIVATE
+  "d3d11.lib"
+  "dwmapi.lib"
+  "shcore.lib"
+  "windowsapp.lib"
+  "windowscodecs.lib"
+)
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # Run the Flutter tool portions of the build. This must not be removed.
