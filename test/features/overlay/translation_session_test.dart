@@ -144,4 +144,29 @@ void main() {
     expect(session.state, TranslationState.running);
     expect(session.errorCode, isNull);
   });
+
+  test(
+    'visibility and stale frames do not replace the current frame',
+    () async {
+      final calls = <String>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.method);
+        return call.method == 'overlay.setFrame' ? true : null;
+      });
+      final session = TranslationSession();
+      addTearDown(session.dispose);
+      await session.start(useMock: false);
+      await session.acceptFrame(mockTranslationFrame(5));
+      await session.setVisible(false);
+      expect(calls.last, 'overlay.hide');
+      await session.setVisible(true);
+      expect(calls.last, 'overlay.show');
+      final count = calls.length;
+      await session.acceptFrame(mockTranslationFrame(5));
+      await session.acceptFrame(mockTranslationFrame(4));
+      expect(calls.length, count);
+      await session.stop();
+      expect(session.state, TranslationState.stopped);
+    },
+  );
 }
