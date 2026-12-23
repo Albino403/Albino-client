@@ -11,8 +11,10 @@
 - 현재 `captureInfo.width/height`는 대상 클라이언트 전체에 대응하는 캡처 이미지의
   픽셀 크기다. `bbox`는 이미지 왼쪽 위 기준 픽셀이다. 축별 비율로 클라이언트에
   투영하고, 화면 좌표가 필요할 때만 클라이언트의 물리 화면 원점을 더한다.
-- 창 테두리 포함 캡처, 일부 영역 캡처, 모니터 전체 캡처는 이 가정과 다르다.
-  원점·크롭 영역·회전 정보의 전달 규격을 먼저 합의해야 한다.
+- 파트 A의 창 캡처도 클라이언트 영역을 프레임으로 쓴다. `CaptureInfo.frameWidth/frameHeight`를
+  `captureInfo.width/height`로, `TranslatedItem.box`를 `bbox`로 그대로 넘긴다. 영역 원점은 이미
+  더해져 있으므로 다시 더하지 않는다. 기준은 `docs/CAPTURE.md`의 좌표 기준을 따른다.
+- 모니터 전체 캡처는 오버레이가 아직 지원하지 않는다. `overlay.attach`에는 창 핸들만 넘긴다.
 - Windows는 PerMonitorV2를 사용한다. 물리 픽셀에 DPI를 다시 곱하지 않는다.
 
 ## 프레임과 명령

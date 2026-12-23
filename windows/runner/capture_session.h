@@ -17,9 +17,12 @@ struct CaptureRegion {
 
 struct CapturedImage {
   std::int64_t frame_id = 0;
+  // Windows are cropped to their client area, the same area the overlay covers.
   std::int64_t frame_width = 0;
   std::int64_t frame_height = 0;
   CaptureRegion region;
+  // Screen position of the client area. Only set for window captures.
+  RECT client_bounds{};
   std::vector<std::uint8_t> jpeg;
 };
 
@@ -44,8 +47,9 @@ class CaptureSession {
   std::int64_t last_frame_id() const;
 
   // Encodes the newest frame, limited to |region| when it is given. Returns
-  // nullopt when there is no frame newer than |after_frame_id|. The returned
-  // region is empty when |region| lies outside the frame.
+  // nullopt when there is no frame newer than |after_frame_id| or the window is
+  // minimized. The returned region is empty when |region| lies outside the
+  // frame.
   std::optional<CapturedImage> ReadFrame(
       std::int64_t after_frame_id, const std::optional<CaptureRegion>& region);
 
