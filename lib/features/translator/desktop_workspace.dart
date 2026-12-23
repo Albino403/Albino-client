@@ -35,9 +35,9 @@ class DesktopWorkspace extends StatelessWidget {
     required this.mode,
     required this.onModeChanged,
     required this.captions,
+    required this.videoCaptions,
     required this.broadcast,
     required this.loadTargets,
-    required this.videoCaptions,
     required this.source,
     required this.target,
     required this.captureTarget,
@@ -65,11 +65,11 @@ class DesktopWorkspace extends StatelessWidget {
   final TranslationMode mode;
   final ValueChanged<TranslationMode> onModeChanged;
   final CaptionController captions;
+  final VideoCaptions videoCaptions;
   final BroadcastController broadcast;
 
   /// Lists the windows and monitors that can be broadcast.
   final Future<List<CaptureTarget>> Function() loadTargets;
-  final VideoCaptions videoCaptions;
   final String source;
   final String target;
 

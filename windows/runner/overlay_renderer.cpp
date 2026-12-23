@@ -1,6 +1,7 @@
 #include "overlay_renderer.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
 #include <utility>
@@ -91,6 +92,15 @@ bool Overlaps(const RECT& box, const std::vector<RECT>& boxes, size_t self) {
   return false;
 }
 
+// Moves |box| but keeps it inside |client|, where its text can be read.
+void MoveInside(const RECT& client, LONG dx, LONG dy, RECT* box) {
+  dx = (std::max)((std::min)(dx, client.right - box->right),
+      client.left - box->left);
+  dy = (std::max)((std::min)(dy, client.bottom - box->bottom),
+      client.top - box->top);
+  OffsetRect(box, dx, dy);
+}
+
 // Grows |boxes[self]| around its center for larger text. Stays inside the
 // client and off the other boxes, using a smaller size when space is short.
 int EnlargeText(HDC dc, const std::wstring& text, int fitted, double scale,
@@ -118,6 +128,89 @@ int EnlargeText(HDC dc, const std::wstring& text, int fitted, double scale,
     return size;
   }
   return fitted;
+}
+
+// Corners of a |size| box turned clockwise by |angle| degrees, in drawing order.
+std::array<POINT, 4> TiltedCorners(double x, double y, SIZE size, double angle) {
+  const double radians = angle * 3.14159265358979323846 / 180;
+  const double cosine = std::cos(radians), sine = std::sin(radians);
+  const double right = size.cx / 2.0, bottom = size.cy / 2.0;
+  const auto turn = [=](double u, double v) {
+    return POINT{std::lround(x + u * cosine - v * sine),
+        std::lround(y + u * sine + v * cosine)};
+  };
+  return {turn(-right, -bottom), turn(right, -bottom), turn(right, bottom),
+      turn(-right, bottom)};
+}
+
+RECT TiltedBounds(double x, double y, SIZE size, double angle) {
+  const auto corners = TiltedCorners(x, y, size, angle);
+  RECT bounds{corners[0].x, corners[0].y, corners[0].x, corners[0].y};
+  for (const POINT& corner : corners) {
+    bounds.left = (std::min)(bounds.left, corner.x);
+    bounds.top = (std::min)(bounds.top, corner.y);
+    bounds.right = (std::max)(bounds.right, corner.x);
+    bounds.bottom = (std::max)(bounds.bottom, corner.y);
+  }
+  return bounds;
+}
+
+POINT Center(const RECT& box) {
+  return {(box.left + box.right) / 2, (box.top + box.bottom) / 2};
+}
+
+// Like EnlargeText for a slanted box, which keeps its center. |tilted| is the
+// box before turning and |boxes[self]| the upright rectangle around it.
+int EnlargeTilted(HDC dc, const std::wstring& text, int fitted, double scale,
+                  double angle, const RECT& client, SIZE* tilted,
+                  std::vector<RECT>* boxes, size_t self) {
+  const POINT center = Center((*boxes)[self]);
+  const LONG wrap = std::lround(tilted->cx * scale);
+  for (int size = static_cast<int>(std::lround(fitted * scale)); size > fitted;
+       --size) {
+    const SIZE measured = MeasureText(dc, text, size, wrap);
+    if (measured.cx <= 0 || measured.cx > wrap) continue;
+    const SIZE next{(std::max)(tilted->cx, measured.cx),
+        (std::max)(tilted->cy, measured.cy)};
+    const RECT bounds = TiltedBounds(center.x, center.y, next, angle);
+    if (bounds.left < client.left || bounds.top < client.top ||
+        bounds.right > client.right || bounds.bottom > client.bottom ||
+        Overlaps(bounds, *boxes, self)) continue;
+    *tilted = next;
+    (*boxes)[self] = bounds;
+    return size;
+  }
+  return fitted;
+}
+
+// Draws slanted text whose upright bounds are centered on |center|.
+void DrawTilted(HDC dc, const std::wstring& text, POINT center, SIZE size,
+                double angle, HBRUSH background, bool border) {
+  const auto corners = TiltedCorners(center.x, center.y, size, angle);
+  // The rectangle functions cannot turn, so the box is drawn as a polygon.
+  HPEN pen = border ? CreatePen(PS_SOLID, 1, RGB(255, 255, 255)) : nullptr;
+  SelectObject(dc, pen ? pen : GetStockObject(NULL_PEN));
+  SelectObject(dc, background);
+  HRGN region = CreatePolygonRgn(corners.data(), 4, WINDING);
+  if (region) FillRgn(dc, region, background);
+  if (pen) Polygon(dc, corners.data(), 4);
+  if (region) {
+    ExtSelectClipRgn(dc, region, RGN_AND);
+    DeleteObject(region);
+  }
+  const double radians = angle * 3.14159265358979323846 / 180;
+  const float cosine = static_cast<float>(std::cos(radians));
+  const float sine = static_cast<float>(std::sin(radians));
+  const XFORM turn{cosine, sine, -sine, cosine,
+      static_cast<float>(center.x), static_cast<float>(center.y)};
+  if (SetGraphicsMode(dc, GM_ADVANCED) && SetWorldTransform(dc, &turn)) {
+    RECT area{-size.cx / 2, -size.cy / 2, size.cx - size.cx / 2,
+        size.cy - size.cy / 2};
+    DrawTextW(dc, text.c_str(), -1, &area, DT_WORDBREAK | DT_NOPREFIX);
+  }
+  // The caller restores the DC, which also releases the pen.
+  SelectObject(dc, GetStockObject(NULL_PEN));
+  if (pen) DeleteObject(pen);
 }
 }  // namespace
 
@@ -148,6 +241,20 @@ OverlayRenderer::Update OverlayRenderer::SetFrame(const Value* value) {
     item.y = (std::max)(0.0, item.y);
     item.width = right - item.x;
     item.height = bottom - item.y;
+    // An invalid tilt leaves the text level.
+    const auto* tilt = Get(&entry, "tilt");
+    double angle = 0;
+    if (Number(Get(tilt, "angle"), &angle) && std::abs(angle) <= 180 &&
+        Number(Get(tilt, "centerX"), &item.center_x) &&
+        Number(Get(tilt, "centerY"), &item.center_y) &&
+        Number(Get(tilt, "width"), &item.tilt_width) &&
+        Number(Get(tilt, "height"), &item.tilt_height) &&
+        item.center_x >= 0 && item.center_x <= width &&
+        item.center_y >= 0 && item.center_y <= height &&
+        item.tilt_width > 0 && item.tilt_width <= 2.0 * (width + height) &&
+        item.tilt_height > 0 && item.tilt_height <= 2.0 * (width + height)) {
+      item.angle = angle;
+    }
     if (item.width > 0 && item.height > 0) next.push_back(std::move(item));
   }
   items_ = std::move(next);
@@ -192,6 +299,15 @@ bool OverlayRenderer::SetColors(const Value* value) {
   text_color_ = text;
   background_color_ = background;
   opacity_ = static_cast<int>(std::lround(opacity * 255));
+  return true;
+}
+
+bool OverlayRenderer::SetOffset(const Value* value) {
+  double x = 0, y = 0;
+  if (!Number(Get(value, "x"), &x) || !Number(Get(value, "y"), &y) ||
+      std::abs(x) > 0.5 || std::abs(y) > 0.5) return false;
+  offset_x_ = x;
+  offset_y_ = y;
   return true;
 }
 
@@ -245,17 +361,31 @@ void OverlayRenderer::PaintItems(HDC dc, const RECT& client,
   HBRUSH background = CreateSolidBrush(background_color);
   if (!background) return;
   std::vector<RECT> boxes;
+  // Boxes of slanted items before turning. |boxes| has the rectangles around.
+  std::vector<SIZE> tilted(items_.size());
   for (const auto& item : items_) {
+    if (item.angle != 0) {
+      const double scale = (sx + sy) / 2;
+      SIZE& size = tilted[boxes.size()];
+      size = {(std::max)(1L, std::lround(item.tilt_width * scale)),
+          (std::max)(1L, std::lround(item.tilt_height * scale))};
+      boxes.push_back(TiltedBounds(client.left + item.center_x * sx,
+          client.top + item.center_y * sy, size, item.angle));
+      continue;
+    }
     boxes.push_back({client.left + static_cast<LONG>(std::floor(item.x * sx)),
       client.top + static_cast<LONG>(std::floor(item.y * sy)),
       client.left + static_cast<LONG>(std::ceil((item.x + item.width) * sx)),
       client.top + static_cast<LONG>(std::ceil((item.y + item.height) * sy))});
   }
   const std::vector<RECT> originals = boxes;
+  const std::vector<SIZE> tilted_originals = tilted;
   std::vector<int> fitted(items_.size()), sizes(items_.size());
   for (size_t i = 0; i < items_.size(); ++i) {
     if (IsRectEmpty(&boxes[i])) continue;
-    fitted[i] = sizes[i] = FitText(dc, items_[i].text, boxes[i]);
+    const RECT level{0, 0, tilted[i].cx, tilted[i].cy};
+    fitted[i] = sizes[i] = FitText(dc, items_[i].text,
+        items_[i].angle != 0 ? level : boxes[i]);
   }
   // Grow every item a little per pass so that close lines, such as a menu,
   // share the space instead of the first one taking all of it.
@@ -265,32 +395,51 @@ void OverlayRenderer::PaintItems(HDC dc, const RECT& client,
     for (size_t i = 0; i < items_.size(); ++i) {
       if (IsRectEmpty(&originals[i])) continue;
       const RECT previous = boxes[i];
+      const SIZE previous_tilted = tilted[i];
       boxes[i] = originals[i];
-      const int size = EnlargeText(dc, items_[i].text, fitted[i], scale,
-          client, &boxes, i);
-      if (size > sizes[i]) sizes[i] = size;
-      else boxes[i] = previous;
+      tilted[i] = tilted_originals[i];
+      const double angle = items_[i].angle;
+      const int size = angle != 0
+          ? EnlargeTilted(dc, items_[i].text, fitted[i], scale, angle, client,
+                &tilted[i], &boxes, i)
+          : EnlargeText(dc, items_[i].text, fitted[i], scale, client, &boxes,
+                i);
+      if (size > sizes[i]) {
+        sizes[i] = size;
+      } else {
+        boxes[i] = previous;
+        tilted[i] = previous_tilted;
+      }
     }
   }
+  const LONG dx = std::lround(offset_x_ * (client.right - client.left));
+  const LONG dy = std::lround(offset_y_ * (client.bottom - client.top));
   for (size_t i = 0; i < items_.size(); ++i) {
     const auto& text = items_[i].text;
     if (IsRectEmpty(&boxes[i])) continue;
     const int size = sizes[i];
     RECT box = boxes[i];
+    if (dx || dy) MoveInside(client, dx, dy, &box);
     const int saved = SaveDC(dc);
     if (!saved) continue;
-    FillRect(dc, &box, background);
-    if (high_contrast_) {
-      RECT border = box;
-      InflateRect(&border, 1, 1);
-      FrameRect(dc, &border, static_cast<HBRUSH>(GetStockObject(WHITE_BRUSH)));
-    }
-    IntersectClipRect(dc, box.left, box.top, box.right, box.bottom);
     SetBkMode(dc, TRANSPARENT);
     SetTextColor(dc, text_color);
     HFONT font = CreateTextFont(size, quality);
     if (font) SelectObject(dc, font);
-    DrawTextW(dc, text.c_str(), -1, &box, DT_WORDBREAK | DT_NOPREFIX);
+    if (items_[i].angle != 0) {
+      DrawTilted(dc, text, Center(box), tilted[i], items_[i].angle, background,
+          high_contrast_);
+    } else {
+      FillRect(dc, &box, background);
+      if (high_contrast_) {
+        RECT border = box;
+        InflateRect(&border, 1, 1);
+        FrameRect(dc, &border,
+            static_cast<HBRUSH>(GetStockObject(WHITE_BRUSH)));
+      }
+      IntersectClipRect(dc, box.left, box.top, box.right, box.bottom);
+      DrawTextW(dc, text.c_str(), -1, &box, DT_WORDBREAK | DT_NOPREFIX);
+    }
     RestoreDC(dc, saved);
     if (font) DeleteObject(font);
   }

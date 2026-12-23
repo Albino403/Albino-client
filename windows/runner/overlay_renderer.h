@@ -21,6 +21,8 @@ class OverlayRenderer {
   flutter::EncodableValue Style() const;
   // Text color, background color and background opacity. High contrast wins.
   bool SetColors(const flutter::EncodableValue* value);
+  // Moves every translation by a fraction of the client size, up to a half.
+  bool SetOffset(const flutter::EncodableValue* value);
   // Whether the background lets the target show through.
   bool translucent() const { return !high_contrast_ && opacity_ < 255; }
   bool has_frame() const { return has_frame_; }
@@ -34,6 +36,9 @@ class OverlayRenderer {
   struct Item {
     double x, y, width, height;
     std::wstring text;
+    // Slanted text is drawn in its own box instead. Degrees clockwise, or 0.
+    double angle = 0;
+    double center_x = 0, center_y = 0, tilt_width = 0, tilt_height = 0;
   };
   void PaintItems(HDC dc, const RECT& client, COLORREF text_color,
                   COLORREF background_color, DWORD quality) const;
@@ -46,6 +51,7 @@ class OverlayRenderer {
   COLORREF text_color_ = RGB(255, 255, 255);
   COLORREF background_color_ = RGB(23, 27, 39);
   int opacity_ = 255;
+  double offset_x_ = 0, offset_y_ = 0;
 };
 
 #endif  // RUNNER_OVERLAY_RENDERER_H_

@@ -17,11 +17,14 @@ import 'package:albino_client/features/capture/domain/capture_target.dart';
 import 'package:albino_client/features/capture/domain/captured_frame.dart';
 import 'package:albino_client/features/capture/presentation/capture_consent_dialog.dart';
 import 'package:albino_client/features/capture/presentation/region_picker.dart';
+import 'package:albino_client/features/glossary/presentation/glossary_controller.dart';
+import 'package:albino_client/features/glossary/presentation/glossary_screen.dart';
 import 'package:albino_client/features/history/presentation/history_controller.dart';
 import 'package:albino_client/features/history/presentation/history_screen.dart';
 import 'package:albino_client/features/overlay/control_shortcuts.dart';
 import 'package:albino_client/features/overlay/floating_controls.dart';
 import 'package:albino_client/features/overlay/live_translation.dart';
+import 'package:albino_client/features/overlay/overlay_offset.dart';
 import 'package:albino_client/features/overlay/overlay_poc_screen.dart';
 import 'package:albino_client/features/overlay/overlay_style.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
@@ -104,13 +107,14 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     audio: SystemAudioSource(_channel),
     connect: widget.connectAudio ?? _connectAudio,
   );
-  late final _broadcast = BroadcastController(channel: _channel);
   late final _videoCaptions = VideoCaptions(_captions);
+  late final _broadcast = BroadcastController(channel: _channel);
   late final StreamSubscription<TranslationCommand> _commands;
   late final _floating = FloatingControls(_session);
   ControlShortcuts? _controls;
   late final _settingsStore = SettingsStore(widget.dataDirectory);
   late final _history = HistoryController(widget.dataDirectory);
+  late final _glossary = GlossaryController(widget.dataDirectory);
   late AppSettings _saved = widget.initialSettings;
   List<TranslatedItem>? _recordedItems;
   Caption? _recordedCaption;
@@ -160,8 +164,10 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     _live.unsupported.addListener(_targetChanged);
     _translation.addListener(_translationChanged);
     unawaited(_history.load());
+    unawaited(_glossary.load());
     // A fresh renderer already uses the default colors.
     if (_saved.colors != const OverlayColors()) unawaited(_applyColors());
+    if (_saved.offset != const OverlayOffset()) unawaited(_applyOffset());
   }
 
   Future<CapturedFrame?> _readFrame({
@@ -327,6 +333,11 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       _floating.windowClosed();
     } else if (command == 'speech') {
       _toggleSpeech();
+    } else if (OverlayMove.fromCommand(command) case final move?) {
+      // Nothing is drawn over a window while only the sound is translated.
+      if (!_mode.usesScreen) return;
+      _save(_saved.copyWith(offset: _saved.offset.moved(move)));
+      await _applyOffset();
     } else if (!_mode.usesScreen && command == 'original') {
       // Captions do not cover anything that could be shown instead.
     } else if (!_mode.usesScreen && command == 'visibility') {
@@ -357,6 +368,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     _live.dispose();
     _translation.dispose();
     _history.dispose();
+    _glossary.dispose();
     _session.dispose();
     super.dispose();
   }
@@ -409,7 +421,11 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       await _live.start(
         target,
         region: _region,
-        options: TranslationOptions(source: _saved.source, field: _saved.field),
+        options: TranslationOptions(
+          source: _saved.source,
+          field: _saved.field,
+          glossary: _glossary.terms,
+        ),
       );
     } else {
       // No window is captured or covered; captions start with the session.
@@ -538,6 +554,11 @@ class _CompactTranslatorState extends State<CompactTranslator> {
           backgroundColor: _saved.colors.background,
           opacity: _saved.colors.opacity,
         ),
+        onOpenGlossary: () => Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => GlossaryScreen(glossary: _glossary),
+          ),
+        ),
         onOpenHistory: () => Navigator.of(context).push<void>(
           MaterialPageRoute(builder: (_) => HistoryScreen(history: _history)),
         ),
@@ -582,6 +603,17 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     }
   }
 
+  Future<void> _applyOffset() async {
+    try {
+      await _saved.offset.apply(_channel);
+    } on NativePlatformException {
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(content: Text('번역 위치를 옮기지 못했어요. 작은 제어 창에서 다시 눌러 주세요.')),
+      );
+    }
+  }
+
   Future<void> _openDiagnostics() async {
     // The diagnostics route owns the channel's single event handler.
     _controls?.dispose();
@@ -612,9 +644,9 @@ class _CompactTranslatorState extends State<CompactTranslator> {
             mode: _mode,
             onModeChanged: (mode) => _save(_saved.copyWith(mode: mode)),
             captions: _captions,
+            videoCaptions: _videoCaptions,
             broadcast: _broadcast,
             loadTargets: CaptureTargetSource(_channel).listTargets,
-            videoCaptions: _videoCaptions,
             source: _sourceLabel,
             target: _translationSettings.target,
             captureTarget: _targetLabel,

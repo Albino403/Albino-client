@@ -47,6 +47,7 @@ TranslationFrame overlayFrameFrom(
             item.box.height.toDouble(),
           ),
           item.confidence,
+          tilt: item.tilt?.shift(move.x, move.y),
         ),
   ],
 );

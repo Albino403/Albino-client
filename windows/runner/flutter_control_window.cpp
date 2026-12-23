@@ -29,6 +29,9 @@ bool FlutterControlWindow::OnCreate() {
         const auto* command = value ? std::get_if<std::string>(value) : nullptr;
         if (!command || (*command != "pauseToggle" && *command != "original" &&
                          *command != "speech" && *command != "stop" &&
+                         *command != "moveUp" && *command != "moveDown" &&
+                         *command != "moveLeft" && *command != "moveRight" &&
+                         *command != "moveReset" &&
                          *command != "windowClosed")) {
           result->Error("invalid_control_command", "Unsupported command.");
           return;
