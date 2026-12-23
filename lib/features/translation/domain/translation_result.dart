@@ -36,6 +36,7 @@ final class TranslatedItem {
     required this.translatedText,
     required this.box,
     required this.confidence,
+    this.language,
   });
 
   final String text;
@@ -44,6 +45,9 @@ final class TranslatedItem {
   /// 번역 영역이 아니라 전체 캡처 프레임 기준 픽셀 좌표.
   final TextBox box;
   final double confidence;
+
+  /// 서버가 판별한 원문 언어 코드. 판별하지 못했으면 null이거나 `und`다.
+  final String? language;
 }
 
 /// 파트 A가 파트 B(오버레이)에 넘기는 번역 결과.
@@ -73,6 +77,7 @@ final class TranslationResult {
               translatedText: translatedText,
               box: block.box.shift(frame.region.x, frame.region.y),
               confidence: block.confidence,
+              language: block.language,
             ),
       ],
     );
@@ -81,6 +86,22 @@ final class TranslationResult {
   final int frameId;
   final List<TranslatedItem> items;
   final CaptureInfo captureInfo;
+
+  /// 가장 많은 문장에서 판별된 원문 언어 코드. 없으면 null이다. (OCR-06)
+  String? get detectedLanguage {
+    final counts = <String, int>{};
+    for (final item in items) {
+      final language = item.language;
+      if (language != null && language != 'und') {
+        counts[language] = (counts[language] ?? 0) + 1;
+      }
+    }
+    String? most;
+    for (final MapEntry(key: language, value: count) in counts.entries) {
+      if (most == null || count > counts[most]!) most = language;
+    }
+    return most;
+  }
 
   TranslationResult forFrame(CapturedFrame frame) {
     return TranslationResult(

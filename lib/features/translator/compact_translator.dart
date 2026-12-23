@@ -28,6 +28,18 @@ import 'package:albino_client/features/translator/translation_preview.dart';
 import 'package:albino_client/features/translator/translation_settings.dart';
 import 'package:flutter/material.dart';
 
+/// Languages the server can tell apart. Other codes are not shown.
+const _languageNames = {
+  'en': '영어',
+  'ja': '일본어',
+  'zh': '중국어',
+  'ko': '한국어',
+  'ru': '러시아어',
+  'ar': '아랍어',
+  'th': '태국어',
+  'el': '그리스어',
+};
+
 /// Compact desktop workspace based on the popup design.
 class CompactTranslator extends StatefulWidget {
   const CompactTranslator({
@@ -80,6 +92,13 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   bool _choosingRegion = false;
   bool _errorShown = false;
   DesktopSection _section = DesktopSection.home;
+
+  /// While translating, automatic detection shows what was found, not the option.
+  String get _sourceLabel {
+    if (!_active || _source == '영어') return _source;
+    final name = _languageNames[_translation.result?.detectedLanguage];
+    return name == null ? '자동 감지' : '자동 감지 · $name';
+  }
 
   bool get _active =>
       _session.state == TranslationState.running ||
@@ -363,7 +382,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
             section: _section,
             onSectionChanged: (value) => setState(() => _section = value),
             session: _session,
-            source: _source,
+            source: _sourceLabel,
             target: _translationSettings.target,
             captureTarget: _targetLabel,
             frame: _shownFrame,
@@ -407,6 +426,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       onStop: _session.stop,
       onOriginal: _session.toggleOriginal,
       source: _source,
+      languages: '$_sourceLabel → ${_translationSettings.target}',
       mode: _mode,
       hasRegion: _region != null,
       target: _target?.title,

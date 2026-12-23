@@ -31,6 +31,7 @@ void main() {
   ApiException? serverError;
   var requests = 0;
   var minimized = false;
+  String? language;
 
   Map<String, Object> target(String kind, int handle, String title) => {
     'kind': kind,
@@ -52,6 +53,7 @@ void main() {
     serverError = null;
     requests = 0;
     minimized = false;
+    language = 'en';
     targets = [
       target('window', 42, 'Game'),
       target('window', 43, 'Movie'),
@@ -105,14 +107,14 @@ void main() {
                 return ScreenTranslation(
                   frameId: frameId,
                   skipped: false,
-                  blocks: const [
+                  blocks: [
                     RecognizedText(
                       text: 'Start',
                       translatedText: '게임 시작',
                       confidence: .9,
-                      box: TextBox(x: 10, y: 20, width: 200, height: 40),
+                      box: const TextBox(x: 10, y: 20, width: 200, height: 40),
                       cached: false,
-                      language: 'en',
+                      language: language,
                     ),
                   ],
                 );
@@ -180,6 +182,37 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  for (final size in const [Size(1280, 800), Size(360, 464)]) {
+    for (final (code, label) in const [
+      ('ja', '자동 감지 · 일본어 → 한국어'),
+      ('und', '자동 감지 → 한국어'),
+      (null, '자동 감지 → 한국어'),
+    ]) {
+      testWidgets('shows the detected language $code at $size', (tester) async {
+        await pumpApp(tester, size: size);
+        language = code;
+        await start(tester);
+        expect(find.text(label), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('a chosen language is not replaced by detection', (tester) async {
+    await pumpApp(tester);
+    language = 'ja';
+    await tester.tap(find.text('설정'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('settings-source')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('영어').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('적용'));
+    await tester.pumpAndSettle();
+    await start(tester);
+    expect(find.text('영어 → 한국어'), findsOneWidget);
+  });
 
   testWidgets('original view removes translations from the preview', (
     tester,
