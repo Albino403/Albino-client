@@ -234,7 +234,9 @@ class _ModeCard extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => ReadingGroup(child: _card());
+
+  Widget _card() => Container(
     height: 374,
     padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(

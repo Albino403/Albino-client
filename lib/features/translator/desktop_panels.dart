@@ -33,6 +33,18 @@ TextTheme figmaTextTheme(BuildContext context, {Color? color}) {
   return theme.copyWith(bodyMedium: theme.bodyMedium?.copyWith(height: 1.448));
 }
 
+/// Keeps a screen reader inside [child] until all of it is read. Without this,
+/// side-by-side cards are read line by line across each other.
+class ReadingGroup extends StatelessWidget {
+  const ReadingGroup({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      Semantics(container: true, explicitChildNodes: true, child: child);
+}
+
 class DesktopCard extends StatelessWidget {
   const DesktopCard({
     required this.child,
@@ -44,15 +56,17 @@ class DesktopCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: padding,
-    clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(
-      color: Colors.white,
-      border: Border.all(color: DesktopColors.border),
-      borderRadius: BorderRadius.circular(14),
+  Widget build(BuildContext context) => ReadingGroup(
+    child: Container(
+      padding: padding,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: DesktopColors.border),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: child,
     ),
-    child: child,
   );
 }
 
@@ -75,12 +89,15 @@ class DesktopPageHeader extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 22,
-                height: 31 / 22,
-                fontWeight: FontWeight.w700,
+            Semantics(
+              header: true,
+              child: Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 22,
+                  height: 31 / 22,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
             const SizedBox(height: 3),
@@ -151,6 +168,7 @@ class DesktopSecondaryButton extends StatelessWidget {
     this.background = Colors.white,
     this.foreground = DesktopColors.text,
     this.padding = 18,
+    this.selected = false,
     super.key,
   });
 
@@ -161,8 +179,16 @@ class DesktopSecondaryButton extends StatelessWidget {
   final Color foreground;
   final double padding;
 
+  /// Whether this is the chosen one of several options.
+  final bool selected;
+
   @override
-  Widget build(BuildContext context) => OutlinedButton(
+  Widget build(BuildContext context) => MergeSemantics(
+    // Windows reports an explicit false as selected, so leave it out instead.
+    child: Semantics(selected: selected ? true : null, child: _button()),
+  );
+
+  Widget _button() => OutlinedButton(
     style: OutlinedButton.styleFrom(
       backgroundColor: background,
       foregroundColor: foreground,

@@ -236,20 +236,18 @@ class _BroadcastPreviewState extends State<BroadcastPreview> {
     runSpacing: 8,
     children: [
       for (final (label, selected, onPressed) in options)
-        Semantics(
+        DesktopSecondaryButton(
+          label: label,
           selected: selected,
-          child: DesktopSecondaryButton(
-            label: label,
-            padding: 14,
-            background: selected ? DesktopColors.broadcastSoft : Colors.white,
-            foreground: selected
-                ? DesktopColors.broadcastDark
-                : DesktopColors.text,
-            borderColor: selected
-                ? DesktopColors.broadcast
-                : DesktopColors.borderStrong,
-            onPressed: onPressed,
-          ),
+          padding: 14,
+          background: selected ? DesktopColors.broadcastSoft : Colors.white,
+          foreground: selected
+              ? DesktopColors.broadcastDark
+              : DesktopColors.text,
+          borderColor: selected
+              ? DesktopColors.broadcast
+              : DesktopColors.borderStrong,
+          onPressed: onPressed,
         ),
     ],
   );
@@ -273,6 +271,7 @@ class _BroadcastPreviewState extends State<BroadcastPreview> {
         _label('송출 주소'),
         _input(
           key: const ValueKey('broadcast-address'),
+          label: '송출 주소',
           controller: _address,
           hint: _platform.addressHint,
         ),
@@ -280,6 +279,7 @@ class _BroadcastPreviewState extends State<BroadcastPreview> {
         _label('스트림 키'),
         _input(
           key: const ValueKey('broadcast-key'),
+          label: '스트림 키',
           controller: _key,
           hint: '실제 키 대신 아무 글자나 입력해 보세요',
           secret: true,
@@ -331,6 +331,7 @@ class _BroadcastPreviewState extends State<BroadcastPreview> {
 
   Widget _input({
     required Key key,
+    required String label,
     required TextEditingController controller,
     required String hint,
     bool secret = false,
@@ -340,27 +341,30 @@ class _BroadcastPreviewState extends State<BroadcastPreview> {
       borderSide: BorderSide(color: color),
       gapPadding: 0,
     );
-    return TextField(
-      key: key,
-      controller: controller,
-      obscureText: secret,
-      autocorrect: !secret,
-      enableSuggestions: !secret,
-      style: const TextStyle(fontSize: 13, color: DesktopColors.text),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: const TextStyle(
-          fontSize: 13,
-          color: DesktopColors.textSecondary,
+    return Semantics(
+      label: label,
+      child: TextField(
+        key: key,
+        controller: controller,
+        obscureText: secret,
+        autocorrect: !secret,
+        enableSuggestions: !secret,
+        style: const TextStyle(fontSize: 13, color: DesktopColors.text),
+        decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: const TextStyle(
+            fontSize: 13,
+            color: DesktopColors.textSecondary,
+          ),
+          isDense: true,
+          constraints: const BoxConstraints(maxHeight: 36),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 12,
+          ),
+          enabledBorder: border(DesktopColors.borderStrong),
+          focusedBorder: border(DesktopColors.broadcast),
         ),
-        isDense: true,
-        constraints: const BoxConstraints(maxHeight: 36),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 12,
-        ),
-        enabledBorder: border(DesktopColors.borderStrong),
-        focusedBorder: border(DesktopColors.broadcast),
       ),
     );
   }
