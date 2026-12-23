@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:albino_client/features/translation/domain/screen_translation.dart';
+
 /// Capture-local physical pixels. The capture may be resized independently of
 /// the target client area. Screen origins are supplied separately.
 final class PixelBox {
@@ -44,17 +46,22 @@ final class TranslationItem {
     this.text,
     this.translatedText,
     this.box,
-    this.confidence,
-  );
+    this.confidence, {
+    this.tilt,
+  });
 
   final String text, translatedText;
   final PixelBox box;
   final double confidence;
 
+  /// The slanted box to draw in instead of [box], or null for level text.
+  final TextTilt? tilt;
+
   Map<String, Object> toMap() => {
     'text': text,
     'translatedText': translatedText,
     'bbox': box.toMap(),
+    'tilt': ?tilt?.toMap(),
     'confidence': confidence,
   };
 

@@ -38,6 +38,7 @@ TranslationFrame overlayFrameFrom(int id, TranslationResult result) =>
                 item.box.height.toDouble(),
               ),
               item.confidence,
+              tilt: item.tilt,
             ),
           ),
     );
