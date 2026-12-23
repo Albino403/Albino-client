@@ -1,4 +1,5 @@
 import 'package:albino_client/features/captions/presentation/caption_controller.dart';
+import 'package:albino_client/features/captions/presentation/video_captions.dart';
 import 'package:albino_client/features/capture/presentation/error_message.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
 import 'package:albino_client/features/translator/desktop_panels.dart';
@@ -7,18 +8,26 @@ import 'package:flutter/material.dart';
 /// Captions of the PC sound inside the app. A sound failure is shown only
 /// here, because screen translation goes on without it. (ERR-06)
 class CaptionCard extends StatelessWidget {
-  const CaptionCard({required this.captions, required this.state, super.key});
+  const CaptionCard({
+    required this.captions,
+    required this.video,
+    required this.state,
+    super.key,
+  });
 
   static const _maxShown = 5;
 
   final CaptionController captions;
+
+  /// The same captions over the video.
+  final VideoCaptions video;
 
   /// State of the translation session that the captions follow.
   final TranslationState state;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: captions,
+    listenable: Listenable.merge([captions, video]),
     builder: (context, _) {
       final paused = state == TranslationState.paused;
       final active = paused || state == TranslationState.running;
@@ -67,6 +76,17 @@ class CaptionCard extends StatelessWidget {
               ),
             ] else if (shown.isEmpty)
               const _Note('소리를 듣고 있어요.'),
+            if (active && !paused && error == null)
+              if (!video.visible)
+                const Padding(
+                  padding: EdgeInsets.only(top: 4),
+                  child: _Note('영상 위 자막을 숨겼어요. Ctrl + Alt + H로 다시 볼 수 있어요.'),
+                )
+              else if (video.errorCode != null)
+                const Padding(
+                  padding: EdgeInsets.only(top: 4),
+                  child: _Note('영상 위에는 자막을 표시하지 못했어요. 여기에서 계속 볼 수 있어요.'),
+                ),
             if (active)
               for (final caption in shown)
                 Padding(

@@ -9,6 +9,7 @@ project(runner LANGUAGES CXX)
 add_executable(${BINARY_NAME} WIN32
   "audio_handler.cpp"
   "audio_session.cpp"
+  "caption_handler.cpp"
   "capture_session.cpp"
   "capture_session_handler.cpp"
   "capture_target_handler.cpp"

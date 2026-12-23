@@ -9,6 +9,7 @@ import 'package:albino_client/features/captions/data/audio_stream_api.dart';
 import 'package:albino_client/features/captions/data/system_audio_source.dart';
 import 'package:albino_client/features/captions/domain/caption.dart';
 import 'package:albino_client/features/captions/presentation/caption_controller.dart';
+import 'package:albino_client/features/captions/presentation/video_captions.dart';
 import 'package:albino_client/features/capture/data/capture_session.dart';
 import 'package:albino_client/features/capture/data/capture_target_source.dart';
 import 'package:albino_client/features/capture/domain/capture_target.dart';
@@ -103,6 +104,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     audio: SystemAudioSource(_channel),
     connect: widget.connectAudio ?? _connectAudio,
   );
+  late final _videoCaptions = VideoCaptions(_captions);
   late final StreamSubscription<TranslationCommand> _commands;
   late final _floating = FloatingControls(_session);
   ControlShortcuts? _controls;
@@ -222,7 +224,15 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   void _captionCommand(TranslationCommand command) {
     switch (command) {
       case TranslationCommand.start:
-        if (_mode.usesAudio) _captions.start();
+        if (!_mode.usesAudio) return;
+        final target = _mode.usesScreen ? _target : null;
+        _videoCaptions
+          ..showOriginal = _saved.dualCaptions
+          ..visible = true
+          ..targetHandle = target?.kind == CaptureTargetKind.window
+              ? target?.handle
+              : null;
+        _captions.start();
       case TranslationCommand.pause:
         _captions.pause();
       case TranslationCommand.resume:
@@ -255,6 +265,9 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       // Only on a change, so that a conflict is not retried on every frame.
       _shortcutsWanted = _active;
       _controls?.setEnabled(_active);
+    }
+    if (_active && _mode == TranslationMode.both) {
+      _videoCaptions.visible = _session.overlayVisible;
     }
     if (_session.busy) return;
     final failed = _session.state == TranslationState.error;
@@ -297,9 +310,10 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       _floating.windowClosed();
     } else if (command == 'speech') {
       _toggleSpeech();
-    } else if (!_mode.usesScreen &&
-        (command == 'original' || command == 'visibility')) {
-      // Nothing is drawn over a window while only the sound is translated.
+    } else if (!_mode.usesScreen && command == 'original') {
+      // Captions do not cover anything that could be shown instead.
+    } else if (!_mode.usesScreen && command == 'visibility') {
+      if (_active) _videoCaptions.visible = !_videoCaptions.visible;
     } else if (command != 'start') {
       await _session.handleCommand(command);
     }
@@ -314,6 +328,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   void dispose() {
     _controls?.dispose();
     unawaited(_commands.cancel());
+    _videoCaptions.dispose();
     _captions.dispose();
     _session.removeListener(_sessionChanged);
     _translation.removeListener(_translationChanged);
@@ -499,6 +514,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
         initial: _translationSettings.copyWith(
           source: _source,
           saveHistory: _saved.saveHistory,
+          dualCaptions: _saved.dualCaptions,
           textColor: _saved.colors.text,
           backgroundColor: _saved.colors.background,
           opacity: _saved.colors.opacity,
@@ -524,9 +540,11 @@ class _CompactTranslatorState extends State<CompactTranslator> {
         _saved.copyWith(
           source: _sourceFrom(action.source),
           saveHistory: action.saveHistory,
+          dualCaptions: action.dualCaptions,
           colors: colors,
         ),
       );
+      _videoCaptions.showOriginal = action.dualCaptions;
       if (changed) await _applyColors();
     }
   }
@@ -574,6 +592,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
             mode: _mode,
             onModeChanged: (mode) => _save(_saved.copyWith(mode: mode)),
             captions: _captions,
+            videoCaptions: _videoCaptions,
             source: _sourceLabel,
             target: _translationSettings.target,
             captureTarget: _targetLabel,
@@ -625,7 +644,11 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       languages: '$_sourceLabel → ${_translationSettings.target}',
       mode: _mode,
       captions: _mode.usesAudio
-          ? CaptionCard(captions: _captions, state: _session.state)
+          ? CaptionCard(
+              captions: _captions,
+              video: _videoCaptions,
+              state: _session.state,
+            )
           : null,
       hasRegion: _region != null,
       target: _mode.usesScreen ? _target?.title : _soundTarget,

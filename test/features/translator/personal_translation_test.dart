@@ -732,6 +732,7 @@ void main() {
   group('sound', () {
     const sizes = [Size(1280, 800), Size(360, 464)];
     const hello = Caption(text: 'Hello', translatedText: '안녕', isFinal: true);
+    const next = Caption(text: 'Hi', translatedText: '반가워', isFinal: true);
     final audioCalls = ['audio.start', 'audio.read', 'audio.stop'];
 
     Future<void> tap(WidgetTester tester, Finder finder) async {
@@ -774,9 +775,18 @@ void main() {
         await press(tester, 'original');
         expect(find.text('번역 숨김'), findsNothing);
         expect(methods(), isNot(contains('overlay.show')));
+        expect(find.textContaining('영상 위 자막을 숨겼어요'), findsOneWidget);
         audio.single.add(hello);
         await tester.pumpAndSettle();
         expect(find.text('안녕'), findsOneWidget);
+        expect(methods(), isNot(contains('caption.show')));
+        await press(tester, 'visibility');
+        expect(find.textContaining('영상 위 자막을 숨겼어요'), findsNothing);
+        audio.single.add(next);
+        await tester.pumpAndSettle();
+        expect(calls.lastWhere((c) => c.method == 'caption.show').arguments, {
+          'text': '반가워',
+        });
         expect(tester.takeException(), isNull);
 
         await tap(tester, find.text('일시정지').last);
@@ -821,6 +831,30 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+
+    testWidgets('dual captions appear over the chosen window', (tester) async {
+      await pumpApp(
+        tester,
+        initialSettings: const AppSettings(mode: TranslationMode.both),
+      );
+      await tap(tester, find.text('설정'));
+      await tap(tester, find.byKey(const ValueKey('settings-dual-captions')));
+      await tap(tester, find.text('적용'));
+      await start(tester);
+      audio.single.add(hello);
+      await tester.pumpAndSettle();
+      expect(calls.lastWhere((c) => c.method == 'caption.show').arguments, {
+        'text': '안녕',
+        'original': 'Hello',
+        'targetHandle': 42,
+      });
+
+      // One shortcut hides the translated text and the captions together.
+      await press(tester, 'visibility');
+      expect(methods(), contains('caption.hide'));
+      expect(find.text('번역 숨김'), findsOneWidget);
+      await stop(tester, const Size(1280, 800));
+    });
 
     testWidgets('screen consent does not cover sound', (tester) async {
       await pumpApp(tester);

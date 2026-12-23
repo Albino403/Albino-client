@@ -13,6 +13,7 @@
 #include "flutter_control_window.h"
 
 #include "audio_handler.h"
+#include "caption_handler.h"
 #include "capture_session_handler.h"
 #include "speech_handler.h"
 
@@ -36,6 +37,7 @@ class NativeChannel {
       std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
 
   AudioHandler audio_handler_;
+  CaptionHandler caption_handler_;
   CaptureSessionHandler capture_session_handler_;
   SpeechHandler speech_handler_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
