@@ -1,6 +1,7 @@
 import 'package:albino_client/features/translator/accessibility_preview.dart';
 import 'package:albino_client/features/translator/windows_panels.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -53,7 +54,17 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('caption size and contrast change the preview', (tester) async {
+  testWidgets('caption size and contrast change the preview and overlay', (
+    tester,
+  ) async {
+    const channel = MethodChannel('albino/native');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    Object? sent;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'overlay.setStyle') sent = call.arguments;
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
     await pump(tester);
     await tap(tester, toggle('음성 자막'));
     TextStyle style() =>
@@ -64,6 +75,26 @@ void main() {
     await tap(tester, toggle('고대비 자막'));
     expect(style().fontSize, 36);
     expect(style().color, isNot(Colors.white));
+    expect(sent, {'textScale': 1.8, 'highContrast': true});
+    expect(find.textContaining('적용하지 못했어요'), findsNothing);
+  });
+
+  testWidgets('tells the user when the overlay rejects the style', (
+    tester,
+  ) async {
+    const channel = MethodChannel('albino/native');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'overlay.setStyle') {
+        throw PlatformException(code: 'invalid_style');
+      }
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await pump(tester);
+    await tap(tester, find.text('크게'));
+    expect(find.textContaining('적용하지 못했어요'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   for (final width in [574.0, 1060.0]) {
