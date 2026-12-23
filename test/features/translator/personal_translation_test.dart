@@ -692,6 +692,57 @@ void main() {
       ]);
     });
 
+    testWidgets('registered terms are used from the next translation', (
+      tester,
+    ) async {
+      await pumpApp(tester, dataDirectory: directory);
+      await openSettings(tester);
+      final open = find.text('용어 사전 열기');
+      await tester.ensureVisible(open);
+      await tester.pumpAndSettle();
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      expect(find.text('등록한 용어가 없어요.'), findsOneWidget);
+
+      Future<void> enter(String source, String target) async {
+        await tester.enterText(
+          find.byKey(const ValueKey('glossary-source')),
+          source,
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('glossary-target')),
+          target,
+        );
+        await tester.tap(find.text('저장'));
+        await tester.pumpAndSettle();
+      }
+
+      await tester.tap(find.text('용어 추가'));
+      await tester.pumpAndSettle();
+      await enter('Captain', '');
+      expect(find.text('원문과 번역을 모두 입력해 주세요.'), findsOneWidget);
+      await enter('Captain', '대장');
+      await tester.tap(find.byTooltip('Captain 수정'));
+      await tester.pumpAndSettle();
+      await enter('Captain', '선장');
+      expect(find.text('선장'), findsOneWidget);
+      await until(
+        tester,
+        () => file('glossary.json').readAsStringSync().contains('선장'),
+      );
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('돌아가기'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('취소'));
+      await tester.pumpAndSettle();
+      await start(tester);
+      expect(sentOptions!.glossary.single.toJson(), {
+        'source': 'Captain',
+        'target': '선장',
+      });
+    });
+
     testWidgets('sentences are not kept unless the user agrees', (
       tester,
     ) async {

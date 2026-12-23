@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:albino_client/core/network/api_exception.dart';
+import 'package:albino_client/features/glossary/domain/glossary_term.dart';
 import 'package:albino_client/features/translation/data/screen_translation_api.dart';
 import 'package:albino_client/features/translation/domain/screen_translation.dart';
 import 'package:albino_client/features/translation/domain/translation_options.dart';
@@ -24,11 +25,13 @@ void main() {
     });
   }
 
-  Future<ScreenTranslation> translate() => api.translate(
+  Future<ScreenTranslation> translate({
+    TranslationOptions options = const TranslationOptions(),
+  }) => api.translate(
     frameId: 'f-7',
     sessionId: 'session-1',
     jpegBytes: Uint8List.fromList([0xFF, 0xD8, 0x0D, 0x0A, 0xFF, 0xD9]),
-    options: const TranslationOptions(field: TranslationField.game),
+    options: options,
   );
 
   Matcher throwsApi(String code, {required bool retryable}) => throwsA(
@@ -100,7 +103,9 @@ void main() {
       );
     });
 
-    final result = await translate();
+    final result = await translate(
+      options: const TranslationOptions(field: TranslationField.game),
+    );
 
     expect(path, '/api/v1/screen-translations');
     expect(body, contains('name="frameId"\r\n\r\nf-7\r\n'));
@@ -108,6 +113,7 @@ void main() {
     expect(body, contains('name="sourceLanguage"\r\n\r\nen\r\n'));
     expect(body, contains('name="targetLanguage"\r\n\r\nko\r\n'));
     expect(body, contains('name="mode"\r\n\r\ngame\r\n'));
+    expect(body, isNot(contains('name="glossary"')));
     expect(
       body,
       contains(
@@ -164,6 +170,30 @@ void main() {
     await expectLater(
       api.checkToken(),
       throwsApi(ApiErrorCode.unauthorized, retryable: false),
+    );
+  });
+
+  test('sends the glossary as JSON', () async {
+    late String body;
+    handle((request) async {
+      body = utf8.decode(
+        await request.fold<List<int>>([], (all, chunk) => all..addAll(chunk)),
+        allowMalformed: true,
+      );
+      request.response.write(jsonEncode({'frameId': 'f-7', 'blocks': []}));
+    });
+    await translate(
+      options: const TranslationOptions(
+        glossary: [GlossaryTerm(source: 'The "Captain"', target: '대장')],
+      ),
+    );
+    expect(
+      body,
+      contains(
+        'name="glossary"\r\n\r\n'
+        r'[{"source":"The \"Captain\"","target":"대장"}]'
+        '\r\n',
+      ),
     );
   });
 
