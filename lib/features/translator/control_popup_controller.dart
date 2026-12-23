@@ -1,6 +1,7 @@
 import 'package:albino_client/core/platform/native_channel.dart';
 import 'package:albino_client/core/platform/native_platform_exception.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
+import 'package:albino_client/features/overlay/unsupported_screen.dart';
 import 'package:flutter/foundation.dart';
 
 /// Mirrors the main engine's session. It never starts an overlay or a session.
@@ -20,6 +21,7 @@ final class ControlPopupController extends ChangeNotifier {
   bool collapsed = false;
   String? target;
   bool minimized = false;
+  UnsupportedScreen? unsupported;
   bool speech = false;
   bool sending = false;
   String? errorCode;
@@ -34,6 +36,7 @@ final class ControlPopupController extends ChangeNotifier {
         value['original'] is! bool ||
         value['target'] is! String? ||
         value['minimized'] is! bool? ||
+        value['unsupported'] is! String? ||
         value['speech'] is! bool?) {
       errorCode = 'invalid_control_state';
       notifyListeners();
@@ -55,6 +58,8 @@ final class ControlPopupController extends ChangeNotifier {
     busy = value['busy'] as bool;
     target = value['target'] as String?;
     minimized = value['minimized'] as bool? ?? false;
+    unsupported = UnsupportedScreen.values
+        .asNameMap()[value['unsupported'] as String?];
     speech = value['speech'] as bool? ?? false;
     ready = true;
     errorCode = null;

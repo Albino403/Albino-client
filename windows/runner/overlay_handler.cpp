@@ -1,5 +1,7 @@
 #include "overlay_handler.h"
 
+#include <shellapi.h>
+
 #include <cerrno>
 #include <cstdlib>
 #include <cstdint>
@@ -26,6 +28,13 @@ bool ParseWindow(const flutter::EncodableValue* value, HWND* window) {
       number > (std::numeric_limits<uintptr_t>::max)()) return false;
   *window = reinterpret_cast<HWND>(static_cast<uintptr_t>(number));
   return true;
+}
+
+// Windows reports this for the foreground window only.
+bool IsExclusiveFullscreen() {
+  QUERY_USER_NOTIFICATION_STATE state{};
+  return SUCCEEDED(SHQueryUserNotificationState(&state)) &&
+         state == QUNS_RUNNING_D3D_FULL_SCREEN;
 }
 }  // namespace
 
@@ -140,6 +149,7 @@ bool OverlayHandler::CreateWindowIfNeeded() {
 void OverlayHandler::StopTracking() {
   if (window_) KillTimer(window_, kTrackingTimer);
   tracking_ = false;
+  exclusive_fullscreen_ = false;
 }
 
 void OverlayHandler::CloseWindow() {
@@ -183,6 +193,11 @@ void OverlayHandler::UpdateTarget() {
   const HWND foreground = GetForegroundWindow();
   const bool active = foreground && GetAncestor(foreground, GA_ROOTOWNER) ==
       GetAncestor(target_, GA_ROOTOWNER);
+  // Leaving an exclusive full screen usually minimizes the target, so the last
+  // answer is kept until the target is in front again.
+  if (active && !IsIconic(target_)) {
+    exclusive_fullscreen_ = IsExclusiveFullscreen();
+  }
   RECT client{};
   POINT origin{};
   if (IsIconic(target_) || !IsWindowVisible(target_) ||
@@ -245,6 +260,7 @@ flutter::EncodableValue OverlayHandler::Status() const {
   return Value(Map{{Value("state"), Value(std::string(state_))},
       {Value("tracking"), Value(tracking_)}, {Value("visible"), Value(visible_)},
       {Value("minimized"), Value(target_ != nullptr && IsIconic(target_) != FALSE)},
+      {Value("exclusiveFullscreen"), Value(exclusive_fullscreen_)},
       {Value("x"), Value(static_cast<int32_t>(bounds_.left))},
       {Value("y"), Value(static_cast<int32_t>(bounds_.top))},
       {Value("width"), Value(static_cast<int32_t>(bounds_.right - bounds_.left))},

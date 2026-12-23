@@ -17,6 +17,7 @@ class _FakeScreen {
   int image = 0;
   int windowX = 0;
   int reads = 0;
+  bool black = false;
   NativePlatformException? error;
 
   void show(int newImage) {
@@ -44,6 +45,7 @@ class _FakeScreen {
       targetHandle: 42,
       targetBounds: ScreenRect(x: windowX, y: 0, width: 1280, height: 720),
       dpi: 96,
+      black: black,
     );
   }
 }
@@ -126,6 +128,64 @@ void main() {
       await tester.pump();
     });
   }
+
+  testController('reports a screen that stays black without sending it', (
+    tester,
+  ) async {
+    controller.start();
+    await tester.pump();
+    expect(controller.result!.items, hasLength(1));
+    expect(server.requests, hasLength(1));
+
+    screen
+      ..black = true
+      ..show(0);
+    await tester.pump(tick);
+    // The old translation is gone at once, the notice waits.
+    expect(controller.result!.items, isEmpty);
+    expect(controller.blackScreen, isFalse);
+
+    // A black screen that does not change sends no new frames.
+    await tester.pump(const Duration(seconds: 5));
+    expect(controller.blackScreen, isTrue);
+    expect(controller.status, TranslationStatus.running);
+    expect(server.requests, hasLength(1));
+
+    screen
+      ..black = false
+      ..show(2);
+    await tester.pump(tick);
+    expect(controller.blackScreen, isFalse);
+    expect(controller.result!.items, hasLength(1));
+    expect(server.requests, hasLength(2));
+  });
+
+  testController('ignores a short black scene and forgets it when paused', (
+    tester,
+  ) async {
+    screen.black = true;
+    controller.start();
+    await tester.pump(const Duration(seconds: 4));
+    screen
+      ..black = false
+      ..show(2);
+    await tester.pump(tick);
+    await tester.pump(const Duration(seconds: 5));
+    expect(controller.blackScreen, isFalse);
+
+    screen
+      ..black = true
+      ..show(3);
+    await tester.pump(tick);
+    controller.pause();
+    await tester.pump(const Duration(seconds: 6));
+    expect(controller.blackScreen, isFalse);
+
+    controller.resume();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 5));
+    expect(controller.blackScreen, isTrue);
+  });
 
   testController('publishes boxes in full frame coordinates', (tester) async {
     controller.start(

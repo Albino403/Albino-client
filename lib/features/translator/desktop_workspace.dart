@@ -26,7 +26,7 @@ class DesktopWorkspace extends StatelessWidget {
     required this.captureTarget,
     required this.frame,
     required this.result,
-    this.minimized = false,
+    this.waiting = false,
     required this.onSettings,
     required this.onSelectRegion,
     required this.onChooseTarget,
@@ -53,8 +53,8 @@ class DesktopWorkspace extends StatelessWidget {
   final CapturedFrame? frame;
   final TranslationResult? result;
 
-  /// Whether the target window is minimized.
-  final bool minimized;
+  /// Whether translation runs but its result cannot be seen now.
+  final bool waiting;
   final VoidCallback onSettings;
   final VoidCallback onSelectRegion;
   final VoidCallback onChooseTarget;
@@ -208,7 +208,7 @@ class DesktopWorkspace extends StatelessWidget {
           runSpacing: 8,
           children: [
             switch (session.state) {
-              TranslationState.running when minimized => const DesktopBadge(
+              TranslationState.running when waiting => const DesktopBadge(
                 '표시 대기',
               ),
               TranslationState.running when !session.overlayVisible =>

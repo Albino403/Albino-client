@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 class FloatingControlPanel extends StatelessWidget {
   const FloatingControlPanel({
     required this.paused,
-    this.minimized = false,
+    this.waiting = false,
     required this.original,
     required this.note,
     required this.target,
@@ -27,7 +27,7 @@ class FloatingControlPanel extends StatelessWidget {
   });
 
   final bool paused;
-  final bool minimized;
+  final bool waiting;
   final bool original;
 
   /// Marks an example. Null for a real translation.
@@ -157,7 +157,7 @@ class FloatingControlPanel extends StatelessWidget {
       if (errorNotice != null) ...[errorNotice!, const SizedBox(height: 8)],
       Row(
         children: [
-          FloatingStatusBadge(paused: paused, minimized: minimized, note: note),
+          FloatingStatusBadge(paused: paused, waiting: waiting, note: note),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -333,13 +333,13 @@ class FloatingControlPanel extends StatelessWidget {
 class FloatingStatusBadge extends StatelessWidget {
   const FloatingStatusBadge({
     required this.paused,
-    this.minimized = false,
+    this.waiting = false,
     required this.note,
     super.key,
   });
 
   final bool paused;
-  final bool minimized;
+  final bool waiting;
   final String? note;
 
   @override
@@ -347,7 +347,7 @@ class FloatingStatusBadge extends StatelessWidget {
     final suffix = note == null ? '' : ' · $note';
     return paused
         ? WindowsBadge.warning('일시정지$suffix')
-        : minimized
+        : waiting
         ? WindowsBadge.warning('표시 대기$suffix')
         : WindowsBadge.running('번역 중$suffix');
   }
@@ -357,7 +357,7 @@ class FloatingStatusBadge extends StatelessWidget {
 class FloatingControlBar extends StatelessWidget {
   const FloatingControlBar({
     required this.paused,
-    this.minimized = false,
+    this.waiting = false,
     required this.original,
     required this.note,
     required this.target,
@@ -369,7 +369,7 @@ class FloatingControlBar extends StatelessWidget {
   });
 
   final bool paused;
-  final bool minimized;
+  final bool waiting;
   final bool original;
   final String? note;
   final String target;
@@ -388,11 +388,7 @@ class FloatingControlBar extends StatelessWidget {
         padding: const EdgeInsets.only(left: 12, right: 8),
         child: Row(
           children: [
-            FloatingStatusBadge(
-              paused: paused,
-              minimized: minimized,
-              note: note,
-            ),
+            FloatingStatusBadge(paused: paused, waiting: waiting, note: note),
             const SizedBox(width: 10),
             Expanded(
               child: Text(

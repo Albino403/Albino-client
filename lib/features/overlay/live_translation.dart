@@ -7,6 +7,7 @@ import 'package:albino_client/features/capture/data/capture_session.dart';
 import 'package:albino_client/features/capture/domain/capture_target.dart';
 import 'package:albino_client/features/overlay/translation_frame.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
+import 'package:albino_client/features/overlay/unsupported_screen.dart';
 import 'package:albino_client/features/speech/speech_reader.dart';
 import 'package:albino_client/features/translation/domain/translation_options.dart';
 import 'package:albino_client/features/translation/domain/translation_result.dart';
@@ -82,6 +83,11 @@ final class LiveTranslation {
   ValueListenable<bool> get minimized => _minimized;
   final _minimized = ValueNotifier(false);
 
+  /// Why the active session may show nothing, or null when it can.
+  ValueListenable<UnsupportedScreen?> get unsupported => _unsupported;
+  final _unsupported = ValueNotifier<UnsupportedScreen?>(null);
+  bool _exclusiveFullscreen = false;
+
   /// Failures are reported by [TranslationSession.errorCode]. Does nothing
   /// while a session is active.
   Future<void> start(
@@ -140,6 +146,9 @@ final class LiveTranslation {
         // The session may have ended while the status was read.
         if (!timer.isActive) return;
         _minimized.value = status is Map && status['minimized'] == true;
+        _exclusiveFullscreen =
+            status is Map && status['exclusiveFullscreen'] == true;
+        _updateUnsupported();
       } on NativePlatformException {
         // Only the notice depends on this; capture reports real failures.
       } finally {
@@ -148,7 +157,14 @@ final class LiveTranslation {
     });
   }
 
+  void _updateUnsupported() => _unsupported.value = _exclusiveFullscreen
+      ? UnsupportedScreen.exclusiveFullscreen
+      : _translation.blackScreen
+      ? UnsupportedScreen.black
+      : null;
+
   void _onTranslation() {
+    _updateUnsupported();
     if (_translation.error case final error?) {
       _error = error;
       unawaited(_session.fail(error.code));
@@ -170,6 +186,8 @@ final class LiveTranslation {
     _targetCheck?.cancel();
     _targetCheck = null;
     _minimized.value = false;
+    _exclusiveFullscreen = false;
+    _unsupported.value = null;
     _speech.clear();
     unawaited(_ignoreFailure(_capture.stop()));
     unawaited(_ignoreFailure(_channel.invoke<void>('overlay.detach')));
@@ -190,5 +208,6 @@ final class LiveTranslation {
     _translation.stop();
     _release();
     _minimized.dispose();
+    _unsupported.dispose();
   }
 }

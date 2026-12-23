@@ -30,7 +30,7 @@ Windows Graphics Capture를 사용한다. 세션은 동시에 하나만 열린�
 | `capture.readFrame` | `afterFrameId`, `region`(선택) | 프레임 또는 `null`(새 프레임 없음) |
 | `capture.stop` | 없음 | 없음. 세션이 없어도 성공한다 |
 
-프레임은 `frameId`, `imageBytes`(JPEG), `frameWidth`, `frameHeight`, `region`, `targetHandle`, `targetBounds`, `dpi`를 담는다. 화면 좌표는 `targetBounds`의 원점에 프레임 좌표를 더해 구한다.
+프레임은 `frameId`, `imageBytes`(JPEG), `frameWidth`, `frameHeight`, `region`, `targetHandle`, `targetBounds`, `dpi`, `black`을 담는다. `black`은 `region`이 모두 검은색인지 나타낸다. 화면 좌표는 `targetBounds`의 원점에 프레임 좌표를 더해 구한다.
 
 ### 좌표 기준
 
@@ -47,6 +47,7 @@ Windows Graphics Capture를 사용한다. 세션은 동시에 하나만 열린�
 | 오류 코드 | 의미 |
 | --- | --- |
 | `capture_unsupported` | 이 Windows에서 캡처를 지원하지 않음 |
+| `capture_target_protected` | 대상 창이 화면 캡처를 막아 둠. 세션은 이미 종료됨 |
 | `capture_target_closed` | 대상 창이 닫혔거나 모니터 연결이 끊김. 세션은 이미 종료됨 |
 | `capture_region_outside` | 창 크기가 바뀌어 지정 영역이 프레임 밖에 있음 |
 | `capture_exclusion_failed` | 모니터 캡처에서 앱 창을 제외하지 못함 |
@@ -58,3 +59,17 @@ Windows Graphics Capture를 사용한다. 세션은 동시에 하나만 열린�
 - 모니터 캡처 중에는 이 프로세스의 보이는 창에 `WDA_EXCLUDEFROMCAPTURE`를 적용하고 종료할 때 되돌린다. Windows 10 2004 이상이 필요하다.
 - 프레임은 메모리에서만 다루며 파일이나 로그로 남기지 않는다.
 - 보호된 영상은 검은 화면으로 캡처되며 우회하지 않는다.
+
+### 지원하지 않는 화면 (ERR-07)
+
+감지해서 알리기만 하고 보호를 우회하지 않는다.
+
+| 상황 | 감지 | 동작 |
+| --- | --- | --- |
+| 캡처를 막은 창 | `GetWindowDisplayAffinity` | `capture_target_protected`로 시작하지 않거나 진행 중인 번역을 끝낸다 |
+| 독점 전체 화면 | 대상이 맨 앞일 때 `SHQueryUserNotificationState` | 번역은 유지하고 창 모드를 안내한다. 대상이 다시 앞에 올 때까지 안내를 유지한다 |
+| 계속 검은 화면 | `black` 프레임이 5초 이상 이어짐 | 서버로 보내지 않고 안내한다. 화면이 돌아오면 번역을 이어간다 |
+
+- 브라우저처럼 영상 부분만 검은 창은 감지하지 못한다. 영상만 번역 영역으로 지정하면 감지한다.
+- 보호되지 않은 화면도 5초 이상 검으면 안내가 나온다.
+- Windows가 전체 화면을 최적화한 게임은 번역이 보여도 독점 전체 화면으로 보고될 수 있다.

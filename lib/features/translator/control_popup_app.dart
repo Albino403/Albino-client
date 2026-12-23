@@ -47,6 +47,10 @@ class _ControlPopupAppState extends State<ControlPopupApp> {
             ),
           );
         }
+        final notice = StatusInfos.forRunning(
+          minimized: _controller.minimized,
+          unsupported: _controller.unsupported,
+        );
         final locked = _controller.busy || _controller.sending;
         if (_controller.collapsed) {
           return WindowsTheme(
@@ -54,7 +58,7 @@ class _ControlPopupAppState extends State<ControlPopupApp> {
               backgroundColor: Colors.white,
               body: FloatingControlBar(
                 paused: _controller.state == TranslationState.paused,
-                minimized: _controller.minimized,
+                waiting: notice != null,
                 original: _controller.original,
                 note: null,
                 target: _controller.errorCode == null
@@ -76,7 +80,7 @@ class _ControlPopupAppState extends State<ControlPopupApp> {
           target: _controller.target,
           onCollapse: () => _controller.setCollapsed(true),
           state: _controller.state,
-          minimized: _controller.minimized,
+          waiting: notice != null,
           original: _controller.original,
           busy: locked,
           onPause: () => _controller.command('pauseToggle'),
@@ -110,9 +114,9 @@ class _ControlPopupAppState extends State<ControlPopupApp> {
           onCancel: () => _controller.command('windowClosed'),
           errorNotice: _controller.errorCode != null
               ? Text('제어 요청을 처리하지 못했어요. (${_controller.errorCode})')
-              : _controller.minimized
-              ? const StatusNotice(StatusInfos.minimized)
-              : null,
+              : notice == null
+              ? null
+              : StatusNotice(notice),
         );
       },
     ),

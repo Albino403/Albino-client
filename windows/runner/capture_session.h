@@ -23,6 +23,8 @@ struct CapturedImage {
   CaptureRegion region;
   // Screen position of the client area. Only set for window captures.
   RECT client_bounds{};
+  // Whether every pixel is black, as in a protected video.
+  bool black = false;
   std::vector<std::uint8_t> jpeg;
 };
 
@@ -43,6 +45,9 @@ class CaptureSession {
 
   // True once the target window or monitor no longer exists.
   bool IsTargetClosed() const;
+
+  // True while the target window forbids being captured.
+  bool IsTargetProtected() const;
 
   std::int64_t last_frame_id() const;
 

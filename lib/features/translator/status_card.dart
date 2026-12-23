@@ -1,5 +1,6 @@
 import 'package:albino_client/core/network/api_exception.dart';
 import 'package:albino_client/features/capture/data/capture_session.dart';
+import 'package:albino_client/features/overlay/unsupported_screen.dart';
 import 'package:albino_client/features/translator/windows_panels.dart';
 import 'package:flutter/material.dart';
 
@@ -84,6 +85,25 @@ abstract final class StatusInfos {
     action: StatusAction.chooseTarget,
   );
 
+  static const StatusInfo exclusiveFullscreen = (
+    badge: '지원 제한',
+    tone: StatusTone.warning,
+    title: '전체 화면에서는 번역이 안 보일 수 있어요',
+    first: '대상 프로그램이 화면을 독점하고 있어요.',
+    second: '번역이 안 보이면 창 모드로 바꿔 주세요.',
+    label: '확인',
+    action: StatusAction.none,
+  );
+  static const StatusInfo blackScreen = (
+    badge: '지원 제한',
+    tone: StatusTone.warning,
+    title: '화면이 계속 검게 보여요',
+    first: '보호된 영상일 수 있어요. 보호된 영상은 번역할 수 없어요.',
+    second: '화면이 다시 보이면 번역을 이어갑니다.',
+    label: '확인',
+    action: StatusAction.none,
+  );
+
   static const StatusInfo regionOutside = (
     badge: '영역 벗어남',
     tone: StatusTone.warning,
@@ -130,6 +150,18 @@ abstract final class StatusInfos {
     action: StatusAction.retry,
   );
 
+  /// The notice for a running translation that may show nothing, or null.
+  static StatusInfo? forRunning({
+    required bool minimized,
+    required UnsupportedScreen? unsupported,
+  }) => switch (unsupported) {
+    // Leaving an exclusive full screen also minimizes the window.
+    UnsupportedScreen.exclusiveFullscreen => exclusiveFullscreen,
+    _ when minimized => StatusInfos.minimized,
+    UnsupportedScreen.black => blackScreen,
+    null => null,
+  };
+
   /// The notice for an error code that stopped the session. [fromServer] is
   /// true when the code came from the translation server or its client.
   static StatusInfo forError(String? code, {bool fromServer = false}) =>
@@ -144,7 +176,9 @@ abstract final class StatusInfos {
         'access_denied' ||
         'capture_access_denied' ||
         'capture_failed' => accessDenied,
-        'invalid_target' || 'unsupported_target' => unsupported,
+        CaptureErrorCode.targetProtected ||
+        'invalid_target' ||
+        'unsupported_target' => unsupported,
         _ => (
           badge: '연결 오류',
           tone: StatusTone.error,
