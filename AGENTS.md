@@ -81,6 +81,10 @@
 
 ## 완료 전 검증
 
+Windows에서는 `./scripts/verify.ps1`로 SDK와 전체 검증을 실행한다.
+실패와 미검증 항목을 구분해 보고한다. 수동 검증 및 보고 형식은
+`docs/HARNESS.md`를 따른다.
+
 ```powershell
 dart format --output=none --set-exit-if-changed .
 flutter analyze

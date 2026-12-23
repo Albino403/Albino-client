@@ -1,0 +1,84 @@
+import 'package:albino_client/features/translator/compact_popup.dart';
+import 'package:albino_client/features/translator/control_popup_controller.dart';
+import 'package:flutter/material.dart';
+
+class ControlPopupApp extends StatefulWidget {
+  const ControlPopupApp({super.key});
+
+  @override
+  State<ControlPopupApp> createState() => _ControlPopupAppState();
+}
+
+class _ControlPopupAppState extends State<ControlPopupApp> {
+  final _controller = ControlPopupController();
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.load();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    theme: ThemeData(fontFamily: 'Noto Sans KR', useMaterial3: true),
+    home: ListenableBuilder(
+      listenable: _controller,
+      builder: (context, _) {
+        if (!_controller.ready) {
+          return Scaffold(
+            body: Center(
+              child: _controller.errorCode == null
+                  ? const CircularProgressIndicator()
+                  : TextButton(
+                      onPressed: _controller.load,
+                      child: const Text('연결 다시 시도'),
+                    ),
+            ),
+          );
+        }
+        return CompactPopup(
+          state: _controller.state,
+          original: _controller.original,
+          busy: _controller.busy || _controller.sending,
+          onPause: () => _controller.command('pauseToggle'),
+          onResume: () => _controller.command('pauseToggle'),
+          onStop: () => _controller.command('stop'),
+          onOriginal: () => _controller.command('original'),
+          onClose: () => _controller.command('windowClosed'),
+          onDrag: _controller.drag,
+          source: '자동 감지 · 영어',
+          mode: '화면 글자',
+          hasRegion: false,
+          onSourceChanged: (_) {},
+          onModeChanged: (_) {},
+          onRegionChanged: (_) {},
+          onSettings: () => showDialog<void>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: const Text('설정'),
+              content: const Text('번역 설정은 메인 화면에서 변경할 수 있어요.'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('확인'),
+                ),
+              ],
+            ),
+          ),
+          onStart: () {},
+          onCancel: () => _controller.command('windowClosed'),
+          errorNotice: _controller.errorCode == null
+              ? null
+              : Text('제어 요청을 처리하지 못했어요. (${_controller.errorCode})'),
+        );
+      },
+    ),
+  );
+}

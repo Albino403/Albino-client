@@ -22,8 +22,10 @@ bool StartsWith(const std::string& value, const std::string& prefix) {
 
 }  // namespace
 
-NativeChannel::NativeChannel(flutter::BinaryMessenger* messenger)
-    : channel_(
+NativeChannel::NativeChannel(flutter::BinaryMessenger* messenger, HWND owner)
+    : hotkey_handler_(owner), control_window_(owner, [this](const char* command) {
+        SendControlCommand(command);
+      }), channel_(
           std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
               messenger, kChannelName,
               &flutter::StandardMethodCodec::GetInstance())) {
@@ -37,10 +39,54 @@ NativeChannel::~NativeChannel() {
   channel_->SetMethodCallHandler(nullptr);
 }
 
+void NativeChannel::SendControlCommand(const char* command) {
+  channel_->InvokeMethod("control.command",
+      std::make_unique<flutter::EncodableValue>(std::string(command)));
+}
+
+bool NativeChannel::HandleHotkey(WPARAM id) {
+  const char* command = hotkey_handler_.Command(id);
+  if (!command) return false;
+  SendControlCommand(command);
+  return true;
+}
+
 void NativeChannel::HandleMethodCall(
     const flutter::MethodCall<flutter::EncodableValue>& method_call,
     std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
   try {
+    if (method_call.method_name() == "controlWindow.sync") {
+      if (control_window_.Sync(method_call.arguments())) result->Success();
+      else result->Error("invalid_control_state", "Invalid control snapshot.");
+      return;
+    }
+    if (method_call.method_name() == "controlWindow.show") {
+      if (control_window_.Show()) result->Success();
+      else result->Error("control_window_failed", "Cannot create control window.");
+      return;
+    }
+    if (method_call.method_name() == "controlWindow.hide") {
+      control_window_.Hide();
+      result->Success();
+      return;
+    }
+    if (method_call.method_name() == "controlWindow.update") {
+      const auto* value = method_call.arguments();
+      const auto* state = value ? std::get_if<std::string>(value) : nullptr;
+      if (state && control_window_.SetState(*state)) result->Success();
+      else result->Error("invalid_control_state", "Invalid control state.");
+      return;
+    }
+    if (method_call.method_name() == "hotkey.register") {
+      if (hotkey_handler_.Register(method_call.arguments())) result->Success();
+      else result->Error("hotkey_registration_failed", "Invalid or unavailable shortcuts.");
+      return;
+    }
+    if (method_call.method_name() == "hotkey.unregister") {
+      hotkey_handler_.Unregister();
+      result->Success();
+      return;
+    }
     if (StartsWith(method_call.method_name(), "overlay.")) {
       overlay_handler_.HandleMethodCall(method_call, result.get());
       return;

@@ -11,7 +11,19 @@ final class NativeChannel {
 
   final MethodChannel _channel;
 
-  Future<T?> invoke<T>(String method, [Map<String, Object?>? arguments]) async {
+  /// Registers the single receiver for native-to-Dart events on this channel.
+  void setEventHandler(Future<void> Function(String, Object?)? handler) {
+    _channel.setMethodCallHandler(
+      handler == null
+          ? null
+          : (call) async {
+              await handler(call.method, call.arguments);
+              return null;
+            },
+    );
+  }
+
+  Future<T?> invoke<T>(String method, [Object? arguments]) async {
     try {
       return await _channel.invokeMethod<T>(method, arguments);
     } on PlatformException catch (error, stackTrace) {

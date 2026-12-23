@@ -9,20 +9,26 @@
 
 #include <memory>
 #include "overlay_handler.h"
+#include "hotkey_handler.h"
+#include "flutter_control_window.h"
 
 #include "audio_handler.h"
 #include "capture_session_handler.h"
 
 class NativeChannel {
  public:
-  explicit NativeChannel(flutter::BinaryMessenger* messenger);
+  NativeChannel(flutter::BinaryMessenger* messenger, HWND owner);
   ~NativeChannel();
+  bool HandleHotkey(WPARAM id);
+  void SendControlCommand(const char* command);
 
   NativeChannel(const NativeChannel&) = delete;
   NativeChannel& operator=(const NativeChannel&) = delete;
 
  private:
   OverlayHandler overlay_handler_;
+  HotkeyHandler hotkey_handler_;
+  FlutterControlWindow control_window_;
   void HandleMethodCall(
       const flutter::MethodCall<flutter::EncodableValue>& method_call,
       std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
