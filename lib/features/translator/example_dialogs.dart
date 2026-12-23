@@ -1,4 +1,5 @@
 import 'package:albino_client/features/translator/overlay_examples.dart';
+import 'package:albino_client/features/translator/status_card.dart';
 import 'package:albino_client/features/translator/windows_panels.dart';
 import 'package:flutter/material.dart';
 
@@ -6,9 +7,16 @@ enum _ListState { items, empty, loading }
 
 /// Example window picker (WD-B). It never enumerates real windows.
 class ExampleTargetDialog extends StatefulWidget {
-  const ExampleTargetDialog({this.initialTarget, super.key});
+  const ExampleTargetDialog({
+    this.initialTarget,
+    this.showStates = false,
+    super.key,
+  });
 
   final String? initialTarget;
+
+  /// Development-only tabs for the empty and loading frames.
+  final bool showStates;
 
   @override
   State<ExampleTargetDialog> createState() => _ExampleTargetDialogState();
@@ -43,12 +51,14 @@ class _ExampleTargetDialogState extends State<ExampleTargetDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ExampleTabs(
-              labels: const ['예시 목록', '목록 없음', '불러오는 중'],
-              selected: _state.index,
-              onSelected: (index) => _show(_ListState.values[index]),
-            ),
-            const SizedBox(height: 10),
+            if (widget.showStates) ...[
+              ExampleTabs(
+                labels: const ['예시 목록', '목록 없음', '불러오는 중'],
+                selected: _state.index,
+                onSelected: (index) => _show(_ListState.values[index]),
+              ),
+              const SizedBox(height: 10),
+            ],
             Flexible(
               child: SizedBox(height: 612, child: WindowsCard(child: _card())),
             ),
@@ -355,19 +365,6 @@ class _ExampleTargetDialogState extends State<ExampleTargetDialog> {
   }
 }
 
-enum StatusExampleAction { chooseTarget, chooseRegion }
-
-enum _Tone { warning, error, progress }
-
-typedef _StatusExample = ({
-  String badge,
-  _Tone tone,
-  String title,
-  String first,
-  String second,
-  String action,
-});
-
 /// Error and notice cards (WD-G). None of them reflects a real failure.
 class StatusExamplesDialog extends StatefulWidget {
   const StatusExamplesDialog({super.key});
@@ -377,180 +374,54 @@ class StatusExamplesDialog extends StatefulWidget {
 }
 
 class _StatusExamplesDialogState extends State<StatusExamplesDialog> {
-  static const _noText = 3;
-  static const _failed = 4;
-  static const _retrying = 5;
-
-  static const List<_StatusExample> _examples = [
-    (
-      badge: '창 종료',
-      tone: _Tone.warning,
-      title: '대상 창이 종료됐어요',
-      first: '번역하던 프로그램 창을 더 이상 찾을 수 없어요.',
-      second: '다른 창을 선택하면 번역을 다시 시작할 수 있어요.',
-      action: '대상 다시 선택',
-    ),
-    (
-      badge: '접근 거부',
-      tone: _Tone.warning,
-      title: '화면 캡처가 허용되지 않았어요',
-      first: '선택한 창의 화면에 접근하지 못했어요.',
-      second: '창 선택 창을 다시 열어 대상을 선택해 주세요.',
-      action: '창 선택 다시 열기',
-    ),
-    (
-      badge: '지원 제한',
-      tone: _Tone.warning,
-      title: '이 창은 현재 지원하지 않아요',
-      first: '보호된 영상이나 일부 전체 화면은 처리할 수 없어요.',
-      second: '지원되는 일반 창이나 창 모드를 선택해 주세요.',
-      action: '다른 창 선택',
-    ),
-    (
-      badge: '문자 인식 없음',
-      tone: _Tone.warning,
-      title: '읽을 수 있는 글자가 없어요',
-      first: '화면에서 영어 문자를 찾지 못했어요.',
-      second: '대상 화면과 번역 영역을 확인한 뒤 다시 시도하세요.',
-      action: '영역 다시 지정',
-    ),
-    (
-      badge: '연결 실패',
-      tone: _Tone.error,
-      title: '번역 서버에 연결하지 못했어요',
-      first: '번역 결과를 받아오지 못했어요.',
-      second: '인터넷 연결을 확인하고 다시 시도해 주세요.',
-      action: '다시 시도',
-    ),
-    (
-      badge: '재시도',
-      tone: _Tone.progress,
-      title: '번역을 다시 요청하고 있어요',
-      first: '선택한 창은 그대로 유지됩니다.',
-      second: '요청이 끝나면 번역 결과를 다시 표시해요.',
-      action: '재시도 중',
-    ),
-    (
-      badge: '표시 대기',
-      tone: _Tone.warning,
-      title: '대상 창이 최소화됐어요',
-      first: '번역 레이어를 잠시 숨겼어요.',
-      second: '대상 창을 복원하면 표시를 다시 이어갑니다.',
-      action: '대상 다시 선택',
-    ),
+  static const _examples = [
+    StatusInfos.targetClosed,
+    StatusInfos.accessDenied,
+    StatusInfos.unsupported,
+    StatusInfos.noText,
+    StatusInfos.serverFailed,
+    StatusInfos.retrying,
+    StatusInfos.minimized,
   ];
 
   int _index = 0;
 
-  VoidCallback? get _action => switch (_index) {
-    _retrying => null,
-    _failed => () => setState(() => _index = _retrying),
-    _noText => () => Navigator.pop(context, StatusExampleAction.chooseRegion),
-    _ => () => Navigator.pop(context, StatusExampleAction.chooseTarget),
+  VoidCallback? get _action => switch (_examples[_index].action) {
+    StatusAction.none => null,
+    StatusAction.retry => () => setState(
+      () => _index = _examples.indexOf(StatusInfos.retrying),
+    ),
+    final action => () => Navigator.pop(context, action),
   };
 
   @override
-  Widget build(BuildContext context) {
-    final example = _examples[_index];
-    return WindowsTheme(
-      child: Dialog(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ExampleTabs(
-                  labels: [for (final example in _examples) example.badge],
-                  selected: _index,
-                  onSelected: (index) => setState(() => _index = index),
-                ),
-                const SizedBox(height: 10),
-                WindowsCard(child: _card(example)),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _card(_StatusExample example) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Container(
-        height: 52,
-        alignment: Alignment.centerLeft,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: const Text(
-          '알비노',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-        ),
-      ),
-      const Divider(height: 1, color: WindowsColors.border),
-      ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 167),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 17, 20, 12),
+  Widget build(BuildContext context) => WindowsTheme(
+    child: Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: SingleChildScrollView(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              switch (example.tone) {
-                _Tone.warning => WindowsBadge.warning('${example.badge} · 예시'),
-                _Tone.error => WindowsBadge(
-                  '${example.badge} · 예시',
-                  color: WindowsColors.danger,
-                ),
-                _Tone.progress => WindowsBadge('${example.badge} · 예시'),
-              },
-              const SizedBox(height: 10),
-              Text(
-                example.title,
-                style: const TextStyle(
-                  fontSize: 18,
-                  height: 1.45,
-                  fontWeight: FontWeight.w700,
-                ),
+              ExampleTabs(
+                labels: [for (final example in _examples) example.badge],
+                selected: _index,
+                onSelected: (index) => setState(() => _index = index),
               ),
-              const SizedBox(height: 12),
-              for (final line in [example.first, example.second])
-                Text(
-                  line,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    height: 25 / 11,
-                    color: WindowsColors.muted,
-                  ),
-                ),
+              const SizedBox(height: 10),
+              StatusCard(
+                info: _examples[_index],
+                note: '예시',
+                onClose: () => Navigator.pop(context),
+                onAction: _action,
+              ),
             ],
           ),
         ),
       ),
-      const Divider(height: 1, color: WindowsColors.border),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(20, 15, 20, 18),
-        child: Row(
-          children: [
-            WindowsButton(
-              '닫기',
-              width: 86,
-              onPressed: () => Navigator.pop(context),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: WindowsButton(
-                example.action,
-                key: const ValueKey('status-action'),
-                kind: WindowsButtonKind.primary,
-                onPressed: _action,
-              ),
-            ),
-          ],
-        ),
-      ),
-    ],
+    ),
   );
 }

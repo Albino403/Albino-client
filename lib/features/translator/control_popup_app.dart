@@ -1,5 +1,8 @@
+import 'package:albino_client/features/overlay/translation_session.dart';
 import 'package:albino_client/features/translator/compact_popup.dart';
 import 'package:albino_client/features/translator/control_popup_controller.dart';
+import 'package:albino_client/features/translator/floating_control_panel.dart';
+import 'package:albino_client/features/translator/windows_panels.dart';
 import 'package:flutter/material.dart';
 
 class ControlPopupApp extends StatefulWidget {
@@ -43,10 +46,36 @@ class _ControlPopupAppState extends State<ControlPopupApp> {
             ),
           );
         }
+        final locked = _controller.busy || _controller.sending;
+        if (_controller.collapsed) {
+          return WindowsTheme(
+            child: Scaffold(
+              backgroundColor: Colors.white,
+              body: FloatingControlBar(
+                paused: _controller.state == TranslationState.paused,
+                original: _controller.original,
+                note: '테스트',
+                target: _controller.errorCode == null
+                    ? _controller.target ?? '테스트 화면'
+                    : '제어 요청 실패',
+                onOriginal: locked
+                    ? null
+                    : () => _controller.command('original'),
+                onPauseToggle: locked
+                    ? null
+                    : () => _controller.command('pauseToggle'),
+                onExpand: () => _controller.setCollapsed(false),
+                onDrag: _controller.drag,
+              ),
+            ),
+          );
+        }
         return CompactPopup(
+          target: _controller.target,
+          onCollapse: () => _controller.setCollapsed(true),
           state: _controller.state,
           original: _controller.original,
-          busy: _controller.busy || _controller.sending,
+          busy: locked,
           onPause: () => _controller.command('pauseToggle'),
           onResume: () => _controller.command('pauseToggle'),
           onStop: () => _controller.command('stop'),

@@ -16,6 +16,9 @@ final class FloatingControls extends ChangeNotifier {
   final NativeChannel _native;
   int _revision = 0;
   bool visible = false;
+
+  /// Name of the chosen window, shown in the control window.
+  String? target;
   String? errorCode;
   bool _disposed = false;
   bool _busy = false;
@@ -32,6 +35,7 @@ final class FloatingControls extends ChangeNotifier {
     'state': session.state.name,
     'original': session.original,
     'busy': session.busy,
+    'target': target,
   });
 
   Future<void> _update() async {

@@ -320,6 +320,7 @@ class FloatingControlBar extends StatelessWidget {
     required this.onOriginal,
     required this.onPauseToggle,
     required this.onExpand,
+    this.onDrag,
     super.key,
   });
 
@@ -327,40 +328,48 @@ class FloatingControlBar extends StatelessWidget {
   final bool original;
   final String note;
   final String target;
-  final VoidCallback onOriginal;
-  final VoidCallback onPauseToggle;
+  final VoidCallback? onOriginal;
+  final VoidCallback? onPauseToggle;
   final VoidCallback onExpand;
+  final VoidCallback? onDrag;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 56,
-    child: Padding(
-      padding: const EdgeInsets.only(left: 12, right: 8),
-      child: Row(
-        children: [
-          FloatingStatusBadge(paused: paused, note: note),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              target,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onPanStart: onDrag == null ? null : (_) => onDrag!(),
+    child: SizedBox(
+      height: 56,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 12, right: 8),
+        child: Row(
+          children: [
+            FloatingStatusBadge(paused: paused, note: note),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                target,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
-          ),
-          _action(
-            '원본',
-            onOriginal,
-            original ? WindowsColors.accent : WindowsColors.muted,
-          ),
-          _action(paused ? '재개' : '일시정지', onPauseToggle, WindowsColors.text),
-          _action('펼치기', onExpand, WindowsColors.accent),
-        ],
+            _action(
+              '원본',
+              onOriginal,
+              original ? WindowsColors.accent : WindowsColors.muted,
+            ),
+            _action(paused ? '재개' : '일시정지', onPauseToggle, WindowsColors.text),
+            _action('펼치기', onExpand, WindowsColors.accent),
+          ],
+        ),
       ),
     ),
   );
 
-  Widget _action(String label, VoidCallback onPressed, Color color) =>
+  Widget _action(String label, VoidCallback? onPressed, Color color) =>
       TextButton(
         style: TextButton.styleFrom(
           foregroundColor: color,

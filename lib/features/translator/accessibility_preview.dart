@@ -1,18 +1,66 @@
 import 'package:albino_client/features/translator/desktop_panels.dart';
+import 'package:albino_client/features/translator/overlay_examples.dart';
 import 'package:albino_client/features/translator/windows_panels.dart';
 import 'package:flutter/material.dart';
 
+enum _Phase { off, waiting, active, paused, error }
+
+/// Text of one feature for each [_Phase], in declaration order.
+typedef _Feature = ({
+  String title,
+  String subtitle,
+  IconData icon,
+  List<String> statuses,
+  List<String> messages,
+});
+
 /// Local UI states only; this screen does not record or synthesize speech.
+///
+/// Figma has no detail frame for this mode. The feature list comes from the
+/// home card and the caption box from the broadcast frame's subtitle preview.
 class AccessibilityPreview extends StatefulWidget {
-  const AccessibilityPreview({super.key});
+  const AccessibilityPreview({this.showStateExamples = false, super.key});
+
+  /// Development-only switch that reaches states a user cannot trigger yet.
+  final bool showStateExamples;
 
   @override
   State<AccessibilityPreview> createState() => _AccessibilityPreviewState();
 }
 
 class _AccessibilityPreviewState extends State<AccessibilityPreview> {
-  bool _captionExample = false;
-  bool _speechExample = false;
+  static const _Feature _captionFeature = (
+    title: '음성 자막',
+    subtitle: '청각장애인을 위해 들리는 말을 자막으로 보여줘요.',
+    icon: Icons.subtitles_outlined,
+    statuses: ['꺼짐', '소리 듣는 중', '자막 표시 중', '일시정지', '소리 오류'],
+    messages: [
+      '음성 자막을 켜면 여기에 표시돼요.',
+      '소리를 듣고 있어요.',
+      '이 마을에 손님이 온 건 오랜만이라네.',
+      '자막을 잠시 멈췄어요.',
+      '소리를 가져올 수 없어요. 소리 출력 장치를 확인해 주세요.',
+    ],
+  );
+  static const _Feature _speechFeature = (
+    title: '번역문 음성 읽기 (TTS)',
+    subtitle: '시각장애인을 위해 번역된 문장을 소리로 읽어줘요.',
+    icon: Icons.volume_up_outlined,
+    statuses: ['꺼짐', '번역문 대기 중', '읽는 중', '일시정지', '재생 오류'],
+    messages: [
+      '음성 읽기를 켜면 읽고 있는 문장이 표시돼요.',
+      '읽을 번역문을 기다리고 있어요.',
+      '환영합니다, 모험가님!',
+      '음성 읽기를 잠시 멈췄어요.',
+      '음성을 재생할 수 없어요. 소리 출력 장치를 확인해 주세요.',
+    ],
+  );
+  static const _captionSizes = {'보통': 20.0, '크게': 28.0, '아주 크게': 36.0};
+
+  _Phase _caption = _Phase.off;
+  _Phase _speech = _Phase.off;
+  double _captionSize = _captionSizes.values.first;
+  bool _highContrast = false;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -20,44 +68,269 @@ class _AccessibilityPreviewState extends State<AccessibilityPreview> {
     children: [
       const DesktopPageHeader(
         title: '접근성 모드',
-        subtitle: '자막과 음성으로 화면을 더 쉽게 이용할 수 있도록 준비하고 있어요.',
-        actions: [
-          DesktopBadge(
-            '임시 화면',
-            background: DesktopColors.accessibilitySoft,
-            dot: DesktopColors.accessibility,
-            foreground: DesktopColors.accessibilityDark,
-          ),
-        ],
+        subtitle: '자막과 음성으로 화면을 더 쉽게 이용할 수 있어요.',
+        actions: [DesktopBadge('화면 예시 · 기능 연결 전')],
       ),
       const SizedBox(height: 16),
-      _FeatureCard(
-        icon: Icons.subtitles_outlined,
-        title: '음성 자막',
-        subtitle: '청각장애인을 위해 들리는 말을 자막으로 보여주는 기능이에요.',
-        enabled: _captionExample,
-        onChanged: (value) => setState(() => _captionExample = value),
-        status: _captionExample ? '자막 표시 상태 · 예시' : '꺼짐 · 예시',
-        example: _captionExample
-            ? '이 마을에 손님이 온 건 오랜만이라네.'
-            : '켜면 자막이 표시되는 모습을 볼 수 있어요.',
-      ),
+      _pair(_captionCard(), _displayCard()),
       const SizedBox(height: 16),
-      _FeatureCard(
-        icon: Icons.volume_up_outlined,
-        title: '번역문 음성 읽기 (TTS)',
-        subtitle: '시각장애인을 위해 번역된 문장을 소리로 읽어주는 기능이에요.',
-        enabled: _speechExample,
-        onChanged: (value) => setState(() => _speechExample = value),
-        status: _speechExample ? '읽는 중 상태 · 예시' : '꺼짐 · 예시',
-        example: _speechExample
-            ? '환영합니다, 모험가님!'
-            : '켜면 읽고 있는 문장이 표시되는 모습을 볼 수 있어요.',
-      ),
-      const SizedBox(height: 16),
+      _pair(_speechCard(), _supportCard()),
+      const SizedBox(height: 12),
       const Text(
         '화면 상태만 보여주는 예시예요. 음성 인식과 음성 읽기는 아직 연결되지 않아 실제로 듣거나 소리를 내지 않아요.',
         style: TextStyle(fontSize: 12, color: DesktopColors.textSecondary),
+      ),
+    ],
+  );
+
+  /// A wide card beside a 300px one, or stacked when there is no room.
+  Widget _pair(Widget main, Widget side) => LayoutBuilder(
+    builder: (context, constraints) => constraints.maxWidth < 820
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [main, const SizedBox(height: 16), side],
+          )
+        : IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: main),
+                const SizedBox(width: 18),
+                SizedBox(width: 300, child: side),
+              ],
+            ),
+          ),
+  );
+
+  Widget _captionCard() => _FeatureCard(
+    feature: _captionFeature,
+    phase: _caption,
+    showStateExamples: widget.showStateExamples,
+    onChanged: (phase) => setState(() => _caption = phase),
+    child: _captionBox(),
+  );
+
+  Widget _captionBox() {
+    final caption = _caption == _Phase.active;
+    return Container(
+      constraints: const BoxConstraints(minHeight: 180),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xff222a38),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '자막 미리보기',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+              ),
+              Text(
+                '영어 → 한국어',
+                style: TextStyle(fontSize: 12, color: Color(0xffc9cedb)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Semantics(
+            liveRegion: true,
+            child: Container(
+              key: const ValueKey('caption-box'),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: caption
+                  ? BoxDecoration(
+                      color: _highContrast
+                          ? Colors.black
+                          : const Color(0xff141824),
+                      border: Border.all(
+                        color: _highContrast
+                            ? Colors.white
+                            : Colors.transparent,
+                        width: 2,
+                      ),
+                      borderRadius: BorderRadius.circular(6),
+                    )
+                  : null,
+              child: Text(
+                _captionFeature.messages[_caption.index],
+                textAlign: TextAlign.center,
+                style: caption
+                    ? TextStyle(
+                        fontSize: _captionSize,
+                        fontWeight: FontWeight.w700,
+                        color: _highContrast
+                            ? const Color(0xffffe500)
+                            : Colors.white,
+                      )
+                    : const TextStyle(fontSize: 14, color: Color(0xffc9cedb)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _speechCard() => _FeatureCard(
+    feature: _speechFeature,
+    phase: _speech,
+    showStateExamples: widget.showStateExamples,
+    onChanged: (phase) => setState(() => _speech = phase),
+    child: Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: DesktopColors.background,
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Semantics(
+        liveRegion: true,
+        child: Text(
+          _speechFeature.messages[_speech.index],
+          style: _speech == _Phase.active
+              ? const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)
+              : const TextStyle(
+                  fontSize: 14,
+                  color: DesktopColors.textSecondary,
+                ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _displayCard() => DesktopCard(
+    padding: const EdgeInsets.all(16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          '자막 크기·고대비',
+          style: TextStyle(
+            fontSize: 16,
+            height: 23 / 16,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 14),
+        const Text(
+          '자막 크기',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final MapEntry(:key, :value) in _captionSizes.entries)
+              _sizeButton(key, value),
+          ],
+        ),
+        const SizedBox(height: 18),
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                '고대비 자막',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+              ),
+            ),
+            WindowsToggle(
+              label: '고대비 자막',
+              value: _highContrast,
+              color: DesktopColors.accessibility,
+              onChanged: (value) => setState(() => _highContrast = value),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        const Text(
+          '음성 자막을 켜면 미리보기에서 바로 확인할 수 있어요. 앱을 닫으면 저장되지 않아요.',
+          style: TextStyle(fontSize: 12, color: DesktopColors.textSecondary),
+        ),
+      ],
+    ),
+  );
+
+  Widget _sizeButton(String label, double size) {
+    final selected = _captionSize == size;
+    return Semantics(
+      selected: selected,
+      child: DesktopSecondaryButton(
+        label: label,
+        padding: 13,
+        background: selected ? DesktopColors.accessibilitySoft : Colors.white,
+        foreground: selected
+            ? DesktopColors.accessibilityDark
+            : DesktopColors.text,
+        borderColor: selected
+            ? DesktopColors.accessibility
+            : DesktopColors.borderStrong,
+        onPressed: () => setState(() => _captionSize = size),
+      ),
+    );
+  }
+
+  Widget _supportCard() => const DesktopCard(
+    padding: EdgeInsets.all(16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SupportItem(
+          title: '화면낭독기 지원',
+          detail: 'Windows 내레이터로 메뉴와 버튼을 읽을 수 있도록 준비하고 있어요.',
+          status: '준비 중',
+        ),
+        SizedBox(height: 16),
+        _SupportItem(
+          title: '주요 효과음 인식',
+          detail: '중요한 소리를 글자로 알려주는 기능이에요.',
+          status: '추후 확장',
+        ),
+      ],
+    ),
+  );
+}
+
+class _SupportItem extends StatelessWidget {
+  const _SupportItem({
+    required this.title,
+    required this.detail,
+    required this.status,
+  });
+
+  final String title;
+  final String detail;
+  final String status;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+            ),
+          ),
+          DesktopBadge(status),
+        ],
+      ),
+      const SizedBox(height: 4),
+      Text(
+        detail,
+        style: const TextStyle(
+          fontSize: 12,
+          color: DesktopColors.textSecondary,
+        ),
       ),
     ],
   );
@@ -65,25 +338,22 @@ class _AccessibilityPreviewState extends State<AccessibilityPreview> {
 
 class _FeatureCard extends StatelessWidget {
   const _FeatureCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.enabled,
+    required this.feature,
+    required this.phase,
+    required this.showStateExamples,
     required this.onChanged,
-    required this.status,
-    required this.example,
+    required this.child,
   });
 
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final bool enabled;
-  final ValueChanged<bool> onChanged;
-  final String status;
-  final String example;
+  final _Feature feature;
+  final _Phase phase;
+  final bool showStateExamples;
+  final ValueChanged<_Phase> onChanged;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) => DesktopCard(
+    padding: const EdgeInsets.all(16),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -97,7 +367,7 @@ class _FeatureCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(
-                icon,
+                feature.icon,
                 size: 19,
                 color: DesktopColors.accessibilityDark,
               ),
@@ -108,14 +378,14 @@ class _FeatureCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    title,
+                    feature.title,
                     style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   Text(
-                    subtitle,
+                    feature.subtitle,
                     style: const TextStyle(
                       fontSize: 12,
                       color: DesktopColors.textSecondary,
@@ -126,42 +396,80 @@ class _FeatureCard extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             WindowsToggle(
-              label: '$title 예시',
-              value: enabled,
-              onChanged: onChanged,
+              label: feature.title,
+              value: phase != _Phase.off,
               color: DesktopColors.accessibility,
+              onChanged: (value) =>
+                  onChanged(value ? _Phase.active : _Phase.off),
             ),
           ],
         ),
-        const SizedBox(height: 14),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: DesktopColors.background,
-            borderRadius: BorderRadius.circular(9),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 40,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                status,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: DesktopColors.textSecondary,
+              Semantics(liveRegion: true, child: _badge()),
+              switch (phase) {
+                _Phase.off => const SizedBox.shrink(),
+                _Phase.waiting || _Phase.active => DesktopSecondaryButton(
+                  label: '일시정지',
+                  onPressed: () => onChanged(_Phase.paused),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                example,
-                style: TextStyle(
-                  fontSize: enabled ? 16 : 14,
-                  fontWeight: enabled ? FontWeight.w700 : FontWeight.w400,
+                _Phase.paused => DesktopSecondaryButton(
+                  label: '재개',
+                  onPressed: () => onChanged(_Phase.active),
                 ),
-              ),
+                _Phase.error => DesktopSecondaryButton(
+                  label: '다시 시도',
+                  onPressed: () => onChanged(_Phase.active),
+                ),
+              },
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        child,
+        if (showStateExamples) ...[
+          const SizedBox(height: 12),
+          const Text(
+            '개발 진단 · 상태 예시',
+            style: TextStyle(fontSize: 12, color: DesktopColors.textSecondary),
+          ),
+          const SizedBox(height: 6),
+          ExampleTabs(
+            labels: feature.statuses,
+            selected: phase.index,
+            onSelected: (index) => onChanged(_Phase.values[index]),
+          ),
+        ],
       ],
     ),
   );
+
+  Widget _badge() {
+    final label = '${feature.statuses[phase.index]} · 예시';
+    return switch (phase) {
+      _Phase.off || _Phase.waiting => DesktopBadge(label),
+      _Phase.active => DesktopBadge(
+        label,
+        background: DesktopColors.accessibilitySoft,
+        dot: DesktopColors.accessibility,
+        foreground: DesktopColors.text,
+      ),
+      _Phase.paused => DesktopBadge(
+        label,
+        background: WindowsColors.warningSoft,
+        dot: WindowsColors.warning,
+        foreground: DesktopColors.text,
+      ),
+      _Phase.error => DesktopBadge(
+        label,
+        background: DesktopColors.broadcastSoft,
+        dot: DesktopColors.danger,
+        foreground: DesktopColors.broadcastDark,
+      ),
+    };
+  }
 }

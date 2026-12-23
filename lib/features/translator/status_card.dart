@@ -1,0 +1,222 @@
+import 'package:albino_client/features/translator/windows_panels.dart';
+import 'package:flutter/material.dart';
+
+enum StatusTone { warning, error, progress }
+
+/// What the primary button of a status card does.
+enum StatusAction { chooseTarget, chooseRegion, retry, none }
+
+typedef StatusInfo = ({
+  String badge,
+  StatusTone tone,
+  String title,
+  String first,
+  String second,
+  String label,
+  StatusAction action,
+});
+
+/// The notice frames of the Figma WD-G section.
+abstract final class StatusInfos {
+  static const StatusInfo targetClosed = (
+    badge: '창 종료',
+    tone: StatusTone.warning,
+    title: '대상 창이 종료됐어요',
+    first: '번역하던 프로그램 창을 더 이상 찾을 수 없어요.',
+    second: '다른 창을 선택하면 번역을 다시 시작할 수 있어요.',
+    label: '대상 다시 선택',
+    action: StatusAction.chooseTarget,
+  );
+  static const StatusInfo accessDenied = (
+    badge: '접근 거부',
+    tone: StatusTone.warning,
+    title: '화면 캡처가 허용되지 않았어요',
+    first: '선택한 창의 화면에 접근하지 못했어요.',
+    second: '창 선택 창을 다시 열어 대상을 선택해 주세요.',
+    label: '창 선택 다시 열기',
+    action: StatusAction.chooseTarget,
+  );
+  static const StatusInfo unsupported = (
+    badge: '지원 제한',
+    tone: StatusTone.warning,
+    title: '이 창은 현재 지원하지 않아요',
+    first: '보호된 영상이나 일부 전체 화면은 처리할 수 없어요.',
+    second: '지원되는 일반 창이나 창 모드를 선택해 주세요.',
+    label: '다른 창 선택',
+    action: StatusAction.chooseTarget,
+  );
+  static const StatusInfo noText = (
+    badge: '문자 인식 없음',
+    tone: StatusTone.warning,
+    title: '읽을 수 있는 글자가 없어요',
+    first: '화면에서 영어 문자를 찾지 못했어요.',
+    second: '대상 화면과 번역 영역을 확인한 뒤 다시 시도하세요.',
+    label: '영역 다시 지정',
+    action: StatusAction.chooseRegion,
+  );
+  static const StatusInfo serverFailed = (
+    badge: '연결 실패',
+    tone: StatusTone.error,
+    title: '번역 서버에 연결하지 못했어요',
+    first: '번역 결과를 받아오지 못했어요.',
+    second: '인터넷 연결을 확인하고 다시 시도해 주세요.',
+    label: '다시 시도',
+    action: StatusAction.retry,
+  );
+  static const StatusInfo retrying = (
+    badge: '재시도',
+    tone: StatusTone.progress,
+    title: '번역을 다시 요청하고 있어요',
+    first: '선택한 창은 그대로 유지됩니다.',
+    second: '요청이 끝나면 번역 결과를 다시 표시해요.',
+    label: '재시도 중',
+    action: StatusAction.none,
+  );
+  static const StatusInfo minimized = (
+    badge: '표시 대기',
+    tone: StatusTone.warning,
+    title: '대상 창이 최소화됐어요',
+    first: '번역 레이어를 잠시 숨겼어요.',
+    second: '대상 창을 복원하면 표시를 다시 이어갑니다.',
+    label: '대상 다시 선택',
+    action: StatusAction.chooseTarget,
+  );
+
+  /// The notice for a native error code that stopped the session.
+  static StatusInfo forError(String? code) => switch (code) {
+    'target_closed' => targetClosed,
+    'access_denied' || 'capture_access_denied' => accessDenied,
+    'invalid_target' || 'unsupported_target' => unsupported,
+    _ => (
+      badge: '연결 오류',
+      tone: StatusTone.error,
+      title: '오버레이를 연결하지 못했어요',
+      first: 'Windows 연결 상태를 확인한 뒤 다시 시도하세요.',
+      second: '오류 코드 ${code ?? '알 수 없음'}',
+      label: '다시 시도',
+      action: StatusAction.retry,
+    ),
+  };
+}
+
+class StatusCard extends StatelessWidget {
+  const StatusCard({
+    required this.info,
+    required this.onClose,
+    required this.onAction,
+    this.note,
+    super.key,
+  });
+
+  final StatusInfo info;
+  final VoidCallback onClose;
+  final VoidCallback? onAction;
+
+  /// Marks a card that does not report a real failure.
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) {
+    final badge = note == null ? info.badge : '${info.badge} · $note';
+    return WindowsCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            height: 52,
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: const Text(
+              '알비노',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            ),
+          ),
+          const Divider(height: 1, color: WindowsColors.border),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 167),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 17, 20, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  switch (info.tone) {
+                    StatusTone.warning => WindowsBadge.warning(badge),
+                    StatusTone.error => WindowsBadge(
+                      badge,
+                      color: WindowsColors.danger,
+                    ),
+                    StatusTone.progress => WindowsBadge(badge),
+                  },
+                  const SizedBox(height: 10),
+                  Text(
+                    info.title,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      height: 1.45,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  for (final line in [info.first, info.second])
+                    Text(
+                      line,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        height: 25 / 11,
+                        color: WindowsColors.muted,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const Divider(height: 1, color: WindowsColors.border),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 15, 20, 18),
+            child: Row(
+              children: [
+                WindowsButton('닫기', width: 86, onPressed: onClose),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: WindowsButton(
+                    info.label,
+                    key: const ValueKey('status-action'),
+                    kind: WindowsButtonKind.primary,
+                    onPressed: onAction,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Reports a session failure and returns the recovery the user picked.
+class StatusDialog extends StatelessWidget {
+  const StatusDialog({required this.info, super.key});
+
+  final StatusInfo info;
+
+  @override
+  Widget build(BuildContext context) => WindowsTheme(
+    child: Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: SingleChildScrollView(
+          child: StatusCard(
+            info: info,
+            onClose: () => Navigator.pop(context),
+            onAction: () => Navigator.pop(context, info.action),
+          ),
+        ),
+      ),
+    ),
+  );
+}

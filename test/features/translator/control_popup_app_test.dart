@@ -61,4 +61,47 @@ void main() {
     expect(commands, ['pauseToggle', 'pauseToggle', 'stop', 'windowClosed']);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('collapses to one line and expands again', (tester) async {
+    tester.view.physicalSize = const Size(360, 464);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final sizes = <Object?>[];
+    var failing = false;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'controlWindow.snapshot') {
+        return {
+          'revision': 1,
+          'state': 'paused',
+          'busy': false,
+          'original': false,
+          'target': '게임 창 · 예시',
+        };
+      }
+      if (call.method == 'controlWindow.collapse') {
+        if (failing) throw PlatformException(code: 'control_window_failed');
+        sizes.add(call.arguments);
+        // The native window border takes two pixels.
+        tester.view.physicalSize = Size(358, call.arguments == true ? 54 : 462);
+      }
+      return null;
+    });
+    await tester.pumpWidget(const ControlPopupApp());
+    await tester.pumpAndSettle();
+    expect(find.text('게임 창 · 예시'), findsOneWidget);
+    await tester.tap(find.text('접기'));
+    await tester.pumpAndSettle();
+    expect(find.text('번역 종료'), findsNothing);
+    expect(find.text('재개'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('펼치기'));
+    await tester.pumpAndSettle();
+    expect(find.text('번역 종료'), findsOneWidget);
+    expect(sizes, [true, false]);
+    failing = true;
+    await tester.tap(find.text('접기'));
+    await tester.pumpAndSettle();
+    expect(find.text('번역 종료'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

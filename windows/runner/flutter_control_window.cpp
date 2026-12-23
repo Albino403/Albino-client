@@ -35,6 +35,15 @@ bool FlutterControlWindow::OnCreate() {
         if (*command == "windowClosed") Hide();
         command_(command->c_str());
         result->Success();
+      } else if (call.method_name() == "controlWindow.collapse") {
+        const auto* value = call.arguments();
+        const auto* collapsed = value ? std::get_if<bool>(value) : nullptr;
+        if (!collapsed) {
+          result->Error("invalid_control_command", "Unsupported command.");
+          return;
+        }
+        SetCollapsed(*collapsed);
+        result->Success();
       } else if (call.method_name() == "controlWindow.drag") {
         ReleaseCapture();
         PostMessage(GetHandle(), WM_NCLBUTTONDOWN, HTCAPTION, 0);
@@ -80,7 +89,7 @@ void FlutterControlWindow::OwnerResized() {
 void FlutterControlWindow::Place(UINT flags) {
   const UINT dpi = GetDpiForWindow(owner_);
   const int width = MulDiv(360, dpi, 96);
-  const int height = MulDiv(464, dpi, 96);
+  const int height = MulDiv(height_, dpi, 96);
   MONITORINFO monitor{sizeof(monitor)};
   GetMonitorInfo(MonitorFromWindow(owner_, MONITOR_DEFAULTTONEAREST), &monitor);
   // Sit beside the main window when there is room. Otherwise use a bottom
@@ -101,6 +110,28 @@ void FlutterControlWindow::Place(UINT flags) {
   }
   SetWindowPos(GetHandle(), HWND_TOPMOST, x, y, width, height,
                SWP_NOACTIVATE | flags);
+}
+
+void FlutterControlWindow::SetCollapsed(bool collapsed) {
+  height_ = collapsed ? 56 : 464;
+  if (!GetHandle()) return;
+  if (!moved_) {
+    Place(SWP_NOZORDER);
+    return;
+  }
+  // Keep the picked position, but never expand past the work area.
+  RECT bounds{};
+  GetWindowRect(GetHandle(), &bounds);
+  const int height = MulDiv(height_, GetDpiForWindow(GetHandle()), 96);
+  MONITORINFO monitor{sizeof(monitor)};
+  GetMonitorInfo(MonitorFromWindow(GetHandle(), MONITOR_DEFAULTTONEAREST),
+                 &monitor);
+  int y = bounds.top;
+  if (y + height > monitor.rcWork.bottom) y = monitor.rcWork.bottom - height;
+  if (y < monitor.rcWork.top) y = monitor.rcWork.top;
+  SetWindowPos(GetHandle(), nullptr, bounds.left, y,
+               bounds.right - bounds.left, height,
+               SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
 void FlutterControlWindow::Hide() {
