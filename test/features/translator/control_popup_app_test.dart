@@ -1,5 +1,4 @@
 import 'package:albino_client/features/translator/control_popup_app.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -35,7 +34,7 @@ void main() {
     await tester.pumpWidget(const ControlPopupApp());
     await tester.pumpAndSettle();
     expect(find.text('● 번역 중 · 테스트'), findsOneWidget);
-    expect(find.byType(Image), findsOneWidget);
+    expect(find.text('실시간 화면 번역'), findsOneWidget);
     expect(find.text('번역 시작'), findsNothing);
     await tester.tap(find.text('일시정지'));
     await tester.pumpAndSettle();
@@ -55,11 +54,54 @@ void main() {
     expect(find.text('재개'), findsOneWidget);
     await tester.tap(find.text('재개'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('번역 끄기'));
+    await tester.tap(find.text('번역 종료'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('작은 창 닫기'));
     await tester.pumpAndSettle();
     expect(commands, ['pauseToggle', 'pauseToggle', 'stop', 'windowClosed']);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('collapses to one line and expands again', (tester) async {
+    tester.view.physicalSize = const Size(360, 464);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final sizes = <Object?>[];
+    var failing = false;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'controlWindow.snapshot') {
+        return {
+          'revision': 1,
+          'state': 'paused',
+          'busy': false,
+          'original': false,
+          'target': '게임 창 · 예시',
+        };
+      }
+      if (call.method == 'controlWindow.collapse') {
+        if (failing) throw PlatformException(code: 'control_window_failed');
+        sizes.add(call.arguments);
+        // The native window border takes two pixels.
+        tester.view.physicalSize = Size(358, call.arguments == true ? 54 : 462);
+      }
+      return null;
+    });
+    await tester.pumpWidget(const ControlPopupApp());
+    await tester.pumpAndSettle();
+    expect(find.text('게임 창 · 예시'), findsOneWidget);
+    await tester.tap(find.text('접기'));
+    await tester.pumpAndSettle();
+    expect(find.text('번역 종료'), findsNothing);
+    expect(find.text('재개'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('펼치기'));
+    await tester.pumpAndSettle();
+    expect(find.text('번역 종료'), findsOneWidget);
+    expect(sizes, [true, false]);
+    failing = true;
+    await tester.tap(find.text('접기'));
+    await tester.pumpAndSettle();
+    expect(find.text('번역 종료'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

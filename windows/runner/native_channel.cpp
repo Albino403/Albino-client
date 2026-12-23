@@ -6,12 +6,16 @@
 #include <string>
 #include <utility>
 
+#include "capture_target_handler.h"
 #include "platform_handler.h"
 
 namespace {
 
 constexpr char kChannelName[] = "albino/native";
+constexpr char kAudioMethodPrefix[] = "audio.";
+constexpr char kCaptureMethodPrefix[] = "capture.";
 constexpr char kPlatformMethodPrefix[] = "platform.";
+constexpr char kSpeechMethodPrefix[] = "speech.";
 
 bool StartsWith(const std::string& value, const std::string& prefix) {
   return value.rfind(prefix, 0) == 0;
@@ -90,6 +94,23 @@ void NativeChannel::HandleMethodCall(
     }
     if (StartsWith(method_call.method_name(), kPlatformMethodPrefix)) {
       platform_handler::HandleMethodCall(method_call, result.get());
+      return;
+    }
+    if (StartsWith(method_call.method_name(), kAudioMethodPrefix)) {
+      audio_handler_.HandleMethodCall(method_call, result.get());
+      return;
+    }
+    if (StartsWith(method_call.method_name(), kSpeechMethodPrefix)) {
+      speech_handler_.HandleMethodCall(method_call, result.get());
+      return;
+    }
+    if (method_call.method_name() ==
+        capture_target_handler::kListTargetsMethod) {
+      capture_target_handler::HandleMethodCall(method_call, result.get());
+      return;
+    }
+    if (StartsWith(method_call.method_name(), kCaptureMethodPrefix)) {
+      capture_session_handler_.HandleMethodCall(method_call, result.get());
       return;
     }
 

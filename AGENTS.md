@@ -76,7 +76,7 @@
 - 커밋은 Gitmoji와 Conventional Commit을 함께 사용하고 한 가지 목적만 담는다.
 - 공용 파일(`pubspec.yaml`, `lib/main.dart`, CMake, 테마, 라우터)은 변경 전에 담당자와 범위를 공유한다.
 - PR에는 관련 Issue, 목적, 변경, 검증 결과와 리뷰 지점을 작성한다.
-- 최소 한 명의 리뷰와 CI 성공 후 병합한다.
+- `develop`에는 CI 성공 후 병합한다. 리뷰는 선택이다. `main`에는 승인 1명과 CI 성공이 필요하다.
 - 사용자 승인 없이 commit, push, merge, 브랜치 생성, 원격 설정 또는 보호 규칙 변경을 수행하지 않는다.
 
 ## 완료 전 검증

@@ -10,14 +10,15 @@ enum TranslationState { idle, running, paused, stopped, error }
 
 enum TranslationCommand { start, pause, resume, stop }
 
-/// Controls only mock rendering. Capture and translation remain owned by A.
+/// Controls overlay rendering. Capture and translation follow [commands].
 final class TranslationSession extends ChangeNotifier {
   TranslationSession({NativeChannel? channel})
     : _channel = channel ?? NativeChannel();
 
   final NativeChannel _channel;
   final FrameSequence _sequence = FrameSequence();
-  final _commands = StreamController<TranslationCommand>.broadcast();
+  // Synchronous so that a stop releases its resources before a queued start.
+  final _commands = StreamController<TranslationCommand>.broadcast(sync: true);
   Stream<TranslationCommand> get commands => _commands.stream;
   TranslationState state = TranslationState.idle;
   bool original = false;
@@ -28,10 +29,11 @@ final class TranslationSession extends ChangeNotifier {
   bool _upstreamActive = false;
   int _mockId = 0;
   int _pending = 0;
+  TranslationFrame? _nextFrame;
   Future<void> _tail = Future<void>.value();
 
-  Future<void> _run(Future<void> Function() action, {bool dropIfBusy = false}) {
-    if (_disposed || (dropIfBusy && _pending > 0)) return Future<void>.value();
+  Future<void> _run(Future<void> Function() action) {
+    if (_disposed) return Future<void>.value();
     _pending++;
     busy = true;
     final operation = _tail.then((_) async {
@@ -40,10 +42,9 @@ final class TranslationSession extends ChangeNotifier {
         await action();
         if (state != TranslationState.error) errorCode = null;
       } on NativePlatformException catch (error) {
-        final wasActive = _active;
         errorCode = error.code;
         state = TranslationState.error;
-        if (wasActive) _emit(TranslationCommand.stop);
+        _emit(TranslationCommand.stop);
         try {
           await _channel.invoke<void>('overlay.hide');
         } on NativePlatformException {
@@ -78,15 +79,27 @@ final class TranslationSession extends ChangeNotifier {
     _sequence.accept(frame.id);
   }
 
-  Future<void> start({bool useMock = true}) async {
+  /// [prepare] connects the target before anything is shown. When it throws,
+  /// the session fails without a command; a later failure emits a stop.
+  Future<void> start({
+    bool useMock = true,
+    bool showOverlay = true,
+    Future<void> Function()? prepare,
+  }) async {
     await _run(() async {
       if (_active) return;
+      _nextFrame = null;
       await _channel.invoke<void>('overlay.create');
       await OverlayFrameSender(channel: _channel).clear();
       _sequence.reset();
       _mockId = 0;
       original = false;
-      overlayVisible = true;
+      overlayVisible = showOverlay;
+      if (prepare != null) {
+        await prepare();
+        if (_disposed) return;
+        _upstreamActive = true;
+      }
       if (useMock) await _send(mockTranslationFrame(_mockId++));
       await _applyVisibility();
       state = TranslationState.running;
@@ -125,6 +138,17 @@ final class TranslationSession extends ChangeNotifier {
     });
   }
 
+  /// Ends an active session because capture or translation failed.
+  Future<void> fail(String code) async {
+    await _run(() async {
+      if (!_active) return;
+      throw NativePlatformException(
+        code: code,
+        message: 'Capture or translation failed.',
+      );
+    });
+  }
+
   Future<void> toggleOriginal() async {
     await _run(() async {
       if (!_active) return;
@@ -141,12 +165,18 @@ final class TranslationSession extends ChangeNotifier {
     });
   }
 
+  /// While another operation runs, only the latest frame is kept for later.
   Future<void> acceptFrame(TranslationFrame frame) async {
-    if (state != TranslationState.running || busy) return;
+    if (state != TranslationState.running) return;
+    final queued = _nextFrame != null;
+    _nextFrame = frame;
+    if (queued) return;
     await _run(() async {
-      if (state != TranslationState.running) return;
-      await _send(frame);
-    }, dropIfBusy: true);
+      final next = _nextFrame;
+      _nextFrame = null;
+      if (next == null || state != TranslationState.running) return;
+      await _send(next);
+    });
   }
 
   Future<void> nextMockFrame() async {

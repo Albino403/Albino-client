@@ -3,8 +3,12 @@ import 'package:albino_client/features/overlay/floating_controls.dart';
 import 'package:albino_client/features/overlay/overlay_poc_screen.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
 import 'package:albino_client/features/translator/compact_popup.dart';
+import 'package:albino_client/features/translator/desktop_flow_preview.dart';
 import 'package:albino_client/features/translator/desktop_workspace.dart';
+import 'package:albino_client/features/translator/example_dialogs.dart';
+import 'package:albino_client/features/translator/status_card.dart';
 import 'package:albino_client/features/translator/translation_preview.dart';
+import 'package:albino_client/features/translator/translation_settings.dart';
 import 'package:flutter/material.dart';
 
 /// Compact desktop workspace based on the popup design.
@@ -22,9 +26,12 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   late final _floating = FloatingControls(_session);
   ControlShortcuts? _controls;
   String _source = '자동 감지 · 영어';
+  TranslationSettings _translationSettings = const TranslationSettings();
   String _mode = '화면 글자';
   Rect? _region;
-  bool _personal = false;
+  String? _target;
+  bool _errorShown = false;
+  DesktopSection _section = DesktopSection.home;
 
   bool get _active =>
       _session.state == TranslationState.running ||
@@ -39,6 +46,29 @@ class _CompactTranslatorState extends State<CompactTranslator> {
 
   void _sessionChanged() {
     if (!_active && !_session.busy) _floating.setVisible(false);
+    if (_session.busy) return;
+    final failed = _session.state == TranslationState.error;
+    if (failed && !_errorShown) _showError();
+    _errorShown = failed;
+  }
+
+  Future<void> _showError() async {
+    final action = await showDialog<StatusAction>(
+      context: context,
+      builder: (_) =>
+          StatusDialog(info: StatusInfos.forError(_session.errorCode)),
+    );
+    if (!mounted) return;
+    switch (action) {
+      case StatusAction.chooseTarget:
+        await _chooseTarget();
+      case StatusAction.chooseRegion:
+        await _selectRegion();
+      case StatusAction.retry:
+        await _start();
+      case StatusAction.none || null:
+        break;
+    }
   }
 
   Future<void> _handleCommand(String command) async {
@@ -58,15 +88,37 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     super.dispose();
   }
 
+  /// The dialog confirms with "번역 시작", so a choice also starts the session.
+  Future<void> _chooseTarget() async {
+    final target = await showDialog<String>(
+      context: context,
+      builder: (_) => ExampleTargetDialog(initialTarget: _target),
+    );
+    if (!mounted || target == null) return;
+    setState(() {
+      if (target != _target) _region = null;
+      _target = target;
+    });
+    _floating.target = target;
+    await _start();
+  }
+
   Future<void> _start() async {
-    await _session.start();
+    if (_target == null) return _chooseTarget();
+    // A retry that fails again must be reported again.
+    _errorShown = false;
+    // No target window is connected yet, so the test labels must not float
+    // over the desktop. The in-app preview shows the example instead.
+    await _session.start(showOverlay: false);
     if (mounted && _active) await _floating.setVisible(true);
   }
 
   void _resetForm() => setState(() {
     _source = '자동 감지 · 영어';
+    _translationSettings = _translationSettings.copyWith(source: _source);
     _mode = '화면 글자';
     _region = null;
+    _target = null;
   });
 
   void _changeRegion(bool enabled) {
@@ -86,39 +138,20 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   }
 
   Future<void> _settings() async {
-    final action = await showDialog<_SettingsAction>(
+    final action = await showDialog<Object>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('설정'),
-        content: const Text(
-          '언어와 번역 대상은 현재 UI 미리보기 설정입니다. 실제 인식·번역 연결 시 적용됩니다.',
-        ),
-        actions: [
-          if (widget.isDevelopment && !_active && !_session.busy)
-            TextButton(
-              onPressed: () =>
-                  Navigator.pop(context, _SettingsAction.diagnostics),
-              child: const Text('개발 진단'),
-            ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, _SettingsAction.reset),
-            child: const Text('기본값 복원'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('확인'),
-          ),
-        ],
+      builder: (context) => TranslationSettingsDialog(
+        initial: _translationSettings.copyWith(source: _source),
+        showDiagnostics: widget.isDevelopment && !_active && !_session.busy,
       ),
     );
     if (!mounted) return;
-    if (action == _SettingsAction.diagnostics) {
+    if (action == settingsDiagnostics) {
       await _openDiagnostics();
-    } else if (action == _SettingsAction.reset) {
+    } else if (action is TranslationSettings) {
       setState(() {
-        _source = '자동 감지 · 영어';
-        _mode = '화면 글자';
-        _region = null;
+        _translationSettings = action;
+        _source = action.source;
       });
     }
   }
@@ -142,14 +175,21 @@ class _CompactTranslatorState extends State<CompactTranslator> {
         return ListenableBuilder(
           listenable: Listenable.merge([_session, _floating]),
           builder: (context, _) => DesktopWorkspace(
-            personal: _personal,
+            section: _section,
+            onSectionChanged: (value) => setState(() => _section = value),
             session: _session,
+            source: _source,
+            target: _translationSettings.target,
+            captureTarget: _target,
             region: _region,
-            showHome: () => setState(() => _personal = false),
-            showPersonal: () => setState(() => _personal = true),
             onSettings: _settings,
             onSelectRegion: _selectRegion,
+            onChooseTarget: _chooseTarget,
             onStart: _start,
+            onFlowPreview: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(builder: (_) => const DesktopFlowPreview()),
+            ),
+            showDevelopmentPreview: widget.isDevelopment,
             onShowControls: _active ? () => _floating.setVisible(true) : null,
             controlsError: _floating.errorCode,
             errorNotice: _session.state == TranslationState.error
@@ -175,7 +215,11 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       source: _source,
       mode: _mode,
       hasRegion: _region != null,
-      onSourceChanged: (value) => setState(() => _source = value),
+      target: _target,
+      onSourceChanged: (value) => setState(() {
+        _source = value;
+        _translationSettings = _translationSettings.copyWith(source: value);
+      }),
       onModeChanged: (value) => setState(() => _mode = value),
       onRegionChanged: _changeRegion,
       onSettings: _settings,
@@ -204,8 +248,6 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     };
   }
 }
-
-enum _SettingsAction { reset, diagnostics }
 
 class _Notice extends StatelessWidget {
   const _Notice({required this.title, required this.detail});

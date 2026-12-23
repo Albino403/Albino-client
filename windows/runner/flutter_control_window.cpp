@@ -35,6 +35,15 @@ bool FlutterControlWindow::OnCreate() {
         if (*command == "windowClosed") Hide();
         command_(command->c_str());
         result->Success();
+      } else if (call.method_name() == "controlWindow.collapse") {
+        const auto* value = call.arguments();
+        const auto* collapsed = value ? std::get_if<bool>(value) : nullptr;
+        if (!collapsed) {
+          result->Error("invalid_control_command", "Unsupported command.");
+          return;
+        }
+        SetCollapsed(*collapsed);
+        result->Success();
       } else if (call.method_name() == "controlWindow.drag") {
         ReleaseCapture();
         PostMessage(GetHandle(), WM_NCLBUTTONDOWN, HTCAPTION, 0);
@@ -61,22 +70,71 @@ bool FlutterControlWindow::Show() {
     }
     SetQuitOnClose(false);
     SetWindowLongPtr(GetHandle(), GWL_STYLE, WS_POPUP | WS_BORDER);
-    SetWindowLongPtr(GetHandle(), GWL_EXSTYLE, WS_EX_TOOLWINDOW | WS_EX_TOPMOST);
+    // Clicking a button must not take focus from the game: the overlay hides
+    // while its target is inactive, and activation raises the owner window too.
+    SetWindowLongPtr(GetHandle(), GWL_EXSTYLE,
+                     WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE);
     SetWindowLongPtr(GetHandle(), GWLP_HWNDPARENT,
                      reinterpret_cast<LONG_PTR>(owner_));
-    const UINT dpi = GetDpiForWindow(owner_);
-    const int width = MulDiv(360, dpi, 96);
-    const int height = MulDiv(464, dpi, 96);
-    MONITORINFO monitor{sizeof(monitor)};
-    GetMonitorInfo(MonitorFromWindow(owner_, MONITOR_DEFAULTTONEAREST), &monitor);
-    SetWindowPos(GetHandle(), HWND_TOPMOST, monitor.rcWork.right - width - 20,
-                 monitor.rcWork.top + 40, width, height,
-                 SWP_FRAMECHANGED | SWP_NOACTIVATE);
+    Place(SWP_FRAMECHANGED);
     if (previous && GetForegroundWindow() != previous) SetForegroundWindow(previous);
   }
   ShowWindow(GetHandle(), SW_SHOWNOACTIVATE);
   controller_->ForceRedraw();
   return true;
+}
+
+void FlutterControlWindow::OwnerResized() {
+  // Keep a position the user picked by dragging.
+  if (GetHandle() && !moved_ && !IsIconic(owner_)) Place(SWP_NOZORDER);
+}
+
+void FlutterControlWindow::Place(UINT flags) {
+  const UINT dpi = GetDpiForWindow(owner_);
+  const int width = MulDiv(360, dpi, 96);
+  const int height = MulDiv(height_, dpi, 96);
+  MONITORINFO monitor{sizeof(monitor)};
+  GetMonitorInfo(MonitorFromWindow(owner_, MONITOR_DEFAULTTONEAREST), &monitor);
+  // Sit beside the main window when there is room. Otherwise use a bottom
+  // corner so the main window's own controls stay reachable.
+  const RECT work = monitor.rcWork;
+  RECT main{};
+  GetWindowRect(owner_, &main);
+  const int gap = MulDiv(12, dpi, 96);
+  const int bottom = work.bottom - height - gap;
+  int x = work.right - width - gap;
+  int y = bottom;
+  if (main.right + gap + width <= work.right) {
+    x = main.right + gap;
+    y = main.top < work.top ? work.top : (main.top > bottom ? bottom : main.top);
+  } else if (bottom >= main.top + MulDiv(400, dpi, 96)) {
+    // Below the sidebar menu, which ends about 400 logical pixels down.
+    x = (main.left < work.left ? work.left : main.left) + gap;
+  }
+  SetWindowPos(GetHandle(), HWND_TOPMOST, x, y, width, height,
+               SWP_NOACTIVATE | flags);
+}
+
+void FlutterControlWindow::SetCollapsed(bool collapsed) {
+  height_ = collapsed ? 56 : 464;
+  if (!GetHandle()) return;
+  if (!moved_) {
+    Place(SWP_NOZORDER);
+    return;
+  }
+  // Keep the picked position, but never expand past the work area.
+  RECT bounds{};
+  GetWindowRect(GetHandle(), &bounds);
+  const int height = MulDiv(height_, GetDpiForWindow(GetHandle()), 96);
+  MONITORINFO monitor{sizeof(monitor)};
+  GetMonitorInfo(MonitorFromWindow(GetHandle(), MONITOR_DEFAULTTONEAREST),
+                 &monitor);
+  int y = bounds.top;
+  if (y + height > monitor.rcWork.bottom) y = monitor.rcWork.bottom - height;
+  if (y < monitor.rcWork.top) y = monitor.rcWork.top;
+  SetWindowPos(GetHandle(), nullptr, bounds.left, y,
+               bounds.right - bounds.left, height,
+               SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
 void FlutterControlWindow::Hide() {
@@ -107,6 +165,8 @@ void FlutterControlWindow::OnDestroy() {
 
 LRESULT FlutterControlWindow::MessageHandler(HWND window, UINT message,
     WPARAM wparam, LPARAM lparam) noexcept {
+  if (message == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
+  if (message == WM_MOVING) moved_ = true;
   if (message == WM_CLOSE) {
     Hide();
     try { command_("windowClosed"); } catch (...) {}
