@@ -1,35 +1,36 @@
+import 'package:albino_client/core/theme/app_buttons.dart';
+import 'package:albino_client/core/theme/app_colors.dart';
+import 'package:albino_client/core/theme/app_radius.dart';
+import 'package:albino_client/core/theme/app_typography.dart';
 import 'package:flutter/material.dart';
 
-/// Colors read from the Figma "Albino · MVP 화면" frames.
+/// Colors of the Figma "Albino MVP · Violet" frames.
 abstract final class DesktopColors {
-  static const background = Color(0xfff5f6fa);
-  static const subtle = Color(0xfff0f2f7);
-  static const border = Color(0xffe3e6ee);
-  static const borderStrong = Color(0xffc9cedb);
-  static const text = Color(0xff141824);
-  static const textSecondary = Color(0xff5f6676);
-  static const danger = Color(0xffd64545);
+  static const background = AppColors.backgroundApp;
+  static const subtle = AppColors.backgroundSubtle;
+  static const border = AppColors.borderDefault;
+  static const borderStrong = AppColors.borderStrong;
+  static const text = AppColors.textPrimary;
+  static const textSecondary = AppColors.textSecondary;
+  static const danger = AppColors.danger;
+  static const dangerDark = AppColors.dangerDark;
+  static const dangerSoft = AppColors.dangerSoft;
 
-  static const personal = Color(0xff4f5be8);
-  static const personalDark = Color(0xff3e49d1);
-  static const personalSoft = Color(0xffeef0fe);
-  static const broadcast = Color(0xffe5484d);
-  static const broadcastDark = Color(0xffa3242c);
-  static const broadcastSoft = Color(0xfffdedee);
-  static const accessibility = Color(0xff12a27a);
-  static const accessibilityDark = Color(0xff087155);
-  static const accessibilitySoft = Color(0xffe5f6f0);
+  static const personal = AppColors.brandPrimary;
+  static const running = AppColors.success;
+  static const runningSoft = AppColors.successSoft;
 }
 
-/// Figma text uses Noto Sans KR with no tracking. Material adds up to 0.5px.
+/// Figma text uses Jua with no tracking. Material adds up to 0.5px.
 TextTheme figmaTextTheme(BuildContext context, {Color? color}) {
   final theme = Theme.of(context).textTheme.apply(
-    fontFamily: 'Noto Sans KR',
+    fontFamily: AppTypography.family,
+    fontFamilyFallback: AppTypography.fallback,
     letterSpacingFactor: 0,
     bodyColor: color,
     displayColor: color,
   );
-  // 1.448 is the font's own line height, which Figma calls "normal".
+  // Keeps the line height the screens were laid out with.
   return theme.copyWith(bodyMedium: theme.bodyMedium?.copyWith(height: 1.448));
 }
 
@@ -62,14 +63,14 @@ class DesktopCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border.all(color: DesktopColors.border),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.card),
       ),
       child: child,
     ),
   );
 }
 
+/// Title of a page, drawn on the dark top of the page background.
 class DesktopPageHeader extends StatelessWidget {
   const DesktopPageHeader({
     required this.title,
@@ -96,7 +97,7 @@ class DesktopPageHeader extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 22,
                   height: 31 / 22,
-                  fontWeight: FontWeight.w700,
+                  color: AppColors.textInverse,
                 ),
               ),
             ),
@@ -106,7 +107,7 @@ class DesktopPageHeader extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 12,
                 height: 17 / 12,
-                color: DesktopColors.textSecondary,
+                color: AppColors.textInverseMuted,
               ),
             ),
           ],
@@ -147,14 +148,7 @@ class DesktopBadge extends StatelessWidget {
           decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
         ),
         const SizedBox(width: 6),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            color: foreground,
-          ),
-        ),
+        Text(label, style: TextStyle(fontSize: 12, color: foreground)),
       ],
     ),
   );
@@ -164,23 +158,21 @@ class DesktopSecondaryButton extends StatelessWidget {
   const DesktopSecondaryButton({
     required this.label,
     required this.onPressed,
-    this.borderColor = DesktopColors.borderStrong,
-    this.background = Colors.white,
-    this.foreground = DesktopColors.text,
     this.padding = 18,
     this.selected = false,
+    this.danger = false,
     super.key,
   });
 
   final String label;
   final VoidCallback? onPressed;
-  final Color borderColor;
-  final Color background;
-  final Color foreground;
   final double padding;
 
   /// Whether this is the chosen one of several options.
   final bool selected;
+
+  /// Whether pressing it ends something.
+  final bool danger;
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
@@ -188,17 +180,16 @@ class DesktopSecondaryButton extends StatelessWidget {
     child: Semantics(selected: selected ? true : null, child: _button()),
   );
 
-  Widget _button() => OutlinedButton(
-    style: OutlinedButton.styleFrom(
-      backgroundColor: background,
-      foregroundColor: foreground,
-      minimumSize: const Size(0, 40),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      padding: EdgeInsets.symmetric(horizontal: padding),
-      side: BorderSide(color: borderColor),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-    ),
-    onPressed: onPressed,
-    child: Text(label),
-  );
+  Widget _button() {
+    final insets = EdgeInsets.symmetric(horizontal: padding);
+    return OutlinedButton(
+      style: danger
+          ? AppButtons.danger(padding: insets)
+          : selected
+          ? AppButtons.primary(padding: insets)
+          : AppButtons.soft(padding: insets),
+      onPressed: onPressed,
+      child: Text(label),
+    );
+  }
 }

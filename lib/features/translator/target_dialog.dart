@@ -1,4 +1,7 @@
 import 'package:albino_client/core/errors/app_exception.dart';
+import 'package:albino_client/core/theme/app_colors.dart';
+import 'package:albino_client/core/theme/app_gradients.dart';
+import 'package:albino_client/core/theme/app_radius.dart';
 import 'package:albino_client/features/capture/domain/capture_target.dart';
 import 'package:albino_client/features/translator/overlay_examples.dart';
 import 'package:albino_client/features/translator/windows_panels.dart';
@@ -136,67 +139,62 @@ class _TargetDialogState extends State<TargetDialog> {
               ),
               const SizedBox(height: 10),
             ],
-            Flexible(
-              child: SizedBox(height: 612, child: WindowsCard(child: _card())),
-            ),
+            Flexible(child: SizedBox(height: 612, child: _card())),
           ],
         ),
       ),
     ),
   );
 
-  Widget _card() => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Expanded(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _header(),
-              const SizedBox(height: 20),
-              if (_state == _ListState.loading)
-                ..._loading()
-              else ...[
-                const Text(
-                  '실행 중인 창',
-                  style: TextStyle(fontSize: 12, color: WindowsColors.muted),
-                ),
-                const SizedBox(height: 5),
-                _search(),
-                const SizedBox(height: 20),
-                ..._list(),
-              ],
-            ],
-          ),
-        ),
-      ),
-      const Divider(height: 1, color: WindowsColors.border),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(24, 11, 24, 16),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            WindowsButton(
-              '취소',
-              width: 94,
-              onPressed: () => Navigator.pop(context),
+  Widget _card() => WindowsFrame(
+    fill: true,
+    header: Padding(
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 14),
+      child: _header(),
+    ),
+    body: SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_state == _ListState.loading)
+            ..._loading()
+          else ...[
+            const Text(
+              '실행 중인 창',
+              style: TextStyle(fontSize: 12, color: WindowsColors.muted),
             ),
-            const SizedBox(width: 10),
-            WindowsButton(
-              '번역 시작',
-              key: const ValueKey('target-start'),
-              width: 112,
-              kind: WindowsButtonKind.primary,
-              onPressed: _selected == null
-                  ? null
-                  : () => Navigator.pop(context, _selected),
-            ),
+            const SizedBox(height: 5),
+            _search(),
+            const SizedBox(height: 20),
+            ..._list(),
           ],
-        ),
+        ],
       ),
-    ],
+    ),
+    footer: Padding(
+      padding: const EdgeInsets.fromLTRB(24, 11, 24, 16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          WindowsButton(
+            '취소',
+            width: 94,
+            onPressed: () => Navigator.pop(context),
+          ),
+          const SizedBox(width: 10),
+          WindowsButton(
+            '번역 시작',
+            key: const ValueKey('target-start'),
+            width: 112,
+            kind: WindowsButtonKind.primary,
+            onPressed: _selected == null
+                ? null
+                : () => Navigator.pop(context, _selected),
+          ),
+        ],
+      ),
+    ),
   );
 
   Widget _header() => Row(
@@ -208,7 +206,7 @@ class _TargetDialogState extends State<TargetDialog> {
           children: [
             Text(
               _isExample ? '번역할 창 선택' : '번역할 화면 선택',
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: 22),
             ),
             const SizedBox(height: 4),
             Text(
@@ -217,7 +215,10 @@ class _TargetDialogState extends State<TargetDialog> {
                   : _state == _ListState.loading
                   ? '열려 있는 창을 확인하는 화면 예시입니다.'
                   : '화면 확인용 예시 목록입니다. 실제 실행 중인 창이 아닙니다.',
-              style: const TextStyle(fontSize: 13, color: WindowsColors.muted),
+              style: const TextStyle(
+                fontSize: 13,
+                color: AppColors.textInverseMuted,
+              ),
             ),
           ],
         ),
@@ -236,7 +237,7 @@ class _TargetDialogState extends State<TargetDialog> {
 
   Widget _search() {
     OutlineInputBorder border(Color color) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(AppRadius.medium),
       borderSide: BorderSide(color: color),
     );
     return TextField(
@@ -283,7 +284,7 @@ class _TargetDialogState extends State<TargetDialog> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
           color: WindowsColors.surface,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.medium),
         ),
         child: Text(
           _selected != null && _isMonitor(_selected!)
@@ -314,7 +315,7 @@ class _TargetDialogState extends State<TargetDialog> {
           color: selected ? WindowsColors.accentSoft : Colors.white,
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.medium),
             side: BorderSide(
               color: selected ? WindowsColors.accent : WindowsColors.border,
             ),
@@ -331,8 +332,8 @@ class _TargetDialogState extends State<TargetDialog> {
                     alignment: Alignment.centerLeft,
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     decoration: BoxDecoration(
-                      color: WindowsColors.thumbnail,
-                      borderRadius: BorderRadius.circular(6),
+                      gradient: AppGradients.preview,
+                      borderRadius: BorderRadius.circular(AppRadius.small),
                     ),
                     child: Text(
                       thumbnail,
@@ -350,10 +351,7 @@ class _TargetDialogState extends State<TargetDialog> {
                             name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                            ),
+                            style: const TextStyle(fontSize: 15),
                           ),
                           const SizedBox(height: 4),
                           Text(
@@ -385,7 +383,7 @@ class _TargetDialogState extends State<TargetDialog> {
     padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
       color: WindowsColors.surface,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.medium),
     ),
     child: Column(
       mainAxisSize: MainAxisSize.min,
@@ -393,7 +391,7 @@ class _TargetDialogState extends State<TargetDialog> {
         Text(
           _failed ? '창 목록을 불러오지 못했어요' : '선택할 수 있는 창이 없어요',
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: 20),
         ),
         const SizedBox(height: 8),
         const Text(
@@ -414,7 +412,7 @@ class _TargetDialogState extends State<TargetDialog> {
         height: 13,
         decoration: BoxDecoration(
           color: WindowsColors.border,
-          borderRadius: BorderRadius.circular(5),
+          borderRadius: BorderRadius.circular(7),
         ),
       ),
     );
@@ -426,7 +424,7 @@ class _TargetDialogState extends State<TargetDialog> {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: WindowsColors.surface,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.medium),
           ),
           child: Row(
             children: [
@@ -434,7 +432,7 @@ class _TargetDialogState extends State<TargetDialog> {
                 width: 104,
                 decoration: BoxDecoration(
                   color: WindowsColors.border,
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(AppRadius.small),
                 ),
               ),
               const SizedBox(width: 20),

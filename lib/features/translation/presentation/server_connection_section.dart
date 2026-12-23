@@ -47,10 +47,7 @@ class _ServerConnectionSectionState extends State<ServerConnectionSection> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Text(
-        '번역 서버',
-        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-      ),
+      const Text('번역 서버', style: TextStyle(fontSize: 16)),
       const SizedBox(height: 8),
       Row(
         children: [

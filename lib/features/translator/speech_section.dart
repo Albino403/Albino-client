@@ -1,5 +1,9 @@
 import 'dart:async';
 
+import 'package:albino_client/core/theme/app_buttons.dart';
+import 'package:albino_client/core/theme/app_colors.dart';
+import 'package:albino_client/core/theme/app_gradients.dart';
+import 'package:albino_client/core/theme/app_radius.dart';
 import 'package:albino_client/features/speech/speech_reader.dart';
 import 'package:albino_client/features/translator/desktop_panels.dart';
 import 'package:albino_client/features/translator/windows_panels.dart';
@@ -37,13 +41,13 @@ class SpeechSection extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: DesktopColors.personalSoft,
-              borderRadius: BorderRadius.circular(10),
+              gradient: AppGradients.icon,
+              borderRadius: BorderRadius.circular(AppRadius.small),
             ),
             child: const Icon(
               Icons.volume_up_outlined,
               size: 22,
-              color: DesktopColors.personalDark,
+              color: AppColors.textInverse,
             ),
           ),
           const SizedBox(width: 12),
@@ -53,11 +57,7 @@ class SpeechSection extends StatelessWidget {
               children: [
                 const Text(
                   '번역문 음성으로 듣기',
-                  style: TextStyle(
-                    fontSize: 14,
-                    height: 20 / 14,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: TextStyle(fontSize: 14, height: 20 / 14),
                 ),
                 Semantics(
                   liveRegion: error != null,
@@ -94,7 +94,6 @@ class SpeechSection extends StatelessWidget {
           WindowsToggle(
             label: '번역문 음성으로 듣기',
             value: speech.isOn,
-            color: DesktopColors.personal,
             onChanged: (value) =>
                 value ? speech.start() : unawaited(speech.stop()),
           ),
@@ -118,7 +117,9 @@ class SpeechSettingsDialog extends StatelessWidget {
     ).copyWith(textTheme: figmaTextTheme(context, color: DesktopColors.text)),
     child: Dialog(
       backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+      ),
       child: SizedBox(
         width: 480,
         child: SingleChildScrollView(
@@ -139,10 +140,7 @@ class SpeechSettingsDialog extends StatelessWidget {
       Semantics(
         header: true,
         namesRoute: true,
-        child: const Text(
-          '음성 설정',
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
-        ),
+        child: const Text('음성 설정', style: TextStyle(fontSize: 22)),
       ),
       const SizedBox(height: 4),
       const Text(
@@ -150,10 +148,7 @@ class SpeechSettingsDialog extends StatelessWidget {
         style: TextStyle(fontSize: 13, color: DesktopColors.textSecondary),
       ),
       const SizedBox(height: 22),
-      const Text(
-        '읽기 속도',
-        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-      ),
+      const Text('읽기 속도', style: TextStyle(fontSize: 14)),
       const SizedBox(height: 10),
       Wrap(
         spacing: 8,
@@ -165,7 +160,7 @@ class SpeechSettingsDialog extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
           color: DesktopColors.background,
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(AppRadius.medium),
         ),
         child: Row(
           children: [
@@ -173,10 +168,7 @@ class SpeechSettingsDialog extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    _example,
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-                  ),
+                  Text(_example, style: TextStyle(fontSize: 14)),
                   Text(
                     '지금 속도로 예시 문장을 읽어요.',
                     style: TextStyle(
@@ -209,14 +201,7 @@ class SpeechSettingsDialog extends StatelessWidget {
       Align(
         alignment: Alignment.centerRight,
         child: FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: DesktopColors.personal,
-            minimumSize: const Size(90, 40),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
+          style: AppButtons.primary(minimumSize: const Size(90, 40)),
           onPressed: () => Navigator.pop(context),
           child: const Text('닫기'),
         ),
@@ -229,11 +214,6 @@ class SpeechSettingsDialog extends StatelessWidget {
     return DesktopSecondaryButton(
       label: speed.label,
       selected: selected,
-      background: selected ? DesktopColors.personalSoft : Colors.white,
-      foreground: selected ? DesktopColors.personalDark : DesktopColors.text,
-      borderColor: selected
-          ? DesktopColors.personal
-          : DesktopColors.borderStrong,
       onPressed: () => speech.speed = speed,
     );
   }

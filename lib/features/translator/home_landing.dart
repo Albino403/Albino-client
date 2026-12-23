@@ -1,3 +1,7 @@
+import 'package:albino_client/core/theme/app_buttons.dart';
+import 'package:albino_client/core/theme/app_colors.dart';
+import 'package:albino_client/core/theme/app_gradients.dart';
+import 'package:albino_client/core/theme/app_radius.dart';
 import 'package:albino_client/features/translator/desktop_icons.dart';
 import 'package:albino_client/features/translator/desktop_panels.dart';
 import 'package:flutter/material.dart';
@@ -30,12 +34,12 @@ class HomeLanding extends StatelessWidget {
             style: TextStyle(
               fontSize: 22,
               height: 31 / 22,
-              fontWeight: FontWeight.w700,
+              color: AppColors.textInverse,
             ),
           ),
           Text(
             '사용 목적에 맞는 모드를 선택하세요.',
-            style: TextStyle(fontSize: 14, color: DesktopColors.textSecondary),
+            style: TextStyle(fontSize: 14, color: AppColors.textInverseMuted),
           ),
         ],
       ),
@@ -56,10 +60,6 @@ class HomeLanding extends StatelessWidget {
                   title: '개인 번역',
                   description: '화면 속 글자를 한국어로 번역',
                   icon: DesktopIconShape.translate,
-                  color: DesktopColors.personal,
-                  iconColor: DesktopColors.personalDark,
-                  softColor: DesktopColors.personalSoft,
-                  buttonTextColor: Colors.white,
                   features: const [
                     '실시간 화면 번역 및 한국어 오버레이',
                     '선택 영역 번역',
@@ -76,10 +76,6 @@ class HomeLanding extends StatelessWidget {
                   title: '방송',
                   description: '알비노에서 바로 쓰는 방송 기능',
                   icon: DesktopIconShape.broadcast,
-                  color: DesktopColors.broadcast,
-                  iconColor: DesktopColors.broadcastDark,
-                  softColor: DesktopColors.broadcastSoft,
-                  buttonTextColor: DesktopColors.text,
                   features: const ['자체 방송 기능 준비 중', '세부 기능은 추후 확정'],
                   onPressed: onBroadcast,
                 ),
@@ -94,19 +90,17 @@ class HomeLanding extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
           color: Colors.white,
-          border: Border.all(color: DesktopColors.border),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(23),
         ),
         child: const Row(
           children: [
-            _Dot(size: 8, color: Color(0xff9ca3b4)),
+            _Dot(size: 8, color: AppColors.textTertiary),
             SizedBox(width: 9),
             Expanded(
               child: Text(
                 '개발 중 · 번역 서버와 방송 기능은 아직 연결되지 않았어요',
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w500,
                   color: DesktopColors.textSecondary,
                 ),
               ),
@@ -125,9 +119,8 @@ class _Banner extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     height: 200,
     decoration: BoxDecoration(
-      color: Colors.white,
-      border: Border.all(color: DesktopColors.border),
-      borderRadius: BorderRadius.circular(14),
+      gradient: AppGradients.primary,
+      borderRadius: BorderRadius.circular(AppRadius.card),
     ),
     child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -135,21 +128,20 @@ class _Banner extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           decoration: BoxDecoration(
-            color: DesktopColors.subtle,
+            color: AppColors.textInverse.withValues(alpha: 0.2),
             borderRadius: BorderRadius.circular(20),
           ),
           child: const Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _Dot(size: 6, color: DesktopColors.personal),
+              _Dot(size: 6, color: AppColors.lavender),
               SizedBox(width: 7),
               Text(
                 '실시간 AI 번역 · WINDOWS',
                 style: TextStyle(
                   fontSize: 12,
                   height: 17 / 12,
-                  fontWeight: FontWeight.w700,
-                  color: DesktopColors.textSecondary,
+                  color: AppColors.textInverse,
                 ),
               ),
             ],
@@ -162,7 +154,7 @@ class _Banner extends StatelessWidget {
             fontSize: 58,
             height: 72 / 58,
             letterSpacing: 2.5,
-            fontWeight: FontWeight.w700,
+            color: AppColors.textInverse,
           ),
         ),
       ],
@@ -189,10 +181,6 @@ class _ModeCard extends StatelessWidget {
     required this.title,
     required this.description,
     required this.icon,
-    required this.color,
-    required this.iconColor,
-    required this.softColor,
-    required this.buttonTextColor,
     required this.features,
     required this.onPressed,
   });
@@ -200,10 +188,6 @@ class _ModeCard extends StatelessWidget {
   final String title;
   final String description;
   final DesktopIconShape icon;
-  final Color color;
-  final Color iconColor;
-  final Color softColor;
-  final Color buttonTextColor;
   final List<String> features;
   final VoidCallback onPressed;
 
@@ -215,8 +199,7 @@ class _ModeCard extends StatelessWidget {
     padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
       color: Colors.white,
-      border: Border.all(color: DesktopColors.border),
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.card),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -228,26 +211,19 @@ class _ModeCard extends StatelessWidget {
             height: 52,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: softColor,
-              borderRadius: BorderRadius.circular(13),
+              gradient: AppGradients.icon,
+              borderRadius: BorderRadius.circular(AppRadius.medium),
             ),
             child: DesktopIcon(
               icon,
               size: 26,
               strokeWidth: 1.9,
-              color: iconColor,
+              color: AppColors.textInverse,
             ),
           ),
         ),
         const SizedBox(height: 14),
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 22,
-            height: 31 / 22,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        Text(title, style: const TextStyle(fontSize: 22, height: 31 / 22)),
         const SizedBox(height: 4),
         Text(
           description,
@@ -263,7 +239,7 @@ class _ModeCard extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 6),
             child: Row(
               children: [
-                _Dot(size: 5, color: color),
+                const _Dot(size: 5, color: DesktopColors.personal),
                 const SizedBox(width: 9),
                 Expanded(
                   child: Text(
@@ -277,12 +253,7 @@ class _ModeCard extends StatelessWidget {
             ),
           ),
         const Spacer(),
-        _StartButton(
-          semanticLabel: '$title 시작하기',
-          color: color,
-          textColor: buttonTextColor,
-          onPressed: onPressed,
-        ),
+        _StartButton(semanticLabel: '$title 시작하기', onPressed: onPressed),
       ],
     ),
   );
@@ -290,16 +261,9 @@ class _ModeCard extends StatelessWidget {
 
 /// Shows the Figma focus ring only while the button has keyboard focus.
 class _StartButton extends StatefulWidget {
-  const _StartButton({
-    required this.semanticLabel,
-    required this.color,
-    required this.textColor,
-    required this.onPressed,
-  });
+  const _StartButton({required this.semanticLabel, required this.onPressed});
 
   final String semanticLabel;
-  final Color color;
-  final Color textColor;
   final VoidCallback onPressed;
 
   @override
@@ -315,23 +279,13 @@ class _StartButtonState extends State<_StartButton> {
     padding: const EdgeInsets.all(4),
     foregroundDecoration: BoxDecoration(
       border: Border.all(
-        color: _focused ? widget.color : Colors.transparent,
+        color: _focused ? DesktopColors.personal : Colors.transparent,
         width: 2,
       ),
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(24),
     ),
     child: FilledButton(
-      style: FilledButton.styleFrom(
-        backgroundColor: widget.color,
-        foregroundColor: widget.textColor,
-        minimumSize: const Size.fromHeight(40),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        textStyle: const TextStyle(
-          fontFamily: 'Noto Sans KR',
-          fontSize: 14,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
+      style: AppButtons.primary(minimumSize: const Size.fromHeight(40)),
       onFocusChange: (focused) => setState(() => _focused = focused),
       onPressed: widget.onPressed,
       child: Text('시작하기', semanticsLabel: widget.semanticLabel),
