@@ -94,4 +94,26 @@ void main() {
     expect(floating.visible, isFalse);
     expect(calls.last, 'controlWindow.hide');
   });
+
+  test('sends a session state that changes while showing', () async {
+    final updates = <Object?>[];
+    late final TranslationSession session;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'controlWindow.update') updates.add(call.arguments);
+      if (call.method == 'controlWindow.show') {
+        await session.start(useMock: false);
+      }
+      return null;
+    });
+    session = TranslationSession();
+    final floating = FloatingControls(session);
+    addTearDown(() {
+      floating.dispose();
+      session.dispose();
+    });
+    await floating.setVisible(true);
+    expect(floating.visible, isTrue);
+    expect(session.state, TranslationState.running);
+    expect(updates, ['idle', 'running']);
+  });
 }
