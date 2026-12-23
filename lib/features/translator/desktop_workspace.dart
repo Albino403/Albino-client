@@ -5,20 +5,20 @@ import 'package:albino_client/features/capture/domain/captured_frame.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
 import 'package:albino_client/features/settings/domain/translation_mode.dart';
 import 'package:albino_client/features/translation/domain/translation_result.dart';
-import 'package:albino_client/features/translator/accessibility_preview.dart';
 import 'package:albino_client/features/translator/broadcast_preview.dart';
 import 'package:albino_client/features/translator/caption_card.dart';
 import 'package:albino_client/features/translator/capture_preview.dart';
 import 'package:albino_client/features/translator/desktop_icons.dart';
 import 'package:albino_client/features/translator/desktop_panels.dart';
 import 'package:albino_client/features/translator/home_landing.dart';
+import 'package:albino_client/features/translator/speech_section.dart';
 import 'package:albino_client/features/translator/translation_preview.dart';
 import 'package:albino_client/features/translator/windows_panels.dart';
 import 'package:flutter/material.dart';
 
-enum DesktopSection { home, personal, broadcast, accessibility }
+enum DesktopSection { home, personal, broadcast }
 
-/// Desktop presentation of the home and the three mode views.
+/// Desktop presentation of the home and the two mode views.
 class DesktopWorkspace extends StatelessWidget {
   const DesktopWorkspace({
     required this.section,
@@ -118,14 +118,9 @@ class DesktopWorkspace extends StatelessWidget {
                             onSectionChanged(DesktopSection.personal),
                         onBroadcast: () =>
                             onSectionChanged(DesktopSection.broadcast),
-                        onAccessibility: () =>
-                            onSectionChanged(DesktopSection.accessibility),
                       ),
                       DesktopSection.personal => _personal(viewport.maxHeight),
                       DesktopSection.broadcast => BroadcastPreview(
-                        showStateExamples: showDevelopmentPreview,
-                      ),
-                      DesktopSection.accessibility => AccessibilityPreview(
                         showStateExamples: showDevelopmentPreview,
                       ),
                     },
@@ -161,6 +156,11 @@ class DesktopWorkspace extends StatelessWidget {
       ),
       const SizedBox(height: 16),
       _toolbar(),
+      // Only sentences from the screen are read aloud.
+      if (mode.usesScreen) ...[
+        const SizedBox(height: 12),
+        const SpeechSection(),
+      ],
       if (errorNotice != null) ...[const SizedBox(height: 12), errorNotice!],
       if (controlsError != null) ...[
         const SizedBox(height: 12),
@@ -329,8 +329,8 @@ class DesktopWorkspace extends StatelessWidget {
     ),
   );
 
-  /// Page padding, header, toolbar, gaps and the preview title around the scene.
-  static const _previewChrome = 243.0;
+  /// Page padding, header, toolbar, speech row, gaps and the preview title around the scene.
+  static const _previewChrome = 321.0;
 
   Widget _previewCard(double cardWidth, double viewportHeight) {
     final size = Size(
@@ -468,13 +468,6 @@ class _Sidebar extends StatelessWidget {
                       DesktopIconShape.broadcast,
                       DesktopColors.broadcastDark,
                       DesktopColors.broadcastSoft,
-                    ),
-                    _item(
-                      DesktopSection.accessibility,
-                      '접근성',
-                      DesktopIconShape.accessibility,
-                      DesktopColors.accessibilityDark,
-                      DesktopColors.accessibilitySoft,
                     ),
                     _NavigationItem(
                       icon: DesktopIconShape.settings,

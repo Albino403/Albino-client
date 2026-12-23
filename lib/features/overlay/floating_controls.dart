@@ -3,17 +3,23 @@ import 'dart:async';
 import 'package:albino_client/core/platform/native_channel.dart';
 import 'package:albino_client/core/platform/native_platform_exception.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
+import 'package:albino_client/features/speech/speech_reader.dart';
 import 'package:flutter/foundation.dart';
 
 /// Owns the native control window. The overlay remains input-transparent.
 final class FloatingControls extends ChangeNotifier {
-  FloatingControls(this.session, {NativeChannel? channel})
-    : _native = channel ?? NativeChannel() {
+  FloatingControls(this.session, {NativeChannel? channel, SpeechReader? speech})
+    : _native = channel ?? NativeChannel(),
+      _speech = speech ?? SpeechReader.shared {
+    _speechOn = _speech.isOn;
     session.addListener(_sessionChanged);
+    _speech.addListener(_speechChanged);
   }
 
   final TranslationSession session;
   final NativeChannel _native;
+  final SpeechReader _speech;
+  bool _speechOn = false;
   int _revision = 0;
   bool visible = false;
 
@@ -40,6 +46,13 @@ final class FloatingControls extends ChangeNotifier {
     if (visible) unawaited(_update());
   }
 
+  /// The reader also reports every sentence, which the window does not show.
+  void _speechChanged() {
+    if (_speechOn == _speech.isOn) return;
+    _speechOn = _speech.isOn;
+    _sessionChanged();
+  }
+
   Future<void> _sync() => _native.invoke<void>('controlWindow.sync', {
     'revision': ++_revision,
     'state': session.state.name,
@@ -47,6 +60,7 @@ final class FloatingControls extends ChangeNotifier {
     'busy': session.busy,
     'target': target,
     'minimized': _minimized,
+    'speech': _speechOn,
   });
 
   Future<void> _update() async {
@@ -114,6 +128,7 @@ final class FloatingControls extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     session.removeListener(_sessionChanged);
+    _speech.removeListener(_speechChanged);
     if (visible || _busy) unawaited(_hide());
     super.dispose();
   }

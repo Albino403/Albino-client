@@ -538,7 +538,9 @@ void main() {
     for (final size in sizes) {
       testWidgets('captions run without a window at $size', (tester) async {
         await pumpApp(tester, size: size);
+        expect(find.textContaining('음성으로 듣기'), findsOneWidget);
         await tap(tester, find.text('영상 자막'));
+        expect(find.textContaining('음성으로 듣기'), findsNothing);
         await tap(tester, find.text('번역 시작'));
         expect(find.text('번역하려면 소리를 서버로 보내야 해요'), findsOneWidget);
         expect(audio, isEmpty);

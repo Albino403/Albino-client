@@ -17,6 +17,8 @@ class CompactPopup extends StatelessWidget {
     required this.onResume,
     required this.onStop,
     required this.onOriginal,
+    required this.speech,
+    required this.onSpeech,
     this.target,
     this.sentences,
     this.latency,
@@ -44,6 +46,10 @@ class CompactPopup extends StatelessWidget {
   final bool minimized;
   final bool busy, original;
   final VoidCallback onPause, onResume, onStop, onOriginal;
+
+  /// Whether translations are read aloud.
+  final bool speech;
+  final VoidCallback onSpeech;
   final String? target;
 
   /// Null when the results are not available to this window.
@@ -123,6 +129,8 @@ class CompactPopup extends StatelessWidget {
     reused: reused,
     onSettings: onSettings,
     onOriginal: busy || !mode.usesScreen ? null : onOriginal,
+    speech: speech,
+    onSpeech: onSpeech,
     onPauseToggle: busy
         ? null
         : state == TranslationState.paused
@@ -326,6 +334,13 @@ class CompactPopup extends StatelessWidget {
           subtitle: '드래그한 영역 안의 글자만 번역해요',
           value: hasRegion,
           onChanged: onRegionChanged,
+        ),
+        const SizedBox(height: 12),
+        _ToggleRow(
+          title: '음성으로 듣기',
+          subtitle: '번역문을 소리로 읽어요',
+          value: speech,
+          onChanged: (_) => onSpeech(),
         ),
         const SizedBox(height: 9),
         const _Hint('보이는 화면만 잠깐 분석하고, 저장하지 않아요.'),

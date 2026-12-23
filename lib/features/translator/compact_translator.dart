@@ -24,6 +24,7 @@ import 'package:albino_client/features/overlay/translation_session.dart';
 import 'package:albino_client/features/settings/data/settings_store.dart';
 import 'package:albino_client/features/settings/domain/app_settings.dart';
 import 'package:albino_client/features/settings/domain/translation_mode.dart';
+import 'package:albino_client/features/speech/speech_reader.dart';
 import 'package:albino_client/features/translation/data/screen_translation_api.dart';
 import 'package:albino_client/features/translation/domain/translation_options.dart';
 import 'package:albino_client/features/translation/domain/translation_result.dart';
@@ -258,12 +259,19 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   Future<void> _handleCommand(String command) async {
     if (command == 'windowClosed') {
       _floating.windowClosed();
+    } else if (command == 'speech') {
+      _toggleSpeech();
     } else if (!_mode.usesScreen &&
         (command == 'original' || command == 'visibility')) {
       // Nothing is drawn over a window while only the sound is translated.
     } else if (command != 'start') {
       await _session.handleCommand(command);
     }
+  }
+
+  void _toggleSpeech() {
+    final speech = SpeechReader.shared;
+    speech.isOn ? unawaited(speech.stop()) : speech.start();
   }
 
   @override
@@ -543,7 +551,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   }
 
   Widget _compact() => ListenableBuilder(
-    listenable: _session,
+    listenable: Listenable.merge([_session, SpeechReader.shared]),
     builder: (context, _) => CompactPopup(
       state: _session.state,
       minimized: _live.minimized.value,
@@ -553,6 +561,8 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       onResume: _session.resume,
       onStop: _session.stop,
       onOriginal: _session.toggleOriginal,
+      speech: SpeechReader.shared.isOn,
+      onSpeech: _toggleSpeech,
       source: _source,
       mode: _mode,
       captions: _mode.usesAudio

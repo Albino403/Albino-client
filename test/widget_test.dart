@@ -218,7 +218,7 @@ void main() {
     await tester.pumpWidget(_app);
     for (final (card, title) in [
       ('home-broadcast-card', '방송 모드'),
-      ('home-accessibility-card', '접근성 모드'),
+      ('home-personal-card', '개인 번역 모드'),
     ]) {
       await tester.tap(
         find.descendant(
@@ -254,7 +254,7 @@ void main() {
         (call) async => _native(call),
       );
       await tester.pumpWidget(_app);
-      for (final section in ['broadcast', 'accessibility', 'personal']) {
+      for (final section in ['broadcast', 'personal']) {
         await tester.tap(find.byKey(ValueKey('nav-$section')));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: section);

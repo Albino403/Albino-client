@@ -7,13 +7,11 @@ class HomeLanding extends StatelessWidget {
   const HomeLanding({
     required this.onPersonal,
     required this.onBroadcast,
-    required this.onAccessibility,
     super.key,
   });
 
   final VoidCallback onPersonal;
   final VoidCallback onBroadcast;
-  final VoidCallback onAccessibility;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -45,11 +43,7 @@ class HomeLanding extends StatelessWidget {
       LayoutBuilder(
         builder: (context, constraints) {
           const gap = 18.0;
-          final columns = constraints.maxWidth >= 850
-              ? 3
-              : constraints.maxWidth >= 560
-              ? 2
-              : 1;
+          final columns = constraints.maxWidth >= 560 ? 2 : 1;
           final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
           return Wrap(
             spacing: gap,
@@ -70,6 +64,7 @@ class HomeLanding extends StatelessWidget {
                     '실시간 화면 번역 및 한국어 오버레이',
                     '선택 영역 번역',
                     '문맥 기반 AI 번역',
+                    '번역문 음성으로 듣기',
                   ],
                   onPressed: onPersonal,
                 ),
@@ -87,27 +82,6 @@ class HomeLanding extends StatelessWidget {
                   buttonTextColor: DesktopColors.text,
                   features: const ['자체 방송 기능 준비 중', '세부 기능은 추후 확정'],
                   onPressed: onBroadcast,
-                ),
-              ),
-              SizedBox(
-                key: const ValueKey('home-accessibility-card'),
-                width: width,
-                child: _ModeCard(
-                  title: '접근성',
-                  description: '자막과 음성으로 화면을 더 쉽게 이용',
-                  icon: DesktopIconShape.accessibility,
-                  color: DesktopColors.accessibility,
-                  iconColor: DesktopColors.accessibilityDark,
-                  softColor: DesktopColors.accessibilitySoft,
-                  buttonTextColor: DesktopColors.text,
-                  features: const [
-                    '청각장애인을 위한 음성 자막',
-                    '시각장애인을 위한 번역문 TTS',
-                    '화면낭독기 지원',
-                    '자막 크기·고대비 설정',
-                    '주요 효과음 인식 (추후 확장)',
-                  ],
-                  onPressed: onAccessibility,
                 ),
               ),
             ],
@@ -129,7 +103,7 @@ class HomeLanding extends StatelessWidget {
             SizedBox(width: 9),
             Expanded(
               child: Text(
-                '개발 중 · 번역, 방송, 접근성 기능은 아직 연결되지 않았어요',
+                '개발 중 · 번역 서버와 방송 기능은 아직 연결되지 않았어요',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
