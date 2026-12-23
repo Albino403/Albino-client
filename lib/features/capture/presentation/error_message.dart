@@ -17,7 +17,7 @@ String errorMessageFor(AppException error) {
     AudioErrorCode.failed => '소리를 가져올 수 없어요. 소리 출력 장치를 확인해 주세요.',
     ApiErrorCode.notConfigured =>
       '서버 주소가 설정되지 않았어요. API_BASE_URL을 지정해 실행해 주세요.',
-    ApiErrorCode.network => '서버에 연결할 수 없어요. 네트워크를 확인하고 다시 시도해 주세요.',
+    ApiErrorCode.network => '서버에 연결할 수 없어요. 서버가 켜져 있는지와 네트워크 연결을 확인해 주세요.',
     ApiErrorCode.timeout => '서버 응답이 늦어지고 있어요. 잠시 후 다시 시도해 주세요.',
     ApiErrorCode.rateLimited => '요청이 많아 잠시 번역을 멈췄어요. 잠시 후 다시 시도해 주세요.',
     _ when error is ApiException => '번역하지 못했어요. 잠시 후 다시 시도해 주세요.',

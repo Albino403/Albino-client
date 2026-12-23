@@ -44,6 +44,7 @@ final class RecognizedText {
     required this.box,
     required this.cached,
     required this.language,
+    this.failed = false,
   });
 
   factory RecognizedText.fromJson(Map<String, Object?> json) {
@@ -54,6 +55,7 @@ final class RecognizedText {
       box: TextBox.fromJson(readJsonValue<Map<String, Object?>>(json, 'bbox')),
       cached: readJsonValue<bool?>(json, 'cached') ?? false,
       language: readJsonValue<String?>(json, 'language'),
+      failed: readJsonValue<String?>(json, 'error') != null,
     );
   }
 
@@ -67,6 +69,9 @@ final class RecognizedText {
   /// 서버가 저장해 둔 번역을 다시 썼는지 여부.
   final bool cached;
   final String? language;
+
+  /// 시간 초과나 번역기 장애로 이 문장만 번역하지 못했는지 여부.
+  final bool failed;
 }
 
 final class ScreenTranslation {

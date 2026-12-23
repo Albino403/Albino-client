@@ -79,6 +79,7 @@ void main() {
               'translatedText': null,
               'confidence': 0.61,
               'bbox': {'x': 0, 'y': 0, 'width': 5, 'height': 5},
+              'error': 'TIMEOUT',
             },
           ],
         }),
@@ -106,6 +107,38 @@ void main() {
       const TextBox(x: 10, y: 20, width: 300, height: 40),
     );
     expect(result.blocks.last.translatedText, isNull);
+    expect(result.blocks.first.failed, isFalse);
+    expect(result.blocks.last.failed, isTrue);
+  });
+
+  test('reads the server state', () async {
+    late String request;
+    handle((incoming) async {
+      request = '${incoming.method} ${incoming.uri.path}';
+      incoming.response.write(
+        jsonEncode({
+          'status': 'degraded',
+          'version': '0.1.0',
+          'mockMode': false,
+          'ocr': {'ready': true, 'engine': 'paddleocr'},
+          'translator': {'ready': false, 'provider': 'deepl'},
+          'stt': {'ready': false, 'engine': 'disabled'},
+        }),
+      );
+    });
+    final health = await api.checkHealth();
+    expect(request, 'GET /api/v1/health');
+    expect(health.ocrReady, isTrue);
+    expect(health.translatorReady, isFalse);
+    expect(health.usesExampleData, isFalse);
+  });
+
+  test('rejects a health response from another service', () async {
+    handle((request) async => request.response.write('{"status": "ok"}'));
+    await expectLater(
+      api.checkHealth(),
+      throwsApi(ApiErrorCode.invalidResponse, retryable: false),
+    );
   });
 
   test('keeps the server error code and retry delay', () async {
