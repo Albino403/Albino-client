@@ -22,6 +22,7 @@ add_executable(${BINARY_NAME} WIN32
   "overlay_renderer.cpp"
   "platform_handler.cpp"
   "speech_handler.cpp"
+  "stream_audio.cpp"
   "utils.cpp"
   "win32_window.cpp"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
