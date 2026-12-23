@@ -424,6 +424,15 @@ void OverlayHandler::HandleMethodCall(
     result->Success();
     return;
   }
+  if (method == "overlay.setOffset") {
+    if (!renderer_.SetOffset(call.arguments())) {
+      result->Error("invalid_offset", "Expected offsets from -0.5 to 0.5.");
+      return;
+    }
+    Redraw();
+    result->Success();
+    return;
+  }
   if (method == "overlay.getStyle") {
     result->Success(renderer_.Style());
     return;

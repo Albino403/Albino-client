@@ -4,6 +4,7 @@
 #include <Windows.h>
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -14,6 +15,9 @@ struct CaptureRegion {
   std::int64_t width = 0;
   std::int64_t height = 0;
 };
+
+struct ID3D11Device;
+struct ID3D11Texture2D;
 
 // A shrunk image that is only used to follow moving text.
 struct GrayImage {
@@ -40,13 +44,17 @@ struct CapturedImage {
   GrayImage gray;
 };
 
+std::vector<std::uint8_t> EncodeJpeg(UINT width, UINT height, UINT stride,
+                                     BYTE* pixels);
+
 // Captures one window or monitor. Methods throw winrt::hresult_error when a
 // Windows API fails.
 class CaptureSession {
  public:
   static bool IsSupported();
 
-  CaptureSession(HWND window, HMONITOR monitor, std::int64_t last_frame_id);
+  CaptureSession(HWND window, HMONITOR monitor, std::int64_t last_frame_id,
+                 bool show_cursor = false);
   ~CaptureSession();
 
   CaptureSession(const CaptureSession&) = delete;
@@ -62,6 +70,16 @@ class CaptureSession {
   bool IsTargetProtected() const;
 
   std::int64_t last_frame_id() const;
+
+  ID3D11Device* device() const;
+
+  // Lends the newest frame as a GPU texture together with the part that
+  // ReadFrame would return. No new frame is stored while |use| runs, so it may
+  // use the device's immediate context. Returns false without calling |use|
+  // when there is no frame or the window is minimized.
+  using FrameUser =
+      std::function<void(ID3D11Texture2D* texture, const CaptureRegion& area)>;
+  bool UseLatestFrame(const FrameUser& use) const;
 
   // Encodes the newest frame, limited to |region| when it is given. Returns
   // nullopt when there is no frame newer than |after_frame_id| or the window is

@@ -3,6 +3,7 @@ import 'package:albino_client/core/theme/app_colors.dart';
 import 'package:albino_client/core/theme/app_gradients.dart';
 import 'package:albino_client/core/theme/app_radius.dart';
 import 'package:albino_client/core/theme/app_typography.dart';
+import 'package:albino_client/features/overlay/overlay_offset.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
 import 'package:albino_client/features/settings/domain/translation_mode.dart';
 import 'package:albino_client/features/translator/desktop_panels.dart';
@@ -24,6 +25,7 @@ class CompactPopup extends StatelessWidget {
     required this.onOriginal,
     required this.speech,
     required this.onSpeech,
+    this.onMove,
     this.target,
     this.sentences,
     this.latency,
@@ -56,6 +58,10 @@ class CompactPopup extends StatelessWidget {
   /// Whether translations are read aloud.
   final bool speech;
   final VoidCallback onSpeech;
+
+  /// Moves the translations. Null in the main window, which hides them while
+  /// it is in front.
+  final ValueChanged<OverlayMove>? onMove;
   final String? target;
 
   /// Null when the results are not available to this window.
@@ -120,6 +126,7 @@ class CompactPopup extends StatelessWidget {
     onOriginal: busy || !mode.usesScreen ? null : onOriginal,
     speech: speech,
     onSpeech: onSpeech,
+    onMove: onMove,
     onPauseToggle: busy
         ? null
         : state == TranslationState.paused

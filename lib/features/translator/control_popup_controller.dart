@@ -1,5 +1,6 @@
 import 'package:albino_client/core/platform/native_channel.dart';
 import 'package:albino_client/core/platform/native_platform_exception.dart';
+import 'package:albino_client/features/overlay/overlay_offset.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
 import 'package:albino_client/features/overlay/unsupported_screen.dart';
 import 'package:flutter/foundation.dart';
@@ -80,12 +81,13 @@ final class ControlPopupController extends ChangeNotifier {
   Future<void> command(String command) async {
     if (_disposed || sending || !ready) return;
     if (!const [
-      'pauseToggle',
-      'original',
-      'speech',
-      'stop',
-      'windowClosed',
-    ].contains(command)) {
+          'pauseToggle',
+          'original',
+          'speech',
+          'stop',
+          'windowClosed',
+        ].contains(command) &&
+        OverlayMove.fromCommand(command) == null) {
       return;
     }
     sending = true;
