@@ -9,8 +9,8 @@ const _ink = Color(0xff171b27);
 const _muted = Color(0xff5f6676);
 const _border = Color(0xffd8ddea);
 
-/// Choices made in the settings dialog. [source] and [saveHistory] are used by
-/// the translation; the text style only changes the preview in the dialog.
+/// Choices made in the settings dialog. [fontSize] only changes the preview in
+/// the dialog; the others are used by the translation.
 class TranslationSettings {
   const TranslationSettings({
     this.source = '자동 감지 · 영어',
@@ -18,7 +18,7 @@ class TranslationSettings {
     this.fontSize = 18,
     this.textColor = const Color(0xffffffff),
     this.backgroundColor = const Color(0xff171b27),
-    this.opacity = 0.85,
+    this.opacity = 1,
     this.saveHistory = false,
   });
 
@@ -178,7 +178,7 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                       const OverlayStyleSection(),
                       const SizedBox(height: 24),
                       const Text(
-                        '언어와 미리보기',
+                        '언어와 색상',
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
@@ -186,7 +186,7 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                       ),
                       const SizedBox(height: 4),
                       const Text(
-                        '글자 크기, 색상, 불투명도는 아래 예시 미리보기에만 적용됩니다.',
+                        '적용을 누르면 색상과 불투명도가 실제 번역 화면에 반영돼요. 고대비를 켜면 고대비 색으로 보여요. 아래 글자 크기는 예시 미리보기에만 적용돼요.',
                         style: TextStyle(fontSize: 13, color: _muted),
                       ),
                       const SizedBox(height: 16),

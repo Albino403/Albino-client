@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:albino_client/core/errors/app_exception.dart';
 import 'package:albino_client/core/network/api_exception.dart';
 import 'package:albino_client/core/platform/native_channel.dart';
+import 'package:albino_client/core/platform/native_platform_exception.dart';
 import 'package:albino_client/features/captions/data/audio_stream_api.dart';
 import 'package:albino_client/features/captions/data/system_audio_source.dart';
 import 'package:albino_client/features/captions/domain/caption.dart';
@@ -20,6 +21,7 @@ import 'package:albino_client/features/overlay/control_shortcuts.dart';
 import 'package:albino_client/features/overlay/floating_controls.dart';
 import 'package:albino_client/features/overlay/live_translation.dart';
 import 'package:albino_client/features/overlay/overlay_poc_screen.dart';
+import 'package:albino_client/features/overlay/overlay_style.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
 import 'package:albino_client/features/settings/data/settings_store.dart';
 import 'package:albino_client/features/settings/domain/app_settings.dart';
@@ -122,6 +124,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   bool _choosingRegion = false;
   bool _errorShown = false;
   bool _shortcutsWanted = false;
+  bool _colorsFailed = false;
   DesktopSection _section = DesktopSection.home;
 
   String get _source =>
@@ -154,6 +157,8 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     _live.unsupported.addListener(_targetChanged);
     _translation.addListener(_translationChanged);
     unawaited(_history.load());
+    // A fresh renderer already uses the default colors.
+    if (_saved.colors != const OverlayColors()) unawaited(_applyColors());
   }
 
   Future<CapturedFrame?> _readFrame({
@@ -494,6 +499,9 @@ class _CompactTranslatorState extends State<CompactTranslator> {
         initial: _translationSettings.copyWith(
           source: _source,
           saveHistory: _saved.saveHistory,
+          textColor: _saved.colors.text,
+          backgroundColor: _saved.colors.background,
+          opacity: _saved.colors.opacity,
         ),
         onOpenHistory: () => Navigator.of(context).push<void>(
           MaterialPageRoute(builder: (_) => HistoryScreen(history: _history)),
@@ -506,11 +514,32 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       await _openDiagnostics();
     } else if (action is TranslationSettings) {
       _translationSettings = action;
+      final colors = OverlayColors(
+        text: action.textColor,
+        background: action.backgroundColor,
+        opacity: action.opacity,
+      );
+      final changed = colors != _saved.colors || _colorsFailed;
       _save(
         _saved.copyWith(
           source: _sourceFrom(action.source),
           saveHistory: action.saveHistory,
+          colors: colors,
         ),
+      );
+      if (changed) await _applyColors();
+    }
+  }
+
+  Future<void> _applyColors() async {
+    try {
+      await _saved.colors.apply(_channel);
+      _colorsFailed = false;
+    } on NativePlatformException {
+      _colorsFailed = true;
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(content: Text('번역 화면에 색상을 적용하지 못했어요. 설정에서 다시 적용해 주세요.')),
       );
     }
   }

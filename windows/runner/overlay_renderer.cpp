@@ -45,10 +45,18 @@ std::wstring WideText(const Value* value) {
       static_cast<int>(text->size()), result.data(), size)) return {};
   return result;
 }
-HFONT CreateTextFont(int size) {
+// Reads 0xRRGGBB.
+bool ReadColor(const Value* value, COLORREF* result) {
+  int64_t color = 0;
+  if (!Integer(value, &color) || color < 0 || color > 0xFFFFFF) return false;
+  *result = RGB((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF);
+  return true;
+}
+
+HFONT CreateTextFont(int size, DWORD quality = CLEARTYPE_QUALITY) {
   return CreateFontW(-size, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
       DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-      CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Malgun Gothic");
+      quality, DEFAULT_PITCH, L"Malgun Gothic");
 }
 
 // Size of |text| wrapped at |width|. Empty when the font cannot be created.
@@ -174,13 +182,67 @@ Value OverlayRenderer::Style() const {
       {Value("highContrast"), Value(high_contrast_)}});
 }
 
+bool OverlayRenderer::SetColors(const Value* value) {
+  COLORREF text = 0, background = 0;
+  double opacity = 0;
+  if (!ReadColor(Get(value, "textColor"), &text) ||
+      !ReadColor(Get(value, "backgroundColor"), &background) ||
+      !Number(Get(value, "backgroundOpacity"), &opacity) || opacity < 0 ||
+      opacity > 1) return false;
+  text_color_ = text;
+  background_color_ = background;
+  opacity_ = static_cast<int>(std::lround(opacity * 255));
+  return true;
+}
+
 void OverlayRenderer::Paint(HDC dc, const RECT& client) const {
+  if (high_contrast_) {
+    PaintItems(dc, client, RGB(255, 229, 0), RGB(0, 0, 0), CLEARTYPE_QUALITY);
+    return;
+  }
+  // The window treats exactly this color as a hole.
+  const auto visible = [](COLORREF color) {
+    return color == RGB(255, 0, 255) ? RGB(254, 0, 255) : color;
+  };
+  PaintItems(dc, client, visible(text_color_), visible(background_color_),
+      CLEARTYPE_QUALITY);
+}
+
+void OverlayRenderer::PaintTranslucent(HDC dc, uint32_t* pixels, int width,
+                                       int height) const {
+  const RECT client{0, 0, width, height};
+  FillRect(dc, &client, static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)));
+  // GDI does not write alpha. Red marks a box and green the text coverage.
+  PaintItems(dc, client, RGB(255, 255, 0), RGB(255, 0, 0), ANTIALIASED_QUALITY);
+  GdiFlush();
+  const size_t count = static_cast<size_t>(width) * height;
+  const uint32_t opacity = static_cast<uint32_t>(opacity_);
+  for (size_t i = 0; i < count; ++i) {
+    const uint32_t mask = pixels[i];
+    if (!(mask & 0xFF0000)) {
+      pixels[i] = 0;
+      continue;
+    }
+    const uint32_t text = (mask >> 8) & 0xFF;
+    const uint32_t back = (255 - text) * opacity / 255;
+    const auto mix = [text, back](uint32_t front, uint32_t behind) {
+      return (front * text + behind * back) / 255;
+    };
+    pixels[i] = (text + back) << 24 |
+        mix(GetRValue(text_color_), GetRValue(background_color_)) << 16 |
+        mix(GetGValue(text_color_), GetGValue(background_color_)) << 8 |
+        mix(GetBValue(text_color_), GetBValue(background_color_));
+  }
+}
+
+void OverlayRenderer::PaintItems(HDC dc, const RECT& client,
+                                 COLORREF text_color, COLORREF background_color,
+                                 DWORD quality) const {
   if (!has_frame_ || width_ <= 0 || height_ <= 0) return;
   const double sx = (client.right - client.left) / width_;
   const double sy = (client.bottom - client.top) / height_;
   if (sx <= 0 || sy <= 0) return;
-  HBRUSH background = CreateSolidBrush(
-      high_contrast_ ? RGB(0, 0, 0) : RGB(24, 28, 36));
+  HBRUSH background = CreateSolidBrush(background_color);
   if (!background) return;
   std::vector<RECT> boxes;
   for (const auto& item : items_) {
@@ -225,8 +287,8 @@ void OverlayRenderer::Paint(HDC dc, const RECT& client) const {
     }
     IntersectClipRect(dc, box.left, box.top, box.right, box.bottom);
     SetBkMode(dc, TRANSPARENT);
-    SetTextColor(dc, high_contrast_ ? RGB(255, 229, 0) : RGB(255, 255, 255));
-    HFONT font = CreateTextFont(size);
+    SetTextColor(dc, text_color);
+    HFONT font = CreateTextFont(size, quality);
     if (font) SelectObject(dc, font);
     DrawTextW(dc, text.c_str(), -1, &box, DT_WORDBREAK | DT_NOPREFIX);
     RestoreDC(dc, saved);

@@ -552,6 +552,50 @@ void main() {
       expect(find.text('영어 → 한국어'), findsOneWidget);
     });
 
+    testWidgets('chosen colors reach the overlay and the next run', (
+      tester,
+    ) async {
+      List<Object?> sent() => [
+        for (final call in calls)
+          if (call.method == 'overlay.setColors') call.arguments,
+      ];
+      const red = {
+        'textColor': 0xff0000,
+        'backgroundColor': 0x171b27,
+        'backgroundOpacity': 1.0,
+      };
+      await pumpApp(tester, dataDirectory: directory);
+      expect(sent(), isEmpty);
+
+      Future<void> apply() async {
+        await openSettings(tester);
+        await tester.enterText(
+          find.byKey(const ValueKey('settings-text-color')),
+          '#FF0000',
+        );
+        await tester.pump();
+        await tester.tap(find.text('적용'));
+        await tester.pump();
+        await untilSaved(tester, '"textColor":16711680');
+      }
+
+      errors['overlay.setColors'] = 'overlay_style_failed';
+      await apply();
+      expect(sent(), [red]);
+      expect(find.textContaining('색상을 적용하지 못했어요'), findsOneWidget);
+      errors.clear();
+      // The same choice is sent again after a failure, but not after that.
+      await apply();
+      await apply();
+      expect(sent(), [red, red]);
+
+      final saved = await tester.runAsync(SettingsStore(directory).load);
+      calls.clear();
+      await tester.pumpWidget(const SizedBox());
+      await pumpApp(tester, initialSettings: saved!, dataDirectory: directory);
+      expect(sent(), [red]);
+    });
+
     testWidgets('sentences are not kept unless the user agrees', (
       tester,
     ) async {

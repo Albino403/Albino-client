@@ -1,6 +1,7 @@
 import 'package:albino_client/core/platform/native_channel.dart';
 import 'package:albino_client/core/platform/native_platform_exception.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 
 enum OverlayTextSize {
   normal('보통', 1),
@@ -13,6 +14,62 @@ enum OverlayTextSize {
 
   /// Relative to the size that fits the original text box.
   final double scale;
+}
+
+/// Colors of translated text over the target. High contrast replaces them.
+@immutable
+final class OverlayColors {
+  const OverlayColors({
+    this.text = const Color(0xffffffff),
+    this.background = const Color(0xff171b27),
+    this.opacity = 1,
+  });
+
+  /// Unknown values become the default ones.
+  factory OverlayColors.fromJson(Object? json) {
+    const defaults = OverlayColors();
+    if (json is! Map<String, Object?>) return defaults;
+    Color color(String key, Color fallback) => switch (json[key]) {
+      final int value when value >= 0 && value <= 0xffffff => Color(
+        value | 0xff000000,
+      ),
+      _ => fallback,
+    };
+    return OverlayColors(
+      text: color('textColor', defaults.text),
+      background: color('backgroundColor', defaults.background),
+      opacity: switch (json['backgroundOpacity']) {
+        final num value when value >= 0 && value <= 1 => value.toDouble(),
+        _ => defaults.opacity,
+      },
+    );
+  }
+
+  final Color text;
+  final Color background;
+
+  /// How much the background hides. The text itself always stays opaque.
+  final double opacity;
+
+  Map<String, Object> toJson() => {
+    'textColor': text.toARGB32() & 0xffffff,
+    'backgroundColor': background.toARGB32() & 0xffffff,
+    'backgroundOpacity': opacity,
+  };
+
+  /// The native renderer keeps the colors until the app closes.
+  Future<void> apply(NativeChannel channel) =>
+      channel.invoke<void>('overlay.setColors', toJson());
+
+  @override
+  bool operator ==(Object other) =>
+      other is OverlayColors &&
+      other.text == text &&
+      other.background == background &&
+      other.opacity == opacity;
+
+  @override
+  int get hashCode => Object.hash(text, background, opacity);
 }
 
 /// Owns the look of translated text. The native renderer keeps the applied

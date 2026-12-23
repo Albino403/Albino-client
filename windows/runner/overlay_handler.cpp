@@ -58,6 +58,7 @@ LRESULT CALLBACK OverlayHandler::WindowProc(HWND window, UINT message,
     if (self && self->window_ == window) {
       self->window_ = nullptr;
       self->tracking_ = false;
+      self->translucent_ = false;
       self->visible_ = false;
       self->requested_visible_ = false;
       self->state_ = self->target_ ? "attached" : "idle";
@@ -78,6 +79,10 @@ LRESULT CALLBACK OverlayHandler::WindowProc(HWND window, UINT message,
 void OverlayHandler::Paint(HWND window) {
   PAINTSTRUCT paint{};
   HDC dc = BeginPaint(window, &paint);
+  if (translucent_) {
+    EndPaint(window, &paint);
+    return;
+  }
   RECT area{};
   GetClientRect(window, &area);
   if (renderer_.has_frame()) {
@@ -127,6 +132,66 @@ void OverlayHandler::Paint(HWND window) {
   EndPaint(window, &paint);
 }
 
+void OverlayHandler::Redraw() {
+  if (!window_) return;
+  const bool translucent = renderer_.has_frame() && renderer_.translucent() &&
+      !translucent_failed_;
+  if (translucent) {
+    if (SetTranslucent(true) && PresentTranslucent()) return;
+    // An opaque background is better than no translation.
+    translucent_failed_ = true;
+  }
+  SetTranslucent(false);
+  InvalidateRect(window_, nullptr, FALSE);
+}
+
+bool OverlayHandler::SetTranslucent(bool translucent) {
+  if (translucent_ == translucent) return true;
+  // Windows changes the kind of a layered window only after the style is
+  // cleared. Hidden meanwhile, because it would cover the target and its input.
+  if (visible_) ShowWindow(window_, SW_HIDE);
+  const LONG_PTR style = GetWindowLongPtrW(window_, GWL_EXSTYLE);
+  SetWindowLongPtrW(window_, GWL_EXSTYLE, style & ~WS_EX_LAYERED);
+  SetWindowLongPtrW(window_, GWL_EXSTYLE, style | WS_EX_LAYERED);
+  translucent_ = translucent;
+  const bool ready = translucent ||
+      SetLayeredWindowAttributes(window_, kTransparent, 255, LWA_COLORKEY) != 0;
+  if (visible_) ShowWindow(window_, SW_SHOWNOACTIVATE);
+  return ready;
+}
+
+bool OverlayHandler::PresentTranslucent() {
+  RECT area{};
+  if (!GetClientRect(window_, &area)) return false;
+  SIZE size{area.right, area.bottom};
+  if (size.cx <= 0 || size.cy <= 0) return true;
+  BITMAPINFO info{};
+  info.bmiHeader.biSize = sizeof(info.bmiHeader);
+  info.bmiHeader.biWidth = size.cx;
+  info.bmiHeader.biHeight = -size.cy;  // Top-down.
+  info.bmiHeader.biPlanes = 1;
+  info.bmiHeader.biBitCount = 32;
+  info.bmiHeader.biCompression = BI_RGB;
+  HDC buffer = CreateCompatibleDC(nullptr);
+  void* pixels = nullptr;
+  HBITMAP bitmap = buffer ? CreateDIBSection(buffer, &info, DIB_RGB_COLORS,
+      &pixels, nullptr, 0) : nullptr;
+  HGDIOBJ previous = bitmap ? SelectObject(buffer, bitmap) : nullptr;
+  bool shown = false;
+  if (previous) {
+    renderer_.PaintTranslucent(buffer, static_cast<uint32_t*>(pixels), size.cx,
+        size.cy);
+    POINT source{};
+    BLENDFUNCTION blend{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+    shown = UpdateLayeredWindow(window_, nullptr, nullptr, &size, buffer,
+        &source, 0, &blend, ULW_ALPHA) != 0;
+    SelectObject(buffer, previous);
+  }
+  if (bitmap) DeleteObject(bitmap);
+  if (buffer) DeleteDC(buffer);
+  return shown;
+}
+
 bool OverlayHandler::CreateWindowIfNeeded() {
   if (window_) return true;
   WNDCLASSW wc{};
@@ -156,6 +221,7 @@ void OverlayHandler::CloseWindow() {
   StopTracking();
   if (window_) DestroyWindow(window_);
   window_ = nullptr;
+  translucent_ = false;
   visible_ = false;
   requested_visible_ = false;
 }
@@ -224,7 +290,7 @@ void OverlayHandler::UpdateTarget() {
     }
     const UINT monitor_dpi = GetDpiForWindow(window_);
     if (monitor_dpi) dpi_ = monitor_dpi;
-    InvalidateRect(window_, nullptr, FALSE);
+    Redraw();
   }
   if (!active) {
     if (visible_) ShowWindow(window_, SW_HIDE);
@@ -240,7 +306,7 @@ void OverlayHandler::UpdateTarget() {
       // Query the per-monitor aware overlay after moving it to the target monitor.
       const UINT monitor_dpi = GetDpiForWindow(window_);
       if (monitor_dpi) dpi_ = monitor_dpi;
-      InvalidateRect(window_, nullptr, FALSE);
+      Redraw();
     } else {
       ShowWindow(window_, SW_HIDE);
       visible_ = false;
@@ -278,15 +344,13 @@ void OverlayHandler::HandleMethodCall(
       result->Error("invalid_frame", "Invalid translation frame.");
       return;
     }
-    if (update == OverlayRenderer::Update::kAccepted && window_) {
-      InvalidateRect(window_, nullptr, FALSE);
-    }
+    if (update == OverlayRenderer::Update::kAccepted) Redraw();
     result->Success(flutter::EncodableValue(update == OverlayRenderer::Update::kAccepted));
     return;
   }
   if (method == "overlay.clearFrame") {
     renderer_.Clear();
-    if (window_) InvalidateRect(window_, nullptr, FALSE);
+    Redraw();
     result->Success();
     return;
   }
@@ -295,7 +359,21 @@ void OverlayHandler::HandleMethodCall(
       result->Error("invalid_style", "Expected a text scale and contrast flag.");
       return;
     }
-    if (window_) InvalidateRect(window_, nullptr, FALSE);
+    Redraw();
+    result->Success();
+    return;
+  }
+  if (method == "overlay.setColors") {
+    if (!renderer_.SetColors(call.arguments())) {
+      result->Error("invalid_style", "Expected two colors and an opacity.");
+      return;
+    }
+    translucent_failed_ = false;
+    Redraw();
+    if (translucent_failed_) {
+      result->Error("overlay_style_failed", "Cannot show a translucent background.");
+      return;
+    }
     result->Success();
     return;
   }
