@@ -435,9 +435,9 @@ void OverlayHandler::HandleMethodCall(
   if (method == "overlay.attachMonitor") {
     // An HMONITOR as an integer, which arrives as int32 when it is small.
     const auto* value = call.arguments();
-    const auto* small = value ? std::get_if<int32_t>(value) : nullptr;
-    const auto* large = value ? std::get_if<int64_t>(value) : nullptr;
-    const int64_t handle = small ? *small : large ? *large : 0;
+    const auto* int32 = value ? std::get_if<int32_t>(value) : nullptr;
+    const auto* int64 = value ? std::get_if<int64_t>(value) : nullptr;
+    const int64_t handle = int32 ? *int32 : int64 ? *int64 : 0;
     if (!AttachMonitor(reinterpret_cast<HMONITOR>(static_cast<intptr_t>(handle)))) {
       result->Error("invalid_target", "Target must be a connected monitor.");
       return;
