@@ -83,7 +83,8 @@
 | 값 | 내용 |
 | --- | --- |
 | `result.frameId` | 프레임 번호. 계속 증가한다 |
-| `result.items` | `text`, `translatedText`, `box`(전체 프레임 기준 픽셀), `confidence` |
+| `result.items` | `text`, `translatedText`, `box`(전체 프레임 기준 픽셀), `confidence`, `language`(원문 언어 코드) |
+| `result.detectedLanguage` | 가장 많은 문장에서 판별된 언어 코드. 자동 감지로 번역하는 동안 화면에 표시한다. 없으면 null |
 | `result.captureInfo` | `targetHandle`(HWND 또는 HMONITOR), 프레임 크기, `targetBounds`, `dpi` |
 
 - `result`가 `null`이거나 `items`가 비어 있으면 오버레이를 비운다.

@@ -1,4 +1,5 @@
 import 'package:albino_client/features/overlay/translation_session.dart';
+import 'package:albino_client/features/settings/domain/translation_mode.dart';
 import 'package:albino_client/features/translator/desktop_panels.dart';
 import 'package:albino_client/features/translator/desktop_style.dart';
 import 'package:albino_client/features/translator/floating_control_panel.dart';
@@ -26,7 +27,9 @@ class CompactPopup extends StatelessWidget {
     this.onClose,
     this.onDrag,
     required this.source,
+    this.languages = '영어 → 한국어',
     required this.mode,
+    this.captions,
     required this.hasRegion,
     required this.onSourceChanged,
     required this.onModeChanged,
@@ -56,10 +59,16 @@ class CompactPopup extends StatelessWidget {
   final int? reused;
   final VoidCallback? onCollapse, onClose, onDrag;
   final String source;
-  final String mode;
+
+  /// Source and target shown while translating.
+  final String languages;
+  final TranslationMode mode;
+
+  /// Captions of the PC sound, or null when the sound is not translated.
+  final Widget? captions;
   final bool hasRegion;
   final ValueChanged<String> onSourceChanged;
-  final ValueChanged<String> onModeChanged;
+  final ValueChanged<TranslationMode> onModeChanged;
   final ValueChanged<bool> onRegionChanged;
   final VoidCallback onSettings;
   final VoidCallback onStart;
@@ -118,12 +127,12 @@ class CompactPopup extends StatelessWidget {
     original: original,
     note: null,
     target: target ?? '선택한 창',
-    languages: '영어 → 한국어',
+    languages: languages,
     sentences: sentences,
     latency: latency,
     reused: reused,
     onSettings: onSettings,
-    onOriginal: busy ? null : onOriginal,
+    onOriginal: busy || !mode.usesScreen ? null : onOriginal,
     speech: speech,
     onSpeech: onSpeech,
     onPauseToggle: busy
@@ -135,6 +144,7 @@ class CompactPopup extends StatelessWidget {
     onCollapse: onCollapse,
     onClose: onClose,
     onDrag: onDrag,
+    captions: captions,
     errorNotice: errorNotice,
   );
 
@@ -290,7 +300,7 @@ class CompactPopup extends StatelessWidget {
           ),
           child: Row(
             children: [
-              for (final value in const ['화면 글자', '영상 자막', '둘 다'])
+              for (final value in TranslationMode.values)
                 Expanded(
                   child: Material(
                     color: mode == value ? Colors.white : Colors.transparent,
@@ -301,7 +311,7 @@ class CompactPopup extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 4),
                         child: Text(
-                          value,
+                          value.label,
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 12,
@@ -322,21 +332,27 @@ class CompactPopup extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 14),
-      _ToggleRow(
-        title: '영역 직접 지정',
-        subtitle: '드래그한 영역 안의 글자만 번역해요',
-        value: hasRegion,
-        onChanged: onRegionChanged,
-      ),
-      const SizedBox(height: 12),
-      _ToggleRow(
-        title: '음성으로 듣기',
-        subtitle: '번역문을 소리로 읽어요',
-        value: speech,
-        onChanged: (_) => onSpeech(),
-      ),
-      const SizedBox(height: 9),
-      const _Hint('보이는 화면만 잠깐 분석하고, 저장하지 않아요.'),
+      if (mode.usesScreen) ...[
+        _ToggleRow(
+          title: '영역 직접 지정',
+          subtitle: '드래그한 영역 안의 글자만 번역해요',
+          value: hasRegion,
+          onChanged: onRegionChanged,
+        ),
+        const SizedBox(height: 12),
+        _ToggleRow(
+          title: '음성으로 듣기',
+          subtitle: '번역문을 소리로 읽어요',
+          value: speech,
+          onChanged: (_) => onSpeech(),
+        ),
+        const SizedBox(height: 9),
+        const _Hint('보이는 화면만 잠깐 분석하고, 저장하지 않아요.'),
+      ],
+      if (mode.usesAudio) ...[
+        if (mode.usesScreen) const SizedBox(height: 9),
+        const _Hint('영상 자막은 영어 음성만 번역해요. 소리는 저장하지 않아요.'),
+      ],
     ],
   );
 }

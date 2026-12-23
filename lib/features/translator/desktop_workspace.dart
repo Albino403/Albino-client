@@ -1,9 +1,12 @@
 import 'dart:math' as math;
 
+import 'package:albino_client/features/captions/presentation/caption_controller.dart';
 import 'package:albino_client/features/capture/domain/captured_frame.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
+import 'package:albino_client/features/settings/domain/translation_mode.dart';
 import 'package:albino_client/features/translation/domain/translation_result.dart';
 import 'package:albino_client/features/translator/broadcast_preview.dart';
+import 'package:albino_client/features/translator/caption_card.dart';
 import 'package:albino_client/features/translator/capture_preview.dart';
 import 'package:albino_client/features/translator/desktop_icons.dart';
 import 'package:albino_client/features/translator/desktop_panels.dart';
@@ -21,6 +24,9 @@ class DesktopWorkspace extends StatelessWidget {
     required this.section,
     required this.onSectionChanged,
     required this.session,
+    required this.mode,
+    required this.onModeChanged,
+    required this.captions,
     required this.source,
     required this.target,
     required this.captureTarget,
@@ -43,6 +49,11 @@ class DesktopWorkspace extends StatelessWidget {
   final DesktopSection section;
   final ValueChanged<DesktopSection> onSectionChanged;
   final TranslationSession session;
+
+  /// What is translated. It can only be changed between sessions.
+  final TranslationMode mode;
+  final ValueChanged<TranslationMode> onModeChanged;
+  final CaptionController captions;
   final String source;
   final String target;
 
@@ -139,14 +150,17 @@ class DesktopWorkspace extends StatelessWidget {
             ),
           DesktopSecondaryButton(
             label: '선택 영역 번역',
-            onPressed: session.busy ? null : onSelectRegion,
+            onPressed: session.busy || !mode.usesScreen ? null : onSelectRegion,
           ),
         ],
       ),
       const SizedBox(height: 16),
       _toolbar(),
-      const SizedBox(height: 12),
-      const SpeechSection(),
+      // Only sentences from the screen are read aloud.
+      if (mode.usesScreen) ...[
+        const SizedBox(height: 12),
+        const SpeechSection(),
+      ],
       if (errorNotice != null) ...[const SizedBox(height: 12), errorNotice!],
       if (controlsError != null) ...[
         const SizedBox(height: 12),
@@ -158,40 +172,45 @@ class DesktopWorkspace extends StatelessWidget {
           '단축키를 켜지 못했어요. 다른 프로그램이 같은 단축키를 쓰고 있을 수 있어요. 번역은 버튼으로 조작할 수 있어요.',
         ),
       ],
-      const SizedBox(height: 16),
-      LayoutBuilder(
-        builder: (context, constraints) {
-          if (constraints.maxWidth < 820) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _previewCard(constraints.maxWidth, viewportHeight),
-                const SizedBox(height: 18),
-                _SentencesCard(active: active, result: result),
-              ],
-            );
-          }
-          return IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: _previewCard(
-                    constraints.maxWidth - 318,
-                    viewportHeight,
-                  ),
-                ),
-                const SizedBox(width: 18),
-                SizedBox(
-                  width: 300,
-                  child: _SentencesCard(active: active, result: result),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
+      if (mode.usesAudio) ...[
+        const SizedBox(height: 16),
+        CaptionCard(captions: captions, state: session.state),
+      ],
+      if (mode.usesScreen) ...[
+        const SizedBox(height: 16),
+        _screenResults(viewportHeight),
+      ],
     ],
+  );
+
+  Widget _screenResults(double viewportHeight) => LayoutBuilder(
+    builder: (context, constraints) {
+      if (constraints.maxWidth < 820) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _previewCard(constraints.maxWidth, viewportHeight),
+            const SizedBox(height: 18),
+            _SentencesCard(active: active, result: result),
+          ],
+        );
+      }
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: _previewCard(constraints.maxWidth - 318, viewportHeight),
+            ),
+            const SizedBox(width: 18),
+            SizedBox(
+              width: 300,
+              child: _SentencesCard(active: active, result: result),
+            ),
+          ],
+        ),
+      );
+    },
   );
 
   Widget _toolbar() => DesktopCard(
@@ -208,10 +227,20 @@ class DesktopWorkspace extends StatelessWidget {
           runSpacing: 8,
           children: [
             switch (session.state) {
+              TranslationState.running
+                  when !mode.usesScreen &&
+                      captions.status == CaptionStatus.failed =>
+                const DesktopBadge(
+                  '자막 오류',
+                  background: DesktopColors.broadcastSoft,
+                  dot: DesktopColors.danger,
+                  foreground: DesktopColors.broadcastDark,
+                ),
               TranslationState.running when waiting => const DesktopBadge(
                 '표시 대기',
               ),
-              TranslationState.running when !session.overlayVisible =>
+              TranslationState.running
+                  when mode.usesScreen && !session.overlayVisible =>
                 const DesktopBadge('번역 숨김'),
               TranslationState.running => const DesktopBadge(
                 '번역 중',
@@ -228,6 +257,13 @@ class DesktopWorkspace extends StatelessWidget {
               ),
               _ => const DesktopBadge('대기 중'),
             },
+            if (active)
+              _ToolbarField(label: '번역 대상', value: mode.label)
+            else
+              _ModePicker(
+                mode: mode,
+                onChanged: session.busy ? null : onModeChanged,
+              ),
             _ToolbarField(label: '캡처 대상', value: captureTarget ?? '선택 전'),
             _ToolbarField(label: '언어', value: '$source → $target'),
           ],
@@ -236,20 +272,22 @@ class DesktopWorkspace extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (active) ...[
-              const Text(
-                '원본 보기',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-              ),
-              const SizedBox(width: 8),
-              WindowsToggle(
-                label: '원본 보기',
-                value: session.original,
-                color: DesktopColors.personal,
-                onChanged: session.busy
-                    ? null
-                    : (_) => session.toggleOriginal(),
-              ),
-              const SizedBox(width: 10),
+              if (mode.usesScreen) ...[
+                const Text(
+                  '원본 보기',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                ),
+                const SizedBox(width: 8),
+                WindowsToggle(
+                  label: '원본 보기',
+                  value: session.original,
+                  color: DesktopColors.personal,
+                  onChanged: session.busy
+                      ? null
+                      : (_) => session.toggleOriginal(),
+                ),
+                const SizedBox(width: 10),
+              ],
               DesktopSecondaryButton(
                 label: session.state == TranslationState.paused ? '재개' : '일시정지',
                 onPressed: session.busy
@@ -265,11 +303,13 @@ class DesktopWorkspace extends StatelessWidget {
                 onPressed: session.busy ? null : session.stop,
               ),
             ] else ...[
-              DesktopSecondaryButton(
-                label: captureTarget == null ? '대상 창 선택' : '대상 변경',
-                onPressed: session.busy ? null : onChooseTarget,
-              ),
-              const SizedBox(width: 10),
+              if (mode.usesScreen) ...[
+                DesktopSecondaryButton(
+                  label: captureTarget == null ? '대상 창 선택' : '대상 변경',
+                  onPressed: session.busy ? null : onChooseTarget,
+                ),
+                const SizedBox(width: 10),
+              ],
               FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: DesktopColors.personal,
@@ -549,6 +589,41 @@ class _NavigationItem extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ModePicker extends StatelessWidget {
+  const _ModePicker({required this.mode, required this.onChanged});
+
+  final TranslationMode mode;
+  final ValueChanged<TranslationMode>? onChanged;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    explicitChildNodes: true,
+    label: '번역 대상',
+    child: SegmentedButton<TranslationMode>(
+      showSelectedIcon: false,
+      style: SegmentedButton.styleFrom(
+        minimumSize: const Size(0, 36),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        selectedBackgroundColor: DesktopColors.personalSoft,
+        selectedForegroundColor: DesktopColors.personalDark,
+        side: const BorderSide(color: DesktopColors.borderStrong),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        textStyle: const TextStyle(fontFamily: 'Noto Sans KR', fontSize: 13),
+      ),
+      segments: [
+        for (final value in TranslationMode.values)
+          ButtonSegment(value: value, label: Text(value.label)),
+      ],
+      selected: {mode},
+      onSelectionChanged: onChanged == null
+          ? null
+          : (selected) => onChanged!(selected.single),
+    ),
+  );
 }
 
 class _ToolbarField extends StatelessWidget {
