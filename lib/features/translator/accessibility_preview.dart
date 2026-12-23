@@ -108,7 +108,7 @@ class _AccessibilityPreviewState extends State<AccessibilityPreview> {
       _pair(_speechCard(), _supportCard()),
       const SizedBox(height: 12),
       const Text(
-        '음성 자막은 화면 상태만 보여주는 예시예요. 음성 읽기는 미리 듣기로 들어볼 수 있지만, 개인 번역의 번역문은 아직 연결되지 않아 읽지 않아요.',
+        '음성 자막은 화면 상태만 보여주는 예시예요. 음성 읽기를 켜면 개인 번역에서 새로 나온 번역문을 읽어요.',
         style: TextStyle(fontSize: 12, color: DesktopColors.textSecondary),
       ),
     ],

@@ -348,6 +348,52 @@ void main() {
     });
   }
 
+  Future<void> press(WidgetTester tester, String command) async {
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      channel.name,
+      const StandardMethodCodec().encodeMethodCall(
+        MethodCall('control.command', command),
+      ),
+      null,
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('shortcuts control a translation and end with it', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    expect(methods(), isNot(contains('hotkey.register')));
+    await start(tester);
+    expect(methods().where((m) => m == 'hotkey.register'), hasLength(1));
+    await press(tester, 'pauseToggle');
+    expect(find.text('일시정지'), findsOneWidget);
+    expect(find.text('재개'), findsOneWidget);
+    await press(tester, 'pauseToggle');
+    await press(tester, 'visibility');
+    expect(find.text('번역 숨김'), findsOneWidget);
+    await press(tester, 'visibility');
+    expect(find.text('번역 중'), findsOneWidget);
+    expect(methods(), isNot(contains('hotkey.unregister')));
+    await press(tester, 'stop');
+    expect(find.text('대기 중'), findsOneWidget);
+    expect(methods().where((m) => m == 'hotkey.register'), hasLength(1));
+    expect(methods().where((m) => m == 'hotkey.unregister'), hasLength(1));
+  });
+
+  testWidgets('a shortcut conflict is explained once', (tester) async {
+    await pumpApp(tester);
+    errors['hotkey.register'] = 'hotkey_registration_failed';
+    await start(tester);
+    await tester.pump(tick);
+    await tester.pump(tick);
+    expect(find.textContaining('단축키를 켜지 못했어요'), findsOneWidget);
+    expect(methods().where((m) => m == 'hotkey.register'), hasLength(1));
+    await tester.tap(find.text('종료'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('단축키를 켜지 못했어요'), findsNothing);
+  });
+
   testWidgets('a failed window list can be loaded again', (tester) async {
     await pumpApp(tester);
     errors['capture.listTargets'] = 'capture_failed';
