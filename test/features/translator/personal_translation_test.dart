@@ -393,6 +393,31 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    /// Waits for the file itself, because Windows can keep a file that was
+    /// just replaced locked for a moment.
+    Future<void> until(WidgetTester tester, bool Function() done) async {
+      for (var i = 0; i < 500; i++) {
+        try {
+          if (done()) {
+            await tester.pumpAndSettle();
+            return;
+          }
+        } on FileSystemException {
+          // Not written yet, or still locked.
+        }
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+      fail('The file did not reach the expected state.');
+    }
+
+    Future<void> untilSaved(WidgetTester tester, String value) => until(
+      tester,
+      () => file('settings.json').readAsStringSync().contains(value),
+    );
+
     Future<void> openSettings(WidgetTester tester) async {
       await tester.tap(find.text('설정'));
       await tester.pumpAndSettle();
@@ -407,21 +432,21 @@ void main() {
       await tester.tap(toggle);
       await tester.pumpAndSettle();
       await tester.tap(find.text('적용'));
-      await settle(tester);
+      await untilSaved(tester, '"saveHistory":true');
     }
 
     testWidgets('chosen settings are kept for the next run', (tester) async {
       await pumpApp(tester, dataDirectory: directory);
       expect(find.text('자동 감지 · 영어 → 한국어'), findsOneWidget);
       await tester.tap(find.text('둘 다'));
-      await settle(tester);
+      await untilSaved(tester, '"mode":"both"');
       await openSettings(tester);
       await tester.tap(find.byKey(const ValueKey('settings-source')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('영어').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('적용'));
-      await settle(tester);
+      await untilSaved(tester, '"sourceLanguage":"en"');
 
       final saved = await tester.runAsync(SettingsStore(directory).load);
       expect(saved!.source, SourceLanguage.english);
@@ -445,10 +470,14 @@ void main() {
       await pumpApp(tester, dataDirectory: directory);
       await turnOnHistory(tester);
       await start(tester);
-      await settle(tester);
-      final entry =
-          (jsonDecode(file('history.json').readAsStringSync()) as List).single
-              as Map;
+      late List<Object?> entries;
+      await until(tester, () {
+        entries =
+            jsonDecode(file('history.json').readAsStringSync())
+                as List<Object?>;
+        return true;
+      });
+      final entry = entries.single! as Map;
       // No image is kept, only the sentence and its time.
       expect(entry.keys, ['text', 'translatedText', 'translatedAt']);
       expect(entry['translatedText'], '게임 시작');
@@ -462,9 +491,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('게임 시작'), findsOneWidget);
       await tester.tap(find.text('모두 삭제'));
-      await settle(tester);
+      await until(tester, () => !file('history.json').existsSync());
       expect(find.text('저장한 번역이 없어요.'), findsOneWidget);
-      expect(file('history.json').existsSync(), isFalse);
       await tester.tap(find.text('돌아가기'));
       await tester.pumpAndSettle();
       expect(find.text('오버레이 설정'), findsOneWidget);
