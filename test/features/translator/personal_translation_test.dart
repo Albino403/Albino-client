@@ -604,6 +604,14 @@ void main() {
       expect(sent(), isEmpty);
 
       Future<void> apply() async {
+        // The same values are saved again, so an earlier file would look like
+        // the new one while that is still being written.
+        await until(tester, () {
+          if (file('settings.json').existsSync()) {
+            file('settings.json').deleteSync();
+          }
+          return true;
+        });
         await openSettings(tester);
         await tester.enterText(
           find.byKey(const ValueKey('settings-text-color')),
