@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:albino_client/features/captions/presentation/caption_controller.dart';
+import 'package:albino_client/features/captions/presentation/video_captions.dart';
 import 'package:albino_client/features/capture/domain/captured_frame.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
 import 'package:albino_client/features/settings/domain/translation_mode.dart';
@@ -27,6 +28,7 @@ class DesktopWorkspace extends StatelessWidget {
     required this.mode,
     required this.onModeChanged,
     required this.captions,
+    required this.videoCaptions,
     required this.source,
     required this.target,
     required this.captureTarget,
@@ -54,6 +56,7 @@ class DesktopWorkspace extends StatelessWidget {
   final TranslationMode mode;
   final ValueChanged<TranslationMode> onModeChanged;
   final CaptionController captions;
+  final VideoCaptions videoCaptions;
   final String source;
   final String target;
 
@@ -174,7 +177,11 @@ class DesktopWorkspace extends StatelessWidget {
       ],
       if (mode.usesAudio) ...[
         const SizedBox(height: 16),
-        CaptionCard(captions: captions, state: session.state),
+        CaptionCard(
+          captions: captions,
+          video: videoCaptions,
+          state: session.state,
+        ),
       ],
       if (mode.usesScreen) ...[
         const SizedBox(height: 16),

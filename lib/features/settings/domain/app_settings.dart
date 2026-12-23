@@ -8,6 +8,7 @@ final class AppSettings {
     this.source = SourceLanguage.automatic,
     this.saveHistory = false,
     this.colors = const OverlayColors(),
+    this.dualCaptions = false,
   });
 
   /// 알 수 없는 값은 기본값으로 바꾼다.
@@ -27,6 +28,7 @@ final class AppSettings {
       ),
       saveHistory: json['saveHistory'] == true,
       colors: OverlayColors.fromJson(json['overlayColors']),
+      dualCaptions: json['dualCaptions'] == true,
     );
   }
 
@@ -39,17 +41,22 @@ final class AppSettings {
   /// 번역 글자색, 배경색과 배경 불투명도. (SET-06, SET-07)
   final OverlayColors colors;
 
+  /// 영상 자막에 원문도 함께 보여줄지 여부. (STT-05)
+  final bool dualCaptions;
+
   AppSettings copyWith({
     TranslationMode? mode,
     SourceLanguage? source,
     bool? saveHistory,
     OverlayColors? colors,
+    bool? dualCaptions,
   }) {
     return AppSettings(
       mode: mode ?? this.mode,
       source: source ?? this.source,
       saveHistory: saveHistory ?? this.saveHistory,
       colors: colors ?? this.colors,
+      dualCaptions: dualCaptions ?? this.dualCaptions,
     );
   }
 
@@ -58,5 +65,6 @@ final class AppSettings {
     'sourceLanguage': source.code,
     'saveHistory': saveHistory,
     'overlayColors': colors.toJson(),
+    'dualCaptions': dualCaptions,
   };
 }

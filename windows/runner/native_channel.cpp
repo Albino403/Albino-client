@@ -13,6 +13,7 @@ namespace {
 
 constexpr char kChannelName[] = "albino/native";
 constexpr char kAudioMethodPrefix[] = "audio.";
+constexpr char kCaptionMethodPrefix[] = "caption.";
 constexpr char kCaptureMethodPrefix[] = "capture.";
 constexpr char kPlatformMethodPrefix[] = "platform.";
 constexpr char kSpeechMethodPrefix[] = "speech.";
@@ -98,6 +99,10 @@ void NativeChannel::HandleMethodCall(
     }
     if (StartsWith(method_call.method_name(), kAudioMethodPrefix)) {
       audio_handler_.HandleMethodCall(method_call, result.get());
+      return;
+    }
+    if (StartsWith(method_call.method_name(), kCaptionMethodPrefix)) {
+      caption_handler_.HandleMethodCall(method_call, result.get());
       return;
     }
     if (StartsWith(method_call.method_name(), kSpeechMethodPrefix)) {

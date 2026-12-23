@@ -20,6 +20,7 @@ class TranslationSettings {
     this.backgroundColor = const Color(0xff171b27),
     this.opacity = 1,
     this.saveHistory = false,
+    this.dualCaptions = false,
   });
 
   final String source;
@@ -32,6 +33,9 @@ class TranslationSettings {
   /// Whether the user agreed to keep translated sentences on this PC.
   final bool saveHistory;
 
+  /// Whether captions over a video also show the original sentence.
+  final bool dualCaptions;
+
   TranslationSettings copyWith({
     String? source,
     String? target,
@@ -40,6 +44,7 @@ class TranslationSettings {
     Color? backgroundColor,
     double? opacity,
     bool? saveHistory,
+    bool? dualCaptions,
   }) => TranslationSettings(
     source: source ?? this.source,
     target: target ?? this.target,
@@ -48,6 +53,7 @@ class TranslationSettings {
     backgroundColor: backgroundColor ?? this.backgroundColor,
     opacity: opacity ?? this.opacity,
     saveHistory: saveHistory ?? this.saveHistory,
+    dualCaptions: dualCaptions ?? this.dualCaptions,
   );
 }
 
@@ -398,6 +404,16 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                         ),
                       ],
                       const SizedBox(height: 24),
+                      _switchRow(
+                        key: 'settings-dual-captions',
+                        title: '이중 자막',
+                        description: '영상 자막에 영어 원문과 번역을 함께 보여줘요.',
+                        value: _draft.dualCaptions,
+                        onChanged: (value) => setState(
+                          () => _draft = _draft.copyWith(dualCaptions: value),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
                       const Text(
                         '단축키',
                         style: TextStyle(
@@ -544,37 +560,50 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
   Widget _historySection(VoidCallback onOpenHistory) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      MergeSemantics(
-        child: Row(
-          children: [
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '번역 기록 저장',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    '켜 두면 원문과 번역문을 이 PC에만 저장해요. 화면 이미지는 저장하지 않아요.',
-                    style: TextStyle(fontSize: 12, color: _muted),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Switch(
-              key: const ValueKey('settings-save-history'),
-              value: _draft.saveHistory,
-              onChanged: (value) =>
-                  setState(() => _draft = _draft.copyWith(saveHistory: value)),
-            ),
-          ],
-        ),
+      _switchRow(
+        key: 'settings-save-history',
+        title: '번역 기록 저장',
+        description: '켜 두면 원문과 번역문을 이 PC에만 저장해요. 화면 이미지는 저장하지 않아요.',
+        value: _draft.saveHistory,
+        onChanged: (value) =>
+            setState(() => _draft = _draft.copyWith(saveHistory: value)),
       ),
       TextButton(onPressed: onOpenHistory, child: const Text('번역 기록 보기')),
     ],
+  );
+
+  Widget _switchRow({
+    required String key,
+    required String title,
+    required String description,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) => MergeSemantics(
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                description,
+                style: const TextStyle(fontSize: 12, color: _muted),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        Switch(key: ValueKey(key), value: value, onChanged: onChanged),
+      ],
+    ),
   );
 
   double get _contrastRatio {

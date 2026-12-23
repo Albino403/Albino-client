@@ -22,6 +22,7 @@ void main() {
         mode: TranslationMode.both,
         source: SourceLanguage.english,
         saveHistory: true,
+        dualCaptions: true,
         colors: OverlayColors(
           text: Color(0xffff0000),
           background: Color(0xff00ff00),
@@ -33,6 +34,7 @@ void main() {
     expect(settings.mode, TranslationMode.both);
     expect(settings.source, SourceLanguage.english);
     expect(settings.saveHistory, isTrue);
+    expect(settings.dualCaptions, isTrue);
     expect(settings.colors.toJson(), {
       'textColor': 0xff0000,
       'backgroundColor': 0x00ff00,
@@ -49,6 +51,7 @@ void main() {
     final settings = await SettingsStore(directory).load();
     expect(settings.source, SourceLanguage.automatic);
     expect(settings.saveHistory, isFalse);
+    expect(settings.dualCaptions, isFalse);
     expect(settings.colors, const OverlayColors());
   });
 }
