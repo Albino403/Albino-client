@@ -16,6 +16,8 @@ class FlutterControlWindow : public Win32Window {
   ~FlutterControlWindow() override;
   bool Show();
   void Hide();
+  // Moves away from the main window's controls after its bounds change.
+  void OwnerResized();
   bool SetState(const std::string& state);
   bool Sync(const flutter::EncodableValue* value);
 
@@ -26,6 +28,8 @@ class FlutterControlWindow : public Win32Window {
                          LPARAM lparam) noexcept override;
 
  private:
+  void Place(UINT flags);
+  bool moved_ = false;
   HWND owner_;
   std::function<void(const char*)> command_;
   int64_t revision_ = 0;
