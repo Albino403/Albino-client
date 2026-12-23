@@ -15,6 +15,7 @@
 #include "audio_handler.h"
 #include "capture_session_handler.h"
 #include "speech_handler.h"
+#include "stream_handler.h"
 
 class NativeChannel {
  public:
@@ -38,6 +39,7 @@ class NativeChannel {
   AudioHandler audio_handler_;
   CaptureSessionHandler capture_session_handler_;
   SpeechHandler speech_handler_;
+  StreamHandler stream_handler_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
 };
 

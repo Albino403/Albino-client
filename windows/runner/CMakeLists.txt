@@ -24,6 +24,10 @@ add_executable(${BINARY_NAME} WIN32
   "speech_handler.cpp"
   "stream_audio.cpp"
   "stream_compositor.cpp"
+  "stream_encoder.cpp"
+  "stream_handler.cpp"
+  "stream_output.cpp"
+  "stream_session.cpp"
   "utils.cpp"
   "win32_window.cpp"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
@@ -59,6 +63,7 @@ target_link_libraries(${BINARY_NAME} PRIVATE
   "dwrite.lib"
   "shcore.lib"
   "windowsapp.lib"
+  "winmm.lib"
   "windowscodecs.lib"
 )
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
