@@ -17,11 +17,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
-              child: HomeLanding(
-                onPersonal: () {},
-                onBroadcast: () {},
-                onAccessibility: () {},
-              ),
+              child: HomeLanding(onPersonal: () {}, onBroadcast: () {}),
             ),
           ),
         ),
@@ -32,19 +28,15 @@ void main() {
       final broadcast = tester.getRect(
         find.byKey(const ValueKey('home-broadcast-card')),
       );
-      final accessibility = tester.getRect(
-        find.byKey(const ValueKey('home-accessibility-card')),
-      );
       expect(personal.overlaps(broadcast), isFalse);
-      expect(broadcast.overlaps(accessibility), isFalse);
-      if (scenario.width == 1004) expect(personal.top, accessibility.top);
       if (scenario.sideBySide) {
         expect(personal.top, broadcast.top);
         expect(personal.right, lessThan(broadcast.left));
       } else {
         expect(personal.bottom, lessThan(broadcast.top));
       }
-      expect(find.text('청각장애인을 위한 음성 자막'), findsOneWidget);
+      expect(find.text('번역문 음성으로 듣기'), findsOneWidget);
+      expect(find.text('접근성'), findsNothing);
       expect(find.text('OBS 연동'), findsNothing);
       expect(find.text('UI 흐름 미리보기'), findsNothing);
       expect(tester.takeException(), isNull);

@@ -15,6 +15,8 @@ class FloatingControlPanel extends StatelessWidget {
     this.reused,
     required this.onSettings,
     required this.onOriginal,
+    required this.speech,
+    required this.onSpeech,
     required this.onPauseToggle,
     required this.onStop,
     this.onCollapse,
@@ -33,12 +35,17 @@ class FloatingControlPanel extends StatelessWidget {
   final String target;
   final String languages;
 
-  /// Null hides the results, for a window that does not receive them.
+  /// Null for a window that does not receive the results. An example shows
+  /// only their number.
   final List<(String, String)>? sentences;
   final Duration? latency;
   final int? reused;
   final VoidCallback onSettings;
   final VoidCallback? onOriginal;
+
+  /// Whether translations are read aloud.
+  final bool speech;
+  final VoidCallback onSpeech;
   final VoidCallback? onPauseToggle;
   final VoidCallback? onStop;
   final VoidCallback? onCollapse;
@@ -215,38 +222,14 @@ class FloatingControlPanel extends StatelessWidget {
         ),
       ],
       const SizedBox(height: 16),
-      Row(
-        children: [
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '원본 보기',
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.4,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                Text(
-                  '번역 레이어를 잠깐 숨겨요',
-                  style: TextStyle(
-                    fontSize: 11,
-                    height: 1.45,
-                    color: WindowsColors.faint,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          WindowsToggle(
-            label: '원본 보기',
-            value: original,
-            onChanged: onOriginal == null ? null : (_) => onOriginal!(),
-          ),
-        ],
+      _toggle(
+        '원본 보기',
+        '번역 레이어를 잠깐 숨겨요',
+        original,
+        onOriginal == null ? null : (_) => onOriginal!(),
       ),
+      const SizedBox(height: 14),
+      _toggle('음성으로 듣기', '번역문을 소리로 읽어요', speech, (_) => onSpeech()),
       const SizedBox(height: 15),
       Text(
         paused
@@ -260,11 +243,11 @@ class FloatingControlPanel extends StatelessWidget {
           color: paused ? WindowsColors.warning : WindowsColors.muted,
         ),
       ),
-      if (sentences case final sentences?) ...[
+      if (sentences case final sentences? when note == null) ...[
         const SizedBox(height: 15),
-        Text(
-          note == null ? '최근 번역 결과' : '최근 번역 결과 · 예시',
-          style: const TextStyle(
+        const Text(
+          '최근 번역 결과',
+          style: TextStyle(
             fontSize: 12,
             height: 1.4,
             color: WindowsColors.muted,
@@ -309,6 +292,40 @@ class FloatingControlPanel extends StatelessWidget {
             ),
           ),
       ],
+    ],
+  );
+
+  Widget _toggle(
+    String title,
+    String detail,
+    bool value,
+    ValueChanged<bool>? onChanged,
+  ) => Row(
+    children: [
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 13,
+                height: 1.4,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Text(
+              detail,
+              style: const TextStyle(
+                fontSize: 11,
+                height: 1.45,
+                color: WindowsColors.faint,
+              ),
+            ),
+          ],
+        ),
+      ),
+      WindowsToggle(label: title, value: value, onChanged: onChanged),
     ],
   );
 }
