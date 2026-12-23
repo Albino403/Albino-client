@@ -1,8 +1,11 @@
 import 'dart:math' as math;
 
+import 'package:albino_client/features/capture/domain/captured_frame.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
+import 'package:albino_client/features/translation/domain/translation_result.dart';
 import 'package:albino_client/features/translator/accessibility_preview.dart';
 import 'package:albino_client/features/translator/broadcast_preview.dart';
+import 'package:albino_client/features/translator/capture_preview.dart';
 import 'package:albino_client/features/translator/desktop_icons.dart';
 import 'package:albino_client/features/translator/desktop_panels.dart';
 import 'package:albino_client/features/translator/home_landing.dart';
@@ -21,7 +24,8 @@ class DesktopWorkspace extends StatelessWidget {
     required this.source,
     required this.target,
     required this.captureTarget,
-    required this.region,
+    required this.frame,
+    required this.result,
     required this.onSettings,
     required this.onSelectRegion,
     required this.onChooseTarget,
@@ -42,7 +46,10 @@ class DesktopWorkspace extends StatelessWidget {
 
   /// The chosen window, or null before the user picks one.
   final String? captureTarget;
-  final Rect? region;
+
+  /// The latest translated frame and its result, or null before the first one.
+  final CapturedFrame? frame;
+  final TranslationResult? result;
   final VoidCallback onSettings;
   final VoidCallback onSelectRegion;
   final VoidCallback onChooseTarget;
@@ -127,7 +134,10 @@ class DesktopWorkspace extends StatelessWidget {
               onPressed: onFlowPreview,
               child: const Text('개발 진단 · UI 흐름'),
             ),
-          DesktopSecondaryButton(label: '선택 영역 번역', onPressed: onSelectRegion),
+          DesktopSecondaryButton(
+            label: '선택 영역 번역',
+            onPressed: session.busy ? null : onSelectRegion,
+          ),
         ],
       ),
       const SizedBox(height: 16),
@@ -146,7 +156,7 @@ class DesktopWorkspace extends StatelessWidget {
               children: [
                 _previewCard(constraints.maxWidth, viewportHeight),
                 const SizedBox(height: 18),
-                _SentencesCard(active: active),
+                _SentencesCard(active: active, result: result),
               ],
             );
           }
@@ -161,7 +171,10 @@ class DesktopWorkspace extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 18),
-                SizedBox(width: 300, child: _SentencesCard(active: active)),
+                SizedBox(
+                  width: 300,
+                  child: _SentencesCard(active: active, result: result),
+                ),
               ],
             ),
           );
@@ -185,7 +198,7 @@ class DesktopWorkspace extends StatelessWidget {
           children: [
             switch (session.state) {
               TranslationState.running => const DesktopBadge(
-                '번역 중 · 테스트',
+                '번역 중',
                 background: DesktopColors.accessibilitySoft,
                 dot: DesktopColors.accessibility,
                 foreground: DesktopColors.text,
@@ -263,42 +276,52 @@ class DesktopWorkspace extends StatelessWidget {
   /// Page padding, header, toolbar, gaps and the preview title around the scene.
   static const _previewChrome = 243.0;
 
-  Widget _previewCard(double cardWidth, double viewportHeight) => DesktopCard(
-    padding: EdgeInsets.zero,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(
-          height: 52,
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '화면 미리보기',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+  Widget _previewCard(double cardWidth, double viewportHeight) {
+    final size = Size(
+      cardWidth - 2,
+      math.min(
+        (cardWidth - 2) * 460 / 686,
+        math.max(390, viewportHeight - _previewChrome),
+      ),
+    );
+    return DesktopCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 52,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      '화면 미리보기',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
-                ),
-                DesktopBadge('예시 화면 · 실제 캡처 연결 전'),
-              ],
+                  if (!active) const DesktopBadge('예시 화면'),
+                ],
+              ),
             ),
           ),
-        ),
-        TranslationPreview(
-          size: Size(
-            cardWidth - 2,
-            math.min(
-              (cardWidth - 2) * 460 / 686,
-              math.max(390, viewportHeight - _previewChrome),
-            ),
-          ),
-          showOriginal: !active || session.original,
-          region: region,
-        ),
-      ],
-    ),
-  );
+          if (active)
+            CapturePreview(
+              size: size,
+              frame: frame,
+              result: result,
+              showOriginal: session.original,
+            )
+          else
+            TranslationPreview(size: size, showOriginal: true),
+        ],
+      ),
+    );
+  }
 }
 
 class _Sidebar extends StatelessWidget {
@@ -537,12 +560,17 @@ class _ToolbarField extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 2),
-      Text(
-        value,
-        style: const TextStyle(
-          fontSize: 14,
-          height: 20 / 14,
-          fontWeight: FontWeight.w700,
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 240),
+        child: Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 14,
+            height: 20 / 14,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
     ],
@@ -550,15 +578,21 @@ class _ToolbarField extends StatelessWidget {
 }
 
 class _SentencesCard extends StatelessWidget {
-  const _SentencesCard({required this.active});
+  const _SentencesCard({required this.active, required this.result});
 
   final bool active;
+  final TranslationResult? result;
 
-  static const _examples = [
-    ('간판 · 화면 중앙 왼쪽', 'ITEM SHOP', '아이템 상점'),
-    ('퀘스트 · 화면 오른쪽 상단', 'Find the village', '마을 찾기'),
-    ('NPC 대화 · 화면 오른쪽 하단', 'Welcome, adventurer!', '환영합니다, 모험가님!'),
-  ];
+  /// Keeps a screen full of text from stretching the page.
+  static const _maxShown = 20;
+
+  String? get _message {
+    if (!active) return '번역을 시작하면 인식한 문장이 표시됩니다.';
+    final result = this.result;
+    if (result == null) return '번역 결과를 기다리고 있어요.';
+    if (result.items.isEmpty) return '화면에서 번역한 글자가 없어요.';
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) => DesktopCard(
@@ -582,9 +616,9 @@ class _SentencesCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (active)
+                if (active && result != null)
                   Text(
-                    '예시 ${_examples.length}개',
+                    '${result!.items.length}개',
                     style: const TextStyle(
                       fontSize: 12,
                       height: 17 / 12,
@@ -595,17 +629,26 @@ class _SentencesCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 13),
-            if (!active)
-              const Text(
-                '번역 시작 후 예시 문장이 표시됩니다.',
-                style: TextStyle(
+            if (_message case final message?)
+              Text(
+                message,
+                style: const TextStyle(
                   fontSize: 12,
                   color: DesktopColors.textSecondary,
                 ),
               )
-            else
-              for (final (kind, original, translated) in _examples)
-                _sentence(kind, original, translated),
+            else ...[
+              for (final item in result!.items.take(_maxShown))
+                _sentence(item.text, item.translatedText),
+              if (result!.items.length > _maxShown)
+                Text(
+                  '외 ${result!.items.length - _maxShown}개',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: DesktopColors.textSecondary,
+                  ),
+                ),
+            ],
           ],
         ),
         Container(
@@ -629,7 +672,7 @@ class _SentencesCard extends StatelessWidget {
               SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  '문맥 기반 AI 번역 · 연결 전',
+                  '문맥 기반 AI 번역',
                   style: TextStyle(
                     fontSize: 12,
                     height: 17 / 12,
@@ -645,55 +688,34 @@ class _SentencesCard extends StatelessWidget {
     ),
   );
 
-  Widget _sentence(String kind, String original, String translated) =>
-      Container(
-        margin: const EdgeInsets.only(bottom: 13),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: DesktopColors.background,
-          borderRadius: BorderRadius.circular(9),
+  Widget _sentence(String original, String translated) => Container(
+    margin: const EdgeInsets.only(bottom: 13),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    decoration: BoxDecoration(
+      color: DesktopColors.background,
+      borderRadius: BorderRadius.circular(9),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '원문  $original',
+          style: const TextStyle(
+            fontSize: 12,
+            height: 17 / 12,
+            color: DesktopColors.textSecondary,
+          ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    kind,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      height: 17 / 12,
-                      fontWeight: FontWeight.w500,
-                      color: DesktopColors.textSecondary,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                const DesktopBadge('예시'),
-              ],
-            ),
-            const SizedBox(height: 7),
-            Text(
-              '원문  $original',
-              style: const TextStyle(
-                fontSize: 12,
-                height: 17 / 12,
-                color: DesktopColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 7),
-            Text(
-              translated,
-              style: const TextStyle(
-                fontSize: 14,
-                height: 20 / 14,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+        const SizedBox(height: 7),
+        Text(
+          translated,
+          style: const TextStyle(
+            fontSize: 14,
+            height: 20 / 14,
+            fontWeight: FontWeight.w700,
+          ),
         ),
-      );
+      ],
+    ),
+  );
 }

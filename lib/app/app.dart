@@ -19,6 +19,7 @@ class AlbinoApp extends StatelessWidget {
       theme: AppTheme.light(),
       home: CompactTranslator(
         isDevelopment: config.environment == AppEnvironment.development,
+        apiBaseUrl: config.apiBaseUrl,
       ),
     );
   }

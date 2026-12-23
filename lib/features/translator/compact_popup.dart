@@ -16,6 +16,9 @@ class CompactPopup extends StatelessWidget {
     required this.onStop,
     required this.onOriginal,
     this.target,
+    this.sentences,
+    this.latency,
+    this.reused,
     this.onCollapse,
     this.onClose,
     this.onDrag,
@@ -36,6 +39,11 @@ class CompactPopup extends StatelessWidget {
   final bool busy, original;
   final VoidCallback onPause, onResume, onStop, onOriginal;
   final String? target;
+
+  /// Null when the results are not available to this window.
+  final List<(String, String)>? sentences;
+  final Duration? latency;
+  final int? reused;
   final VoidCallback? onCollapse, onClose, onDrag;
   final String source;
   final String mode;
@@ -97,14 +105,12 @@ class CompactPopup extends StatelessWidget {
   Widget _running() => FloatingControlPanel(
     paused: state == TranslationState.paused,
     original: original,
-    note: '테스트',
-    target: target ?? '테스트 화면',
+    note: null,
+    target: target ?? '선택한 창',
     languages: '영어 → 한국어',
-    sentences: const [
-      ('ITEM SHOP', '아이템 상점'),
-      ('Find the village', '마을 찾기'),
-      ('Welcome, adventurer!', '환영합니다, 모험가님!'),
-    ],
+    sentences: sentences,
+    latency: latency,
+    reused: reused,
     onSettings: onSettings,
     onOriginal: busy ? null : onOriginal,
     onPauseToggle: busy
@@ -203,12 +209,7 @@ class CompactPopup extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             children: [
-              const Expanded(
-                child: Text(
-                  '테스트 모드',
-                  style: TextStyle(fontSize: 11, color: DesktopStyle.muted),
-                ),
-              ),
+              const Spacer(),
               TextButton(onPressed: onCancel, child: const Text('취소')),
               const SizedBox(width: 6),
               FilledButton(

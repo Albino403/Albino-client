@@ -1,35 +1,83 @@
+import 'dart:async';
+
+import 'package:albino_client/core/errors/app_exception.dart';
+import 'package:albino_client/core/network/api_exception.dart';
+import 'package:albino_client/core/platform/native_channel.dart';
+import 'package:albino_client/features/capture/data/capture_session.dart';
+import 'package:albino_client/features/capture/data/capture_target_source.dart';
+import 'package:albino_client/features/capture/domain/capture_target.dart';
+import 'package:albino_client/features/capture/domain/captured_frame.dart';
+import 'package:albino_client/features/capture/presentation/capture_consent_dialog.dart';
+import 'package:albino_client/features/capture/presentation/region_picker.dart';
 import 'package:albino_client/features/overlay/control_shortcuts.dart';
 import 'package:albino_client/features/overlay/floating_controls.dart';
+import 'package:albino_client/features/overlay/live_translation.dart';
 import 'package:albino_client/features/overlay/overlay_poc_screen.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
+import 'package:albino_client/features/settings/domain/translation_mode.dart';
+import 'package:albino_client/features/translation/data/screen_translation_api.dart';
+import 'package:albino_client/features/translation/domain/translation_options.dart';
+import 'package:albino_client/features/translation/domain/translation_result.dart';
+import 'package:albino_client/features/translation/presentation/translation_controller.dart';
 import 'package:albino_client/features/translator/compact_popup.dart';
 import 'package:albino_client/features/translator/desktop_flow_preview.dart';
 import 'package:albino_client/features/translator/desktop_workspace.dart';
-import 'package:albino_client/features/translator/example_dialogs.dart';
 import 'package:albino_client/features/translator/status_card.dart';
+import 'package:albino_client/features/translator/target_dialog.dart';
 import 'package:albino_client/features/translator/translation_preview.dart';
 import 'package:albino_client/features/translator/translation_settings.dart';
 import 'package:flutter/material.dart';
 
 /// Compact desktop workspace based on the popup design.
 class CompactTranslator extends StatefulWidget {
-  const CompactTranslator({required this.isDevelopment, super.key});
+  const CompactTranslator({
+    required this.isDevelopment,
+    this.apiBaseUrl,
+    this.translate,
+    super.key,
+  });
 
   final bool isDevelopment;
+  final Uri? apiBaseUrl;
+
+  /// Replaces the translation server in tests.
+  final TranslateFrame? translate;
 
   @override
   State<CompactTranslator> createState() => _CompactTranslatorState();
 }
 
 class _CompactTranslatorState extends State<CompactTranslator> {
+  final _channel = NativeChannel();
   final _session = TranslationSession();
+  late final _capture = CaptureSession(_channel);
+  late final _api = widget.apiBaseUrl == null
+      ? null
+      : ScreenTranslationApi(baseUrl: widget.apiBaseUrl!);
+  late final _translation = TranslationController(
+    readFrame: _readFrame,
+    translate: widget.translate ?? _api?.translate ?? _translateWithoutServer,
+    deleteSession: _api?.deleteSession ?? (_) async {},
+  );
+  late final _live = LiveTranslation(
+    session: _session,
+    translation: _translation,
+    capture: _capture,
+  );
   late final _floating = FloatingControls(_session);
   ControlShortcuts? _controls;
   String _source = '자동 감지 · 영어';
   TranslationSettings _translationSettings = const TranslationSettings();
   String _mode = '화면 글자';
-  Rect? _region;
-  String? _target;
+  ScreenRect? _region;
+
+  /// The dragged part of the frame that [_region] was made from.
+  Rect? _selection;
+  CaptureTarget? _target;
+  CapturedFrame? _lastFrame;
+  CapturedFrame? _shownFrame;
+  bool _hasConsent = false;
+  bool _choosingRegion = false;
   bool _errorShown = false;
   DesktopSection _section = DesktopSection.home;
 
@@ -42,28 +90,58 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     super.initState();
     _controls = ControlShortcuts(onCommand: _handleCommand);
     _session.addListener(_sessionChanged);
+    // Created here so that it follows the session from the first start.
+    _live;
+    _translation.addListener(_translationChanged);
   }
+
+  Future<CapturedFrame?> _readFrame({
+    int afterFrameId = 0,
+    ScreenRect? region,
+  }) async {
+    final frame = await _capture.readFrame(
+      afterFrameId: afterFrameId,
+      region: region,
+    );
+    return frame == null ? null : _lastFrame = frame;
+  }
+
+  /// One frame is translated at a time, so a new result belongs to the last.
+  void _translationChanged() => setState(() {
+    _shownFrame = _translation.result == null ? null : _lastFrame;
+  });
 
   void _sessionChanged() {
     if (!_active && !_session.busy) _floating.setVisible(false);
     if (_session.busy) return;
     final failed = _session.state == TranslationState.error;
-    if (failed && !_errorShown) _showError();
+    // The region dialog closes by itself first; the error follows it.
+    if (failed && _choosingRegion) return;
+    if (failed && !_errorShown) {
+      _showError(_session.errorCode, fromServer: _live.error is ApiException);
+    }
     _errorShown = failed;
   }
 
-  Future<void> _showError() async {
+  Future<void> _showError(String? code, {bool fromServer = false}) async {
+    final info = StatusInfos.forError(code, fromServer: fromServer);
+    if (info == StatusInfos.targetClosed) {
+      // The handle may be reused by another window.
+      setState(() {
+        _target = null;
+        _region = _selection = null;
+      });
+    }
     final action = await showDialog<StatusAction>(
       context: context,
-      builder: (_) =>
-          StatusDialog(info: StatusInfos.forError(_session.errorCode)),
+      builder: (_) => StatusDialog(info: info),
     );
     if (!mounted) return;
     switch (action) {
       case StatusAction.chooseTarget:
         await _chooseTarget();
       case StatusAction.chooseRegion:
-        await _selectRegion();
+        await _translateRegion();
       case StatusAction.retry:
         await _start();
       case StatusAction.none || null:
@@ -83,33 +161,62 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   void dispose() {
     _controls?.dispose();
     _session.removeListener(_sessionChanged);
+    _translation.removeListener(_translationChanged);
     _floating.dispose();
+    // The API client stays open: its last request deletes the server session.
+    _live.dispose();
+    _translation.dispose();
     _session.dispose();
     super.dispose();
   }
 
   /// The dialog confirms with "번역 시작", so a choice also starts the session.
   Future<void> _chooseTarget() async {
-    final target = await showDialog<String>(
+    if (await _pickTarget()) await _start();
+  }
+
+  Future<bool> _pickTarget() async {
+    final target = await showDialog<CaptureTarget>(
       context: context,
-      builder: (_) => ExampleTargetDialog(initialTarget: _target),
+      builder: (_) => TargetDialog(
+        initialTarget: _target,
+        loadTargets: CaptureTargetSource(_channel).listTargets,
+      ),
     );
-    if (!mounted || target == null) return;
+    if (!mounted || target == null) return false;
     setState(() {
-      if (target != _target) _region = null;
+      if (target.handle != _target?.handle) _region = _selection = null;
       _target = target;
     });
-    _floating.target = target;
-    await _start();
+    _floating.target = target.title;
+    return true;
+  }
+
+  /// Asked once per run, before the first capture. (SET-12)
+  Future<bool> _ensureConsent() async {
+    if (!_hasConsent) {
+      final agreed = await askCaptureConsent(context, TranslationMode.screen);
+      if (!mounted) return false;
+      _hasConsent = agreed;
+    }
+    return _hasConsent;
   }
 
   Future<void> _start() async {
-    if (_target == null) return _chooseTarget();
+    final target = _target;
+    if (target == null) return _chooseTarget();
+    if (!await _ensureConsent()) return;
     // A retry that fails again must be reported again.
     _errorShown = false;
-    // No target window is connected yet, so the test labels must not float
-    // over the desktop. The in-app preview shows the example instead.
-    await _session.start(showOverlay: false);
+    await _live.start(
+      target,
+      region: _region,
+      options: TranslationOptions(
+        source: _source == '영어'
+            ? SourceLanguage.english
+            : SourceLanguage.automatic,
+      ),
+    );
     if (mounted && _active) await _floating.setVisible(true);
   }
 
@@ -117,7 +224,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     _source = '자동 감지 · 영어';
     _translationSettings = _translationSettings.copyWith(source: _source);
     _mode = '화면 글자';
-    _region = null;
+    _region = _selection = null;
     _target = null;
   });
 
@@ -125,16 +232,90 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     if (enabled) {
       _selectRegion();
     } else {
-      setState(() => _region = null);
+      setState(() => _region = _selection = null);
     }
   }
 
-  Future<void> _selectRegion() async {
-    final region = await showDialog<Rect>(
-      context: context,
-      builder: (context) => RegionPreviewDialog(initialRegion: _region),
-    );
-    if (mounted && region != null) setState(() => _region = region);
+  /// Applies a new region at once, restarting a running translation.
+  Future<void> _translateRegion() async {
+    if (!await _selectRegion()) return;
+    if (_active) await _session.stop();
+    if (mounted) await _start();
+  }
+
+  /// Lets the user drag on live frames of the chosen window.
+  Future<bool> _selectRegion() async {
+    if (_target == null && !await _pickTarget()) return false;
+    if (!await _ensureConsent()) return false;
+    final target = _target!;
+    // A running translation already captures the same window.
+    final ownsCapture = !_active;
+    CapturedFrame? frame;
+    AppException? failure;
+    Rect? selected;
+    _choosingRegion = true;
+    try {
+      if (ownsCapture) await _capture.start(target);
+      if (!mounted) return false;
+      selected = await showDialog<Rect>(
+        context: context,
+        builder: (context) => RegionPreviewDialog(
+          initialRegion: _selection,
+          readFrame: () async {
+            try {
+              final next = await _capture.readFrame(
+                afterFrameId: frame?.frameId ?? 0,
+              );
+              if (next != null) frame = next;
+              return next;
+            } on AppException catch (error) {
+              failure = error;
+              rethrow;
+            }
+          },
+        ),
+      );
+    } on AppException catch (error) {
+      failure = error;
+    } finally {
+      _choosingRegion = false;
+      if (ownsCapture) unawaited(_stopCapture());
+    }
+    if (!mounted) return false;
+    if (!ownsCapture && !_active) {
+      // The translation ended while the dialog was open.
+      _sessionChanged();
+      return false;
+    }
+    if (failure case final failure?) {
+      if (ownsCapture) unawaited(_showError(failure.code));
+      return false;
+    }
+    final size = frame;
+    if (selected == null || size == null) return false;
+    final whole = selected == const Rect.fromLTWH(0, 0, 1, 1);
+    final region = whole
+        ? null
+        : regionFromDrag(
+            start: selected.topLeft,
+            end: selected.bottomRight,
+            viewSize: const Size(1, 1),
+            frameWidth: size.frameWidth,
+            frameHeight: size.frameHeight,
+          );
+    setState(() {
+      _region = region;
+      _selection = region == null ? null : selected;
+    });
+    return true;
+  }
+
+  Future<void> _stopCapture() async {
+    try {
+      await _capture.stop();
+    } on AppException {
+      // The next capture replaces this one.
+    }
   }
 
   Future<void> _settings() async {
@@ -180,10 +361,11 @@ class _CompactTranslatorState extends State<CompactTranslator> {
             session: _session,
             source: _source,
             target: _translationSettings.target,
-            captureTarget: _target,
-            region: _region,
+            captureTarget: _targetLabel,
+            frame: _shownFrame,
+            result: _translation.result,
             onSettings: _settings,
-            onSelectRegion: _selectRegion,
+            onSelectRegion: _translateRegion,
             onChooseTarget: _chooseTarget,
             onStart: _start,
             onFlowPreview: () => Navigator.of(context).push<void>(
@@ -202,6 +384,14 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     },
   );
 
+  String? get _targetLabel {
+    final region = _region;
+    final title = _target?.title;
+    return title == null || region == null
+        ? title
+        : '$title · ${region.width} × ${region.height}';
+  }
+
   Widget _compact() => ListenableBuilder(
     listenable: _session,
     builder: (context, _) => CompactPopup(
@@ -215,7 +405,14 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       source: _source,
       mode: _mode,
       hasRegion: _region != null,
-      target: _target,
+      target: _target?.title,
+      sentences: [
+        for (final item
+            in _translation.result?.items ?? const <TranslatedItem>[])
+          (item.text, item.translatedText),
+      ],
+      latency: _translation.averageLatency,
+      reused: _translation.reusedCount,
       onSourceChanged: (value) => setState(() {
         _source = value;
         _translationSettings = _translationSettings.copyWith(source: value);
@@ -231,23 +428,26 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     ),
   );
   Widget _errorNotice() {
-    final code = _session.errorCode;
-    return switch (code) {
-      'access_denied' || 'capture_access_denied' => const _Notice(
-        title: '화면 접근 권한이 필요해요',
-        detail: 'Windows의 화면 접근 설정을 확인하고 다시 시도하세요.',
-      ),
-      'invalid_target' || 'unsupported_target' => const _Notice(
-        title: '이 창은 현재 사용할 수 없어요',
-        detail: '지원되는 외부 창을 연결한 뒤 다시 시도하세요.',
-      ),
-      _ => _Notice(
-        title: '오버레이를 연결하지 못했어요',
-        detail: 'Windows 연결 상태를 확인한 뒤 다시 시도하세요. 오류 코드 ${code ?? '알 수 없음'}',
-      ),
-    };
+    final info = StatusInfos.forError(
+      _session.errorCode,
+      fromServer: _live.error is ApiException,
+    );
+    return _Notice(title: info.title, detail: '${info.first} ${info.second}');
   }
 }
+
+TranslateFrame get _translateWithoutServer =>
+    ({
+      required frameId,
+      required sessionId,
+      required jpegBytes,
+      required options,
+    }) => Future.error(
+      const ApiException(
+        code: ApiErrorCode.notConfigured,
+        message: 'API_BASE_URL is not configured.',
+      ),
+    );
 
 class _Notice extends StatelessWidget {
   const _Notice({required this.title, required this.detail});

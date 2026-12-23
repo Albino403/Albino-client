@@ -1,5 +1,6 @@
 import 'package:albino_client/app/app.dart';
 import 'package:albino_client/core/config/app_config.dart';
+import 'package:albino_client/features/translator/status_card.dart';
 import 'package:albino_client/features/translator/translation_preview.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,13 +10,34 @@ const _app = AlbinoApp(
   config: AppConfig(environment: AppEnvironment.development, apiBaseUrl: null),
 );
 
-/// The first start asks for a window; its confirm button starts the session.
+Map<String, Object> _window(int handle, String title) => {
+  'kind': 'window',
+  'handle': handle,
+  'title': title,
+  'x': 0,
+  'y': 0,
+  'width': 1280,
+  'height': 720,
+  'dpi': 96,
+  'isPrimary': false,
+};
+
+/// Two open windows whose screens never deliver a frame.
+Object? _native(MethodCall call) => switch (call.method) {
+  'capture.listTargets' => [_window(1, '게임 창'), _window(2, '동영상 창')],
+  'overlay.setFrame' => true,
+  _ => null,
+};
+
+/// The first start asks for a window and for consent, then starts the session.
 Future<void> _startWithTarget(WidgetTester tester) async {
   await tester.tap(find.text('번역 시작'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('게임 창 · 예시'));
+  await tester.tap(find.text('게임 창'));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const ValueKey('target-start')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('동의하고 계속'));
   await tester.pumpAndSettle();
 }
 
@@ -37,7 +59,7 @@ void main() {
     final calls = <MethodCall>[];
     messenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call);
-      return call.method == 'overlay.setFrame' ? true : null;
+      return _native(call);
     });
     Future<void> command(String value) async {
       await messenger.handlePlatformMessage(
@@ -63,7 +85,7 @@ void main() {
     await command('original');
     expect(calls.any((c) => c.method == 'overlay.hide'), isTrue);
     await command('pauseToggle');
-    expect(find.text('번역 중 · 테스트'), findsOneWidget);
+    expect(find.text('번역 중'), findsOneWidget);
     await command('windowClosed');
     await tester.tap(find.text('작은 제어 창'));
     await tester.pumpAndSettle();
@@ -81,7 +103,7 @@ void main() {
     final calls = <MethodCall>[];
     messenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call);
-      return call.method == 'overlay.setFrame' ? true : null;
+      return _native(call);
     });
     await tester.pumpWidget(_app);
     await tester.tap(find.byKey(const ValueKey('nav-personal')));
@@ -96,16 +118,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls.where((c) => c.method == 'overlay.create'), isEmpty);
     await _startWithTarget(tester);
-    expect(find.text('게임 창 · 예시'), findsOneWidget);
-    expect(find.text('번역 중 · 테스트'), findsOneWidget);
+    expect(find.text('게임 창'), findsOneWidget);
+    expect(find.text('번역 중'), findsOneWidget);
     final sync = calls.lastWhere((c) => c.method == 'controlWindow.sync');
-    expect((sync.arguments as Map)['target'], '게임 창 · 예시');
+    expect((sync.arguments as Map)['target'], '게임 창');
     await tester.tap(find.text('종료'));
     await tester.pumpAndSettle();
     expect(find.text('대상 변경'), findsOneWidget);
     await tester.tap(find.text('번역 시작'));
     await tester.pumpAndSettle();
-    expect(find.text('번역 중 · 테스트'), findsOneWidget);
+    expect(find.text('번역 중'), findsOneWidget);
   });
 
   for (final size in const [Size(360, 464), Size(1280, 800)]) {
@@ -118,7 +140,7 @@ void main() {
         if (call.method == 'overlay.create' && code.isNotEmpty) {
           throw PlatformException(code: code);
         }
-        return call.method == 'overlay.setFrame' ? true : null;
+        return _native(call);
       });
       await tester.pumpWidget(_app);
       if (size.width > 850) {
@@ -133,11 +155,17 @@ void main() {
       await tester.tap(action);
       await tester.pumpAndSettle();
       // A retry that fails again reports the new reason.
-      expect(find.text('이 창은 현재 지원하지 않아요'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(StatusDialog),
+          matching: find.text('이 창은 현재 지원하지 않아요'),
+        ),
+        findsOneWidget,
+      );
       code = '';
       await tester.tap(action);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('동영상 창 · 예시'));
+      await tester.tap(find.text('동영상 창'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('target-start')));
       await tester.pumpAndSettle();
@@ -223,7 +251,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       messenger.setMockMethodCallHandler(
         channel,
-        (call) async => call.method == 'overlay.setFrame' ? true : null,
+        (call) async => _native(call),
       );
       await tester.pumpWidget(_app);
       for (final section in ['broadcast', 'accessibility', 'personal']) {
@@ -275,7 +303,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('controls the mock overlay session', (tester) async {
+  testWidgets('controls the overlay session', (tester) async {
     tester.view.physicalSize = const Size(360, 464);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -283,16 +311,16 @@ void main() {
     final calls = <String>[];
     messenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call.method);
-      return call.method == 'overlay.setFrame' ? true : null;
+      return _native(call);
     });
     await tester.pumpWidget(_app);
     await tester.ensureVisible(find.text('번역 시작'));
     await _startWithTarget(tester);
-    expect(find.text('● 번역 중 · 테스트'), findsOneWidget);
-    expect(calls, contains('overlay.setFrame'));
+    expect(find.text('● 번역 중'), findsOneWidget);
+    expect(calls, containsAllInOrder(['capture.start', 'overlay.attach']));
     await tester.tap(find.text('일시정지'));
     await tester.pumpAndSettle();
-    expect(find.text('● 일시정지 · 테스트'), findsOneWidget);
+    expect(find.text('● 일시정지'), findsOneWidget);
     await tester.tap(find.text('재개'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('번역 종료'));
@@ -314,28 +342,33 @@ void main() {
       final calls = <String>[];
       messenger.setMockMethodCallHandler(channel, (call) async {
         calls.add(call.method);
-        return call.method == 'overlay.setFrame' ? true : null;
+        return _native(call);
       });
       await tester.pumpWidget(_app);
       await tester.tap(find.byKey(const ValueKey('nav-personal')));
       await tester.pumpAndSettle();
-      await _startWithTarget(tester);
 
       expect(tester.takeException(), isNull);
       final preview = tester.getRect(find.byType(TranslationPreview));
-      for (final label in ['아이템 상점', '마을 찾기', '환영합니다, 모험가님!']) {
+      for (final label in [
+        'ITEM SHOP',
+        'Find the village',
+        'Welcome, adventurer!',
+      ]) {
         final text = find.descendant(
           of: find.byType(TranslationPreview),
           matching: find.text(label),
         );
         // The label text is not scaled together with the scene.
-        expect(tester.getRect(text).height, 20);
+        expect(tester.getRect(text).height, moreOrLessEquals(20));
         expect(preview.contains(tester.getRect(text).topLeft), isTrue);
         expect(preview.contains(tester.getRect(text).bottomRight), isTrue);
       }
       if (size.height >= 760) {
         expect(preview.bottom, lessThanOrEqualTo(size.height - 20));
       }
+      await _startWithTarget(tester);
+      expect(find.byType(TranslationPreview), findsNothing);
       for (final label in ['개인 번역 모드', '일시정지', '인식된 문장']) {
         final paragraph = tester.widget<RichText>(
           find.descendant(
@@ -345,8 +378,11 @@ void main() {
         );
         expect(paragraph.text.style?.letterSpacing ?? 0, 0);
       }
-      // Without a target window nothing may float over the desktop.
-      expect(calls, isNot(contains('overlay.show')));
+      // The overlay follows the chosen window before anything is shown.
+      expect(
+        calls.indexOf('overlay.attach'),
+        lessThan(calls.indexOf('overlay.show')),
+      );
     });
   }
 
