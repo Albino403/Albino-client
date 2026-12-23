@@ -6,6 +6,7 @@ import 'package:albino_client/features/capture/data/capture_session.dart';
 import 'package:albino_client/features/capture/domain/capture_target.dart';
 import 'package:albino_client/features/overlay/live_translation.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
+import 'package:albino_client/features/speech/speech_reader.dart';
 import 'package:albino_client/features/translation/domain/screen_translation.dart';
 import 'package:albino_client/features/translation/domain/translation_options.dart';
 import 'package:albino_client/features/translation/presentation/translation_controller.dart';
@@ -125,6 +126,7 @@ void main() {
   late TranslationSession session;
   late TranslationController translation;
   late LiveTranslation live;
+  late SpeechReader speech;
 
   void testLive(String name, Future<void> Function(WidgetTester) body) {
     testWidgets(name, (tester) async {
@@ -142,11 +144,13 @@ void main() {
         session: session,
         translation: translation,
         capture: capture,
+        speech: speech = SpeechReader(),
       );
       await body(tester);
       live.dispose();
       translation.dispose();
       session.dispose();
+      speech.dispose();
       await tester.pump(tick);
       messenger.setMockMethodCallHandler(channel, null);
     });
@@ -223,6 +227,30 @@ void main() {
     await tester.pump();
     expect(translation.status, TranslationStatus.running);
     expect(native.shown.last, ['번역 2']);
+  });
+
+  testLive('reads translations aloud until paused or stopped', (tester) async {
+    Iterable<Object?> spoken() => native.calls
+        .where((c) => c.method == 'speech.speak')
+        .map((c) => c.arguments);
+    await start(tester);
+    expect(spoken(), isEmpty);
+    speech.start();
+    await tester.pump();
+    expect(spoken(), ['번역 1']);
+    expect(speech.phase, SpeechPhase.speaking);
+
+    await session.pause();
+    expect(native.methods, contains('speech.stop'));
+    expect(speech.phase, SpeechPhase.waiting);
+    native.show(2);
+    await session.resume();
+    await tester.pump();
+    expect(spoken(), ['번역 1', '번역 2']);
+
+    await session.stop();
+    expect(speech.phase, SpeechPhase.waiting);
+    expect(speech.current, isNull);
   });
 
   testLive('leaves out untranslated text and clears an empty screen', (

@@ -29,8 +29,13 @@ final class ControlShortcuts extends ChangeNotifier {
     required this.onCommand,
     this.bindings = defaultShortcuts,
   }) {
+    _receiver = this;
     _native.setEventHandler(_handleEvent);
   }
+
+  /// The channel has one receiver. An owner that is disposed after its
+  /// successor was created must not disconnect it.
+  static ControlShortcuts? _receiver;
 
   final Future<void> Function(String) onCommand;
   final List<ShortcutBinding> bindings;
@@ -39,6 +44,7 @@ final class ControlShortcuts extends ChangeNotifier {
   String? errorCode;
   bool _disposed = false;
   bool _busy = false;
+  bool? _pending;
 
   Future<void> _handleEvent(String method, Object? arguments) async {
     if (method == 'control.command' && arguments is String && !_disposed) {
@@ -47,7 +53,12 @@ final class ControlShortcuts extends ChangeNotifier {
   }
 
   Future<void> setEnabled(bool value) async {
-    if (_busy || _disposed || enabled == value) return;
+    if (_disposed) return;
+    if (_busy) {
+      _pending = value;
+      return;
+    }
+    if (enabled == value) return;
     _busy = true;
     try {
       if (value) {
@@ -64,7 +75,12 @@ final class ControlShortcuts extends ChangeNotifier {
       errorCode = error.code;
     } finally {
       _busy = false;
-      if (!_disposed) notifyListeners();
+      final pending = _pending;
+      _pending = null;
+      if (!_disposed) {
+        if (pending != null) await setEnabled(pending);
+        notifyListeners();
+      }
     }
   }
 
@@ -79,7 +95,10 @@ final class ControlShortcuts extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    _native.setEventHandler(null);
+    if (identical(_receiver, this)) {
+      _receiver = null;
+      _native.setEventHandler(null);
+    }
     if (enabled || _busy) unawaited(_unregister());
     super.dispose();
   }

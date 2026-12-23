@@ -7,6 +7,7 @@ import 'package:albino_client/features/capture/data/capture_session.dart';
 import 'package:albino_client/features/capture/domain/capture_target.dart';
 import 'package:albino_client/features/overlay/translation_frame.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
+import 'package:albino_client/features/speech/speech_reader.dart';
 import 'package:albino_client/features/translation/domain/translation_options.dart';
 import 'package:albino_client/features/translation/domain/translation_result.dart';
 import 'package:albino_client/features/translation/presentation/translation_controller.dart';
@@ -50,10 +51,12 @@ final class LiveTranslation {
     required TranslationController translation,
     required CaptureSession capture,
     NativeChannel? channel,
+    SpeechReader? speech,
   }) : _session = session,
        _translation = translation,
        _capture = capture,
-       _channel = channel ?? NativeChannel() {
+       _channel = channel ?? NativeChannel(),
+       _speech = speech ?? SpeechReader.shared {
     _commands = _session.commands.listen(_onCommand);
     _translation.addListener(_onTranslation);
   }
@@ -62,6 +65,7 @@ final class LiveTranslation {
   final TranslationController _translation;
   final CaptureSession _capture;
   final NativeChannel _channel;
+  final SpeechReader _speech;
   late final StreamSubscription<TranslationCommand> _commands;
   ({ScreenRect? region, TranslationOptions options})? _request;
   TranslationResult? _shown;
@@ -116,6 +120,7 @@ final class LiveTranslation {
         _watchTarget();
       case TranslationCommand.pause:
         _translation.pause();
+        _speech.clear();
       case TranslationCommand.resume:
         _translation.resume();
       case TranslationCommand.stop:
@@ -152,6 +157,7 @@ final class LiveTranslation {
     final result = _translation.result;
     if (result == null || identical(result, _shown)) return;
     _shown = result;
+    _speech.showSentences(result.items.map((item) => item.translatedText));
     // A still screen keeps its capture frame ID when it is translated again,
     // and the overlay ignores repeated IDs.
     unawaited(_session.acceptFrame(overlayFrameFrom(_displayId++, result)));
@@ -164,6 +170,7 @@ final class LiveTranslation {
     _targetCheck?.cancel();
     _targetCheck = null;
     _minimized.value = false;
+    _speech.clear();
     unawaited(_ignoreFailure(_capture.stop()));
     unawaited(_ignoreFailure(_channel.invoke<void>('overlay.detach')));
   }
