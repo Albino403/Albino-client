@@ -19,20 +19,33 @@ class OverlayRenderer {
   // nothing when the arguments are invalid.
   bool SetStyle(const flutter::EncodableValue* value);
   flutter::EncodableValue Style() const;
+  // Text color, background color and background opacity. High contrast wins.
+  bool SetColors(const flutter::EncodableValue* value);
+  // Whether the background lets the target show through.
+  bool translucent() const { return !high_contrast_ && opacity_ < 255; }
   bool has_frame() const { return has_frame_; }
+  // Paints opaque boxes. Everything outside of them is left as it is.
   void Paint(HDC dc, const RECT& client) const;
+  // Paints premultiplied ARGB for UpdateLayeredWindow. |pixels| is the top-down
+  // 32-bit bitmap of |width| by |height| that is selected into |dc|.
+  void PaintTranslucent(HDC dc, uint32_t* pixels, int width, int height) const;
 
  private:
   struct Item {
     double x, y, width, height;
     std::wstring text;
   };
+  void PaintItems(HDC dc, const RECT& client, COLORREF text_color,
+                  COLORREF background_color, DWORD quality) const;
   bool has_frame_ = false;
   int64_t frame_id_ = -1;
   double width_ = 0, height_ = 0;
   std::vector<Item> items_;
   double text_scale_ = 1;
   bool high_contrast_ = false;
+  COLORREF text_color_ = RGB(255, 255, 255);
+  COLORREF background_color_ = RGB(23, 27, 39);
+  int opacity_ = 255;
 };
 
 #endif  // RUNNER_OVERLAY_RENDERER_H_

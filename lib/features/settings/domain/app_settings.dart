@@ -1,3 +1,4 @@
+import 'package:albino_client/features/overlay/overlay_style.dart';
 import 'package:albino_client/features/settings/domain/translation_mode.dart';
 import 'package:albino_client/features/translation/domain/translation_options.dart';
 
@@ -6,6 +7,7 @@ final class AppSettings {
     this.mode = TranslationMode.screen,
     this.source = SourceLanguage.automatic,
     this.saveHistory = false,
+    this.colors = const OverlayColors(),
   });
 
   /// 알 수 없는 값은 기본값으로 바꾼다.
@@ -24,6 +26,7 @@ final class AppSettings {
         orElse: () => defaults.source,
       ),
       saveHistory: json['saveHistory'] == true,
+      colors: OverlayColors.fromJson(json['overlayColors']),
     );
   }
 
@@ -33,15 +36,20 @@ final class AppSettings {
   /// 번역한 문장을 PC에 남기는 데 동의했는지 여부. (SET-10)
   final bool saveHistory;
 
+  /// 번역 글자색, 배경색과 배경 불투명도. (SET-06, SET-07)
+  final OverlayColors colors;
+
   AppSettings copyWith({
     TranslationMode? mode,
     SourceLanguage? source,
     bool? saveHistory,
+    OverlayColors? colors,
   }) {
     return AppSettings(
       mode: mode ?? this.mode,
       source: source ?? this.source,
       saveHistory: saveHistory ?? this.saveHistory,
+      colors: colors ?? this.colors,
     );
   }
 
@@ -49,5 +57,6 @@ final class AppSettings {
     'mode': mode.name,
     'sourceLanguage': source.code,
     'saveHistory': saveHistory,
+    'overlayColors': colors.toJson(),
   };
 }

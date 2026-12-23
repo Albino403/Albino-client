@@ -23,6 +23,10 @@ class OverlayHandler {
   bool Attach(HWND target);
   void UpdateTarget();
   void Paint(HWND window);
+  // Shows the latest frame and style in the mode that they need.
+  void Redraw();
+  bool SetTranslucent(bool translucent);
+  bool PresentTranslucent();
   flutter::EncodableValue Status() const;
 
   HWND window_ = nullptr;
@@ -33,6 +37,9 @@ class OverlayHandler {
   bool requested_visible_ = false;
   bool visible_ = false;
   bool exclusive_fullscreen_ = false;
+  // Drawn by UpdateLayeredWindow instead of WM_PAINT and the color key.
+  bool translucent_ = false;
+  bool translucent_failed_ = false;
   RECT bounds_{};
   UINT dpi_ = 96;
   const char* state_ = "idle";

@@ -1,9 +1,11 @@
 import 'dart:io';
 
+import 'package:albino_client/features/overlay/overlay_style.dart';
 import 'package:albino_client/features/settings/data/settings_store.dart';
 import 'package:albino_client/features/settings/domain/app_settings.dart';
 import 'package:albino_client/features/settings/domain/translation_mode.dart';
 import 'package:albino_client/features/translation/domain/translation_options.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -20,21 +22,33 @@ void main() {
         mode: TranslationMode.both,
         source: SourceLanguage.english,
         saveHistory: true,
+        colors: OverlayColors(
+          text: Color(0xffff0000),
+          background: Color(0xff00ff00),
+          opacity: 0.5,
+        ),
       ),
     );
     final settings = await SettingsStore(directory).load();
     expect(settings.mode, TranslationMode.both);
     expect(settings.source, SourceLanguage.english);
     expect(settings.saveHistory, isTrue);
+    expect(settings.colors.toJson(), {
+      'textColor': 0xff0000,
+      'backgroundColor': 0x00ff00,
+      'backgroundOpacity': 0.5,
+    });
   });
 
   test('uses defaults for missing or unknown values', () async {
     expect((await SettingsStore(directory).load()).saveHistory, isFalse);
-    await File(
-      '${directory.path}/settings.json',
-    ).writeAsString('{"sourceLanguage":"xx","saveHistory":"yes"}');
+    await File('${directory.path}/settings.json').writeAsString(
+      '{"sourceLanguage":"xx","saveHistory":"yes","overlayColors":'
+      '{"textColor":-1,"backgroundColor":"red","backgroundOpacity":2}}',
+    );
     final settings = await SettingsStore(directory).load();
     expect(settings.source, SourceLanguage.automatic);
     expect(settings.saveHistory, isFalse);
+    expect(settings.colors, const OverlayColors());
   });
 }
