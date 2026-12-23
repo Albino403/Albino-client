@@ -133,7 +133,7 @@ C++ 오류는 MethodChannel 오류로 반환하고 Dart에서는 `NativePlatform
 - `chore/<issue-number>-<description>`: 환경과 설정
 - `refactor/<issue-number>-<description>`: 리팩터링
 
-작업은 Issue 생성, 담당 브랜치 작업, PR 작성, CI, 최소 한 명 리뷰, 병합 순서로 진행합니다. `pubspec.yaml`, `lib/main.dart`, CMake, 테마와 라우팅 파일은 충돌 가능성이 높으므로 변경 전에 담당자와 범위를 공유합니다.
+작업은 Issue 생성, 담당 브랜치 작업, PR 작성, CI, 병합 순서로 진행합니다. `develop` 병합에는 리뷰가 선택이고, `main` 병합에는 승인 1명이 필요합니다. `pubspec.yaml`, `lib/main.dart`, CMake, 테마와 라우팅 파일은 충돌 가능성이 높으므로 변경 전에 담당자와 범위를 공유합니다.
 
 커밋은 Gitmoji와 Conventional Commit을 함께 사용합니다.
 
