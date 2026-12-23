@@ -1,0 +1,147 @@
+import 'dart:async';
+
+import 'package:albino_client/core/platform/native_channel.dart';
+import 'package:albino_client/core/platform/native_platform_exception.dart';
+import 'package:albino_client/features/capture/data/capture_session.dart';
+import 'package:albino_client/features/capture/domain/capture_target.dart';
+import 'package:albino_client/features/overlay/translation_frame.dart';
+import 'package:albino_client/features/overlay/translation_session.dart';
+import 'package:albino_client/features/translation/domain/translation_options.dart';
+import 'package:albino_client/features/translation/domain/translation_result.dart';
+import 'package:albino_client/features/translation/presentation/translation_controller.dart';
+
+/// The native renderer rejects a whole frame with more items than this.
+const _maxItems = 256;
+
+/// Boxes already use the full captured client area, so nothing is rescaled.
+TranslationFrame overlayFrameFrom(int id, TranslationResult result) =>
+    TranslationFrame(
+      id,
+      result.captureInfo.frameWidth,
+      result.captureInfo.frameHeight,
+      result.items
+          .take(_maxItems)
+          .map(
+            (item) => TranslationItem(
+              item.text,
+              item.translatedText,
+              PixelBox(
+                item.box.x.toDouble(),
+                item.box.y.toDouble(),
+                item.box.width.toDouble(),
+                item.box.height.toDouble(),
+              ),
+              item.confidence,
+            ),
+          ),
+    );
+
+/// Runs capture and translation for one window and shows the results over it.
+///
+/// Pause, resume and stop go through [TranslationSession]; its commands drive
+/// the translator. The owner disposes this before the objects passed in.
+final class LiveTranslation {
+  LiveTranslation({
+    required TranslationSession session,
+    required TranslationController translation,
+    required CaptureSession capture,
+    NativeChannel? channel,
+  }) : _session = session,
+       _translation = translation,
+       _capture = capture,
+       _channel = channel ?? NativeChannel() {
+    _commands = _session.commands.listen(_onCommand);
+    _translation.addListener(_onTranslation);
+  }
+
+  final TranslationSession _session;
+  final TranslationController _translation;
+  final CaptureSession _capture;
+  final NativeChannel _channel;
+  late final StreamSubscription<TranslationCommand> _commands;
+  ({ScreenRect? region, TranslationOptions options})? _request;
+  TranslationResult? _shown;
+  int _displayId = 0;
+  bool _disposed = false;
+
+  /// Failures are reported by [TranslationSession.errorCode]. Does nothing
+  /// while a session is active.
+  Future<void> start(
+    CaptureTarget target, {
+    ScreenRect? region,
+    TranslationOptions options = const TranslationOptions(),
+  }) => _session.start(
+    useMock: false,
+    prepare: () async {
+      try {
+        if (target.kind != CaptureTargetKind.window) {
+          throw const NativePlatformException(
+            code: 'unsupported_target',
+            message: 'The overlay can only follow a window.',
+          );
+        }
+        await _capture.start(target);
+        await _channel.invoke<void>('overlay.attach', '${target.handle}');
+        await _channel.invoke<void>('overlay.start');
+      } on NativePlatformException {
+        _release();
+        rethrow;
+      }
+      if (_disposed) return _release();
+      _request = (region: region, options: options);
+    },
+  );
+
+  void _onCommand(TranslationCommand command) {
+    switch (command) {
+      case TranslationCommand.start:
+        final request = _request;
+        if (request == null) return;
+        _translation.start(region: request.region, options: request.options);
+      case TranslationCommand.pause:
+        _translation.pause();
+      case TranslationCommand.resume:
+        _translation.resume();
+      case TranslationCommand.stop:
+        _translation.stop();
+        _release();
+    }
+  }
+
+  void _onTranslation() {
+    if (_translation.error case final error?) {
+      unawaited(_session.fail(error.code));
+      return;
+    }
+    final result = _translation.result;
+    if (result == null || identical(result, _shown)) return;
+    _shown = result;
+    // A still screen keeps its capture frame ID when it is translated again,
+    // and the overlay ignores repeated IDs.
+    unawaited(_session.acceptFrame(overlayFrameFrom(_displayId++, result)));
+  }
+
+  /// Both calls are sent at once so they cannot land after a later start.
+  void _release() {
+    _request = null;
+    _shown = null;
+    unawaited(_ignoreFailure(_capture.stop()));
+    unawaited(_ignoreFailure(_channel.invoke<void>('overlay.detach')));
+  }
+
+  Future<void> _ignoreFailure(Future<void> call) async {
+    try {
+      await call;
+    } on NativePlatformException {
+      // The native side also releases both at application shutdown.
+    }
+  }
+
+  void dispose() {
+    _disposed = true;
+    unawaited(_commands.cancel());
+    _translation.removeListener(_onTranslation);
+    _translation.stop();
+    _release();
+  }
+}
