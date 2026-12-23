@@ -1,4 +1,5 @@
 abstract final class AppSpacing {
-  // Provisional token retained from the bootstrap UI.
   static const small = 8.0;
+  static const medium = 14.0;
+  static const large = 16.0;
 }

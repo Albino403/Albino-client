@@ -1,0 +1,48 @@
+# 화면 캡처
+
+파트 A(캡처·분석 파이프라인)의 네이티브 계약과 제약을 기록한다.
+
+## 캡처 대상 목록 (CAP-02)
+
+`capture.listTargets`는 인자 없이 호출하며 모니터와 창 목록을 반환한다.
+
+| 필드 | 형식 | 설명 |
+| --- | --- | --- |
+| `kind` | String | `window` 또는 `monitor` |
+| `handle` | int | 창은 HWND, 모니터는 HMONITOR |
+| `title` | String | 창 제목 또는 모니터 장치 이름 |
+| `x`, `y`, `width`, `height` | int | 가상 화면 기준 물리 픽셀. 보조 모니터에서는 음수 가능 |
+| `dpi` | int | 배율 100%는 96, 150%는 144 |
+| `isPrimary` | bool | 주 모니터 여부. 창은 항상 `false` |
+
+- 시스템 선택 창(GraphicsCapturePicker)은 HWND를 제공하지 않아 앱에서 목록을 직접 만든다.
+- 앱 자신의 창, 도구 창, 숨겨진 창, 최소화된 창은 제외한다.
+- 창 위치는 보이지 않는 크기 조절 테두리를 뺀 `DWMWA_EXTENDED_FRAME_BOUNDS` 기준이다.
+- 핸들은 창이 닫히면 무효가 되므로 저장해서 다시 쓰지 않는다.
+
+## 캡처 세션 (CAP-01, CAP-06, CAP-07, ERR-05)
+
+Windows Graphics Capture를 사용한다. 세션은 동시에 하나만 열린다.
+
+| 메서드 | 인자 | 결과 |
+| --- | --- | --- |
+| `capture.start` | `kind`, `handle` | 없음. 이전 세션이 있으면 먼저 종료한다 |
+| `capture.readFrame` | `afterFrameId`, `region`(선택) | 프레임 또는 `null`(새 프레임 없음) |
+| `capture.stop` | 없음 | 없음. 세션이 없어도 성공한다 |
+
+프레임은 `frameId`, `imageBytes`(JPEG), `frameWidth`, `frameHeight`, `region`, `targetHandle`, `targetBounds`, `dpi`를 담는다. 화면 좌표는 `targetBounds`의 원점에 프레임 좌표를 더해 구한다.
+
+| 오류 코드 | 의미 |
+| --- | --- |
+| `capture_unsupported` | 이 Windows에서 캡처를 지원하지 않음 |
+| `capture_target_closed` | 대상 창이 닫혔거나 모니터 연결이 끊김. 세션은 이미 종료됨 |
+| `capture_region_outside` | 창 크기가 바뀌어 지정 영역이 프레임 밖에 있음 |
+| `capture_exclusion_failed` | 모니터 캡처에서 앱 창을 제외하지 못함 |
+| `capture_not_started` | 열린 세션 없이 프레임을 요청함 |
+| `capture_failed` | Windows API 오류. `details`에 HRESULT가 들어 있음 |
+
+- 화면이 바뀔 때만 `frameId`가 증가한다. 세션이 바뀌어도 값은 다시 쓰이지 않는다.
+- 창 캡처에는 다른 창이 들어가지 않으므로 오버레이도 찍히지 않는다.
+- 모니터 캡처 중에는 이 프로세스의 보이는 창에 `WDA_EXCLUDEFROMCAPTURE`를 적용하고 종료할 때 되돌린다. Windows 10 2004 이상이 필요하다.
+- 프레임은 메모리에서만 다루며 파일이나 로그로 남기지 않는다.
+- 보호된 영상은 검은 화면으로 캡처되며 우회하지 않는다.

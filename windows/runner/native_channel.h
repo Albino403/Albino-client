@@ -12,6 +12,9 @@
 #include "hotkey_handler.h"
 #include "flutter_control_window.h"
 
+#include "audio_handler.h"
+#include "capture_session_handler.h"
+
 class NativeChannel {
  public:
   NativeChannel(flutter::BinaryMessenger* messenger, HWND owner);
@@ -30,6 +33,8 @@ class NativeChannel {
       const flutter::MethodCall<flutter::EncodableValue>& method_call,
       std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
 
+  AudioHandler audio_handler_;
+  CaptureSessionHandler capture_session_handler_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
 };
 
