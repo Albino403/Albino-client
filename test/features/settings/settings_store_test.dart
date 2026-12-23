@@ -18,13 +18,13 @@ void main() {
     await SettingsStore(directory).save(
       const AppSettings(
         mode: TranslationMode.both,
-        source: SourceLanguage.automatic,
+        source: SourceLanguage.english,
         saveHistory: true,
       ),
     );
     final settings = await SettingsStore(directory).load();
     expect(settings.mode, TranslationMode.both);
-    expect(settings.source, SourceLanguage.automatic);
+    expect(settings.source, SourceLanguage.english);
     expect(settings.saveHistory, isTrue);
   });
 
@@ -34,7 +34,7 @@ void main() {
       '${directory.path}/settings.json',
     ).writeAsString('{"sourceLanguage":"xx","saveHistory":"yes"}');
     final settings = await SettingsStore(directory).load();
-    expect(settings.source, SourceLanguage.english);
+    expect(settings.source, SourceLanguage.automatic);
     expect(settings.saveHistory, isFalse);
   });
 }

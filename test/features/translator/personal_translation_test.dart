@@ -1,8 +1,12 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:albino_client/core/network/api_exception.dart';
 import 'package:albino_client/core/platform/native_channel.dart';
+import 'package:albino_client/features/settings/data/settings_store.dart';
+import 'package:albino_client/features/settings/domain/app_settings.dart';
 import 'package:albino_client/features/translation/domain/screen_translation.dart';
+import 'package:albino_client/features/translation/domain/translation_options.dart';
 import 'package:albino_client/features/translator/capture_preview.dart';
 import 'package:albino_client/features/translator/compact_translator.dart';
 import 'package:flutter/material.dart';
@@ -46,6 +50,8 @@ void main() {
   Future<void> pumpApp(
     WidgetTester tester, {
     Size size = const Size(1280, 800),
+    AppSettings initialSettings = const AppSettings(),
+    Directory? dataDirectory,
   }) async {
     calls.clear();
     errors.clear();
@@ -93,6 +99,8 @@ void main() {
       MaterialApp(
         home: CompactTranslator(
           isDevelopment: false,
+          initialSettings: initialSettings,
+          dataDirectory: dataDirectory,
           translate:
               ({
                 required frameId,
@@ -347,6 +355,100 @@ void main() {
       expect(methods(), isNot(contains('overlay.getStatus')));
     });
   }
+
+  group('settings and history', () {
+    late Directory directory;
+    setUp(() => directory = Directory.systemTemp.createTempSync('albino_app_'));
+    tearDown(() => directory.deleteSync(recursive: true));
+
+    File file(String name) => File('${directory.path}/$name');
+
+    /// Files are written outside the fake clock of widget tests.
+    Future<void> settle(WidgetTester tester) async {
+      // Every file step continues on the fake clock, so both take turns.
+      for (var i = 0; i < 10; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> openSettings(WidgetTester tester) async {
+      await tester.tap(find.text('설정'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> turnOnHistory(WidgetTester tester) async {
+      await openSettings(tester);
+      final toggle = find.byKey(const ValueKey('settings-save-history'));
+      await tester.ensureVisible(toggle);
+      await tester.pumpAndSettle();
+      expect(tester.widget<Switch>(toggle).value, isFalse);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('적용'));
+      await settle(tester);
+    }
+
+    testWidgets('a chosen language is kept for the next run', (tester) async {
+      await pumpApp(tester, dataDirectory: directory);
+      expect(find.text('자동 감지 · 영어 → 한국어'), findsOneWidget);
+      await openSettings(tester);
+      await tester.tap(find.byKey(const ValueKey('settings-source')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('영어').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('적용'));
+      await settle(tester);
+
+      final saved = await tester.runAsync(SettingsStore(directory).load);
+      expect(saved!.source, SourceLanguage.english);
+      await tester.pumpWidget(const SizedBox());
+      await pumpApp(tester, initialSettings: saved, dataDirectory: directory);
+      expect(find.text('영어 → 한국어'), findsOneWidget);
+    });
+
+    testWidgets('sentences are not kept unless the user agrees', (
+      tester,
+    ) async {
+      await pumpApp(tester, dataDirectory: directory);
+      await start(tester);
+      expect(find.text('게임 시작'), findsWidgets);
+      await settle(tester);
+      expect(file('history.json').existsSync(), isFalse);
+    });
+
+    testWidgets('agreed sentences can be viewed and deleted', (tester) async {
+      await pumpApp(tester, dataDirectory: directory);
+      await turnOnHistory(tester);
+      await start(tester);
+      await settle(tester);
+      final entry =
+          (jsonDecode(file('history.json').readAsStringSync()) as List).single
+              as Map;
+      // No image is kept, only the sentence and its time.
+      expect(entry.keys, ['text', 'translatedText', 'translatedAt']);
+      expect(entry['translatedText'], '게임 시작');
+
+      await tester.tap(find.text('종료'));
+      await tester.pumpAndSettle();
+      await openSettings(tester);
+      await tester.ensureVisible(find.text('번역 기록 보기'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('번역 기록 보기'));
+      await tester.pumpAndSettle();
+      expect(find.text('게임 시작'), findsOneWidget);
+      await tester.tap(find.text('모두 삭제'));
+      await settle(tester);
+      expect(find.text('저장한 번역이 없어요.'), findsOneWidget);
+      expect(file('history.json').existsSync(), isFalse);
+      await tester.tap(find.text('돌아가기'));
+      await tester.pumpAndSettle();
+      expect(find.text('오버레이 설정'), findsOneWidget);
+    });
+  });
 
   testWidgets('a failed window list can be loaded again', (tester) async {
     await pumpApp(tester);
