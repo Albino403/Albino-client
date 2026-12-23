@@ -1,3 +1,4 @@
+import 'package:albino_client/features/speech/speech_reader.dart';
 import 'package:albino_client/features/translator/accessibility_preview.dart';
 import 'package:albino_client/features/translator/windows_panels.dart';
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ void main() {
   Future<void> pump(
     WidgetTester tester, {
     bool states = false,
+    SpeechReader? speech,
     Size size = const Size(1060, 800),
   }) async {
     tester.view.physicalSize = size;
@@ -17,7 +19,10 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: SingleChildScrollView(
-            child: AccessibilityPreview(showStateExamples: states),
+            child: AccessibilityPreview(
+              showStateExamples: states,
+              speech: speech,
+            ),
           ),
         ),
       ),
@@ -33,25 +38,77 @@ void main() {
   Finder toggle(String label) =>
       find.byWidgetPredicate((w) => w is WindowsToggle && w.label == label);
 
-  testWidgets('accessibility toggles only change example states', (
-    tester,
-  ) async {
+  testWidgets('caption toggles only change example states', (tester) async {
     await pump(tester);
-    expect(find.text('꺼짐 · 예시'), findsNWidgets(2));
+    expect(find.text('꺼짐 · 예시'), findsOneWidget);
+    expect(find.text('꺼짐'), findsOneWidget);
     expect(find.textContaining('아직 연결되지 않아'), findsOneWidget);
     expect(find.textContaining('개발 진단'), findsNothing);
 
     await tap(tester, toggle('음성 자막'));
     expect(find.text('자막 표시 중 · 예시'), findsOneWidget);
-    expect(find.text('꺼짐 · 예시'), findsOneWidget);
+    expect(find.text('꺼짐'), findsOneWidget);
     await tap(tester, find.text('일시정지'));
     expect(find.text('자막을 잠시 멈췄어요.'), findsOneWidget);
     await tap(tester, find.text('재개'));
     expect(find.text('이 마을에 손님이 온 건 오랜만이라네.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('speech toggle reads the preview with the real reader', (
+    tester,
+  ) async {
+    const channel = MethodChannel('albino/native');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final calls = <String>[];
+    var speaking = true;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method.startsWith('speech.')) calls.add(call.method);
+      return call.method == 'speech.isSpeaking' ? speaking : null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final reader = SpeechReader();
+    addTearDown(reader.dispose);
+    await pump(tester, speech: reader);
 
     await tap(tester, toggle('번역문 음성 읽기 (TTS)'));
-    expect(find.text('읽는 중 · 예시'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    expect(find.text('번역문 대기 중'), findsOneWidget);
+    expect(calls, isEmpty);
+    await tester.ensureVisible(find.text('미리 듣기'));
+    await tester.tap(find.text('미리 듣기'));
+    await tester.pump();
+    expect(calls, ['speech.speak']);
+    expect(find.text('읽는 중'), findsOneWidget);
+    expect(find.text('환영합니다, 모험가님!'), findsOneWidget);
+
+    speaking = false;
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+    expect(find.text('번역문 대기 중'), findsOneWidget);
+    await tap(tester, toggle('번역문 음성 읽기 (TTS)'));
+    expect(calls.last, 'speech.stop');
+    expect(find.text('꺼짐'), findsOneWidget);
+  });
+
+  testWidgets('tells how to add a missing Korean voice', (tester) async {
+    const channel = MethodChannel('albino/native');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'speech.speak') {
+        throw PlatformException(code: SpeechReader.voiceMissing);
+      }
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final reader = SpeechReader();
+    addTearDown(reader.dispose);
+    await pump(tester, speech: reader);
+    await tap(tester, toggle('번역문 음성 읽기 (TTS)'));
+    await tap(tester, find.text('미리 듣기'));
+    expect(find.text('재생 오류'), findsOneWidget);
+    expect(find.textContaining('한국어 음성을 추가'), findsOneWidget);
+    await tap(tester, find.text('다시 시도'));
+    expect(find.text('번역문 대기 중'), findsOneWidget);
   });
 
   testWidgets('caption size and contrast change the preview and overlay', (

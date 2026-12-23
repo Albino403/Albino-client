@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:albino_client/features/overlay/overlay_style.dart';
+import 'package:albino_client/features/speech/speech_reader.dart';
 import 'package:albino_client/features/translator/desktop_panels.dart';
 import 'package:albino_client/features/translator/overlay_examples.dart';
 import 'package:albino_client/features/translator/windows_panels.dart';
@@ -17,16 +18,23 @@ typedef _Feature = ({
   List<String> messages,
 });
 
-/// Captions and speech are local UI states; nothing is recorded or synthesized.
+/// Captions are local UI states; nothing is recorded. Speech uses a real voice.
 /// Text size and contrast also apply to the translation overlay.
 ///
 /// Figma has no detail frame for this mode. The feature list comes from the
 /// home card and the caption box from the broadcast frame's subtitle preview.
 class AccessibilityPreview extends StatefulWidget {
-  const AccessibilityPreview({this.showStateExamples = false, super.key});
+  const AccessibilityPreview({
+    this.showStateExamples = false,
+    this.speech,
+    super.key,
+  });
 
   /// Development-only switch that reaches states a user cannot trigger yet.
   final bool showStateExamples;
+
+  /// Defaults to [SpeechReader.shared], which outlives this screen.
+  final SpeechReader? speech;
 
   @override
   State<AccessibilityPreview> createState() => _AccessibilityPreviewState();
@@ -62,7 +70,10 @@ class _AccessibilityPreviewState extends State<AccessibilityPreview> {
   static const _captionSize = 20.0;
 
   _Phase _caption = _Phase.off;
-  _Phase _speech = _Phase.off;
+  late final SpeechReader _speech = widget.speech ?? SpeechReader.shared;
+
+  /// Development-only state shown instead of the real one.
+  _Phase? _speechExample;
   final _style = OverlayStyleController();
 
   @override
@@ -78,8 +89,10 @@ class _AccessibilityPreviewState extends State<AccessibilityPreview> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      ListenableBuilder(listenable: _style, builder: (_, _) => _page());
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([_style, _speech]),
+    builder: (_, _) => _page(),
+  );
 
   Widget _page() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -87,7 +100,7 @@ class _AccessibilityPreviewState extends State<AccessibilityPreview> {
       const DesktopPageHeader(
         title: '접근성 모드',
         subtitle: '자막과 음성으로 화면을 더 쉽게 이용할 수 있어요.',
-        actions: [DesktopBadge('음성 기능 연결 전')],
+        actions: [DesktopBadge('음성 자막 연결 전')],
       ),
       const SizedBox(height: 16),
       _pair(_captionCard(), _displayCard()),
@@ -95,7 +108,7 @@ class _AccessibilityPreviewState extends State<AccessibilityPreview> {
       _pair(_speechCard(), _supportCard()),
       const SizedBox(height: 12),
       const Text(
-        '음성 자막과 음성 읽기는 화면 상태만 보여주는 예시예요. 음성 인식과 음성 읽기는 아직 연결되지 않아 실제로 듣거나 소리를 내지 않아요.',
+        '음성 자막은 화면 상태만 보여주는 예시예요. 음성 읽기는 미리 듣기로 들어볼 수 있지만, 개인 번역의 번역문은 아직 연결되지 않아 읽지 않아요.',
         style: TextStyle(fontSize: 12, color: DesktopColors.textSecondary),
       ),
     ],
@@ -197,31 +210,67 @@ class _AccessibilityPreviewState extends State<AccessibilityPreview> {
     );
   }
 
-  Widget _speechCard() => _FeatureCard(
-    feature: _speechFeature,
-    phase: _speech,
-    showStateExamples: widget.showStateExamples,
-    onChanged: (phase) => setState(() => _speech = phase),
-    child: Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: DesktopColors.background,
-        borderRadius: BorderRadius.circular(9),
-      ),
-      child: Semantics(
-        liveRegion: true,
-        child: Text(
-          _speechFeature.messages[_speech.index],
-          style: _speech == _Phase.active
-              ? const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)
-              : const TextStyle(
-                  fontSize: 14,
-                  color: DesktopColors.textSecondary,
-                ),
+  Widget _speechCard() {
+    final example = _speechExample;
+    final phase = example ?? _Phase.values[_speech.phase.index];
+    final message = switch (phase) {
+      _Phase.active when example == null => _speech.current ?? '',
+      _Phase.error
+          when example == null &&
+              _speech.errorCode == SpeechReader.voiceMissing =>
+        '한국어 음성이 없어요. Windows 설정의 음성에서 한국어 음성을 추가해 주세요.',
+      _ => _speechFeature.messages[phase.index],
+    };
+    return _FeatureCard(
+      feature: _speechFeature,
+      phase: phase,
+      isExample: example != null,
+      showStateExamples: widget.showStateExamples,
+      onChanged: _changeSpeech,
+      onExample: (phase) => setState(() => _speechExample = phase),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: DesktopColors.background,
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                message,
+                style: phase == _Phase.active
+                    ? const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)
+                    : const TextStyle(
+                        fontSize: 14,
+                        color: DesktopColors.textSecondary,
+                      ),
+              ),
+            ),
+            if (phase == _Phase.waiting && example == null) ...[
+              const SizedBox(width: 12),
+              DesktopSecondaryButton(
+                label: '미리 듣기',
+                onPressed: () => _speech.preview(_speechFeature.messages[2]),
+              ),
+            ],
+          ],
         ),
       ),
-    ),
-  );
+    );
+  }
+
+  void _changeSpeech(_Phase phase) {
+    setState(() => _speechExample = null);
+    switch (phase) {
+      case _Phase.off:
+        unawaited(_speech.stop());
+      case _Phase.paused:
+        unawaited(_speech.pause());
+      case _Phase.waiting || _Phase.active || _Phase.error:
+        _speech.start();
+    }
+  }
 
   Widget _displayCard() => DesktopCard(
     padding: const EdgeInsets.all(16),
@@ -374,12 +423,20 @@ class _FeatureCard extends StatelessWidget {
     required this.showStateExamples,
     required this.onChanged,
     required this.child,
+    this.isExample = true,
+    this.onExample,
   });
 
   final _Feature feature;
   final _Phase phase;
   final bool showStateExamples;
   final ValueChanged<_Phase> onChanged;
+
+  /// Whether the state is only shown, without a working feature behind it.
+  final bool isExample;
+
+  /// Shows a state of the development examples. Defaults to [onChanged].
+  final ValueChanged<_Phase>? onExample;
   final Widget child;
 
   @override
@@ -472,7 +529,8 @@ class _FeatureCard extends StatelessWidget {
           ExampleTabs(
             labels: feature.statuses,
             selected: phase.index,
-            onSelected: (index) => onChanged(_Phase.values[index]),
+            onSelected: (index) =>
+                (onExample ?? onChanged)(_Phase.values[index]),
           ),
         ],
       ],
@@ -480,7 +538,8 @@ class _FeatureCard extends StatelessWidget {
   );
 
   Widget _badge() {
-    final label = '${feature.statuses[phase.index]} · 예시';
+    final status = feature.statuses[phase.index];
+    final label = isExample ? '$status · 예시' : status;
     return switch (phase) {
       _Phase.off || _Phase.waiting => DesktopBadge(label),
       _Phase.active => DesktopBadge(
