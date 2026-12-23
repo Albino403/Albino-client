@@ -78,7 +78,7 @@ final class TranslationSession extends ChangeNotifier {
     _sequence.accept(frame.id);
   }
 
-  Future<void> start({bool useMock = true}) async {
+  Future<void> start({bool useMock = true, bool showOverlay = true}) async {
     await _run(() async {
       if (_active) return;
       await _channel.invoke<void>('overlay.create');
@@ -86,7 +86,7 @@ final class TranslationSession extends ChangeNotifier {
       _sequence.reset();
       _mockId = 0;
       original = false;
-      overlayVisible = true;
+      overlayVisible = showOverlay;
       if (useMock) await _send(mockTranslationFrame(_mockId++));
       await _applyVisibility();
       state = TranslationState.running;

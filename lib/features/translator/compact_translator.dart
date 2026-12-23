@@ -3,6 +3,7 @@ import 'package:albino_client/features/overlay/floating_controls.dart';
 import 'package:albino_client/features/overlay/overlay_poc_screen.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
 import 'package:albino_client/features/translator/compact_popup.dart';
+import 'package:albino_client/features/translator/desktop_flow_preview.dart';
 import 'package:albino_client/features/translator/desktop_workspace.dart';
 import 'package:albino_client/features/translator/translation_preview.dart';
 import 'package:albino_client/features/translator/translation_settings.dart';
@@ -26,7 +27,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   TranslationSettings _translationSettings = const TranslationSettings();
   String _mode = '화면 글자';
   Rect? _region;
-  bool _personal = false;
+  DesktopSection _section = DesktopSection.home;
 
   bool get _active =>
       _session.state == TranslationState.running ||
@@ -61,7 +62,9 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   }
 
   Future<void> _start() async {
-    await _session.start();
+    // No target window is connected yet, so the test labels must not float
+    // over the desktop. The in-app preview shows the example instead.
+    await _session.start(showOverlay: false);
     if (mounted && _active) await _floating.setVisible(true);
   }
 
@@ -126,14 +129,19 @@ class _CompactTranslatorState extends State<CompactTranslator> {
         return ListenableBuilder(
           listenable: Listenable.merge([_session, _floating]),
           builder: (context, _) => DesktopWorkspace(
-            personal: _personal,
+            section: _section,
+            onSectionChanged: (value) => setState(() => _section = value),
             session: _session,
+            source: _source,
+            target: _translationSettings.target,
             region: _region,
-            showHome: () => setState(() => _personal = false),
-            showPersonal: () => setState(() => _personal = true),
             onSettings: _settings,
             onSelectRegion: _selectRegion,
             onStart: _start,
+            onFlowPreview: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(builder: (_) => const DesktopFlowPreview()),
+            ),
+            showDevelopmentPreview: widget.isDevelopment,
             onShowControls: _active ? () => _floating.setVisible(true) : null,
             controlsError: _floating.errorCode,
             errorNotice: _session.state == TranslationState.error
