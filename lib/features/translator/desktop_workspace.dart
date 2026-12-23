@@ -340,6 +340,7 @@ class _Sidebar extends StatelessWidget {
                             'assets/images/albino_logo.png',
                             width: 36,
                             height: 36,
+                            excludeFromSemantics: true,
                           ),
                           const SizedBox(width: 10),
                           const Flexible(
@@ -479,7 +480,8 @@ class _NavigationItem extends StatelessWidget {
       padding: const EdgeInsets.only(top: 5),
       child: Semantics(
         button: true,
-        selected: selected,
+        // Windows reports an explicit false as selected.
+        selected: selected ? true : null,
         child: Material(
           color: selected ? selectedBackground : Colors.transparent,
           borderRadius: BorderRadius.circular(9),
