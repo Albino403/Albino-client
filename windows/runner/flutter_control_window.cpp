@@ -70,7 +70,10 @@ bool FlutterControlWindow::Show() {
     }
     SetQuitOnClose(false);
     SetWindowLongPtr(GetHandle(), GWL_STYLE, WS_POPUP | WS_BORDER);
-    SetWindowLongPtr(GetHandle(), GWL_EXSTYLE, WS_EX_TOOLWINDOW | WS_EX_TOPMOST);
+    // Clicking a button must not take focus from the game: the overlay hides
+    // while its target is inactive, and activation raises the owner window too.
+    SetWindowLongPtr(GetHandle(), GWL_EXSTYLE,
+                     WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE);
     SetWindowLongPtr(GetHandle(), GWLP_HWNDPARENT,
                      reinterpret_cast<LONG_PTR>(owner_));
     Place(SWP_FRAMECHANGED);
@@ -162,6 +165,7 @@ void FlutterControlWindow::OnDestroy() {
 
 LRESULT FlutterControlWindow::MessageHandler(HWND window, UINT message,
     WPARAM wparam, LPARAM lparam) noexcept {
+  if (message == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
   if (message == WM_MOVING) moved_ = true;
   if (message == WM_CLOSE) {
     Hide();
