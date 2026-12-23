@@ -2,8 +2,9 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:albino_client/core/errors/app_exception.dart';
+import 'package:albino_client/core/theme/app_colors.dart';
+import 'package:albino_client/core/theme/app_radius.dart';
 import 'package:albino_client/features/capture/domain/captured_frame.dart';
-import 'package:albino_client/features/translator/desktop_panels.dart';
 import 'package:albino_client/features/translator/mock_scene.dart';
 import 'package:albino_client/features/translator/village_scene.dart';
 import 'package:albino_client/features/translator/windows_panels.dart';
@@ -68,10 +69,7 @@ class TranslationPreview extends StatelessWidget {
                 child: IgnorePointer(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      border: Border.all(
-                        color: const Color(0xff8e9aff),
-                        width: 2,
-                      ),
+                      border: Border.all(color: AppColors.lavender, width: 2),
                     ),
                   ),
                 ),
@@ -87,8 +85,8 @@ class TranslationPreview extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
       decoration: BoxDecoration(
-        color: const Color(0xf5111a2b),
-        borderRadius: BorderRadius.circular(5),
+        color: AppColors.night.withValues(alpha: 0.96),
+        borderRadius: BorderRadius.circular(AppRadius.small),
       ),
       child: Text(
         text,
@@ -96,7 +94,6 @@ class TranslationPreview extends StatelessWidget {
           fontSize: 14,
           height: 20 / 14,
           color: Colors.white,
-          fontWeight: FontWeight.w700,
         ),
       ),
     ),
@@ -136,14 +133,14 @@ class _DashedBorder extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = DesktopColors.personal
+      ..color = AppColors.lavender
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
     final outline = Path()
       ..addRRect(
         RRect.fromRectAndRadius(
           (Offset.zero & size).deflate(1),
-          const Radius.circular(4),
+          const Radius.circular(AppRadius.small - 1),
         ),
       );
     for (final metric in outline.computeMetrics()) {
@@ -252,101 +249,113 @@ class _RegionPreviewDialogState extends State<RegionPreviewDialog> {
   @override
   Widget build(BuildContext context) => WindowsTheme(
     child: Dialog(
-      backgroundColor: Colors.white,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 960),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                '번역 영역 선택',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                widget.readFrame == null
-                    ? '예시 화면에서 드래그해 영역을 지정하세요.'
-                    : '선택한 창에서 번역할 부분을 드래그하세요.',
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: WindowsColors.muted,
-                ),
-              ),
-              const SizedBox(height: 24),
-              Flexible(
-                child: Center(
-                  heightFactor: 1,
-                  child: AspectRatio(
-                    aspectRatio: _frame == null
-                        ? 912 / 420
-                        : _frame!.frameWidth / _frame!.frameHeight,
-                    child: _canvas(),
+        child: WindowsFrame(
+          header: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 14),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text('번역 영역 선택', style: TextStyle(fontSize: 22)),
+                const SizedBox(height: 4),
+                Text(
+                  widget.readFrame == null
+                      ? '예시 화면에서 드래그해 영역을 지정하세요.'
+                      : '선택한 창에서 번역할 부분을 드래그하세요.',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textInverseMuted,
                   ),
                 ),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                widget.readFrame == null
-                    ? '예시 화면 · 1920 × 1080 기준'
-                    : _frame == null
-                    ? '화면을 불러오고 있어요.'
-                    : '${_frame!.frameWidth} × ${_frame!.frameHeight}',
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: WindowsColors.faint,
+              ],
+            ),
+          ),
+          body: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Flexible(
+                  child: Center(
+                    heightFactor: 1,
+                    child: AspectRatio(
+                      aspectRatio: _frame == null
+                          ? 912 / 420
+                          : _frame!.frameWidth / _frame!.frameHeight,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(AppRadius.medium),
+                        child: _canvas(),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 18),
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: [
-                      WindowsButton(
-                        '영역 초기화',
-                        width: 130,
-                        onPressed: () => setState(() => _region = null),
-                      ),
-                      WindowsButton(
-                        '전체 영역',
-                        width: 120,
-                        onPressed: () => setState(
-                          () => _region = const Rect.fromLTWH(0, 0, 1, 1),
-                        ),
-                      ),
-                    ],
+                const SizedBox(height: 10),
+                Text(
+                  widget.readFrame == null
+                      ? '예시 화면 · 1920 × 1080 기준'
+                      : _frame == null
+                      ? '화면을 불러오고 있어요.'
+                      : '${_frame!.frameWidth} × ${_frame!.frameHeight}',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: WindowsColors.muted,
                   ),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: [
-                      WindowsButton(
-                        '취소',
-                        width: 104,
-                        onPressed: () => Navigator.pop(context),
+                ),
+              ],
+            ),
+          ),
+          footer: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 14, 24, 18),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    WindowsButton(
+                      '영역 초기화',
+                      width: 130,
+                      onPressed: () => setState(() => _region = null),
+                    ),
+                    WindowsButton(
+                      '전체 영역',
+                      width: 120,
+                      onPressed: () => setState(
+                        () => _region = const Rect.fromLTWH(0, 0, 1, 1),
                       ),
-                      WindowsButton(
-                        '적용',
-                        width: 114,
-                        kind: WindowsButtonKind.primary,
-                        onPressed: _valid
-                            ? () => Navigator.pop(context, _region)
-                            : null,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ],
+                    ),
+                  ],
+                ),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    WindowsButton(
+                      '취소',
+                      width: 104,
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    WindowsButton(
+                      '적용',
+                      width: 114,
+                      kind: WindowsButtonKind.primary,
+                      onPressed: _valid
+                          ? () => Navigator.pop(context, _region)
+                          : null,
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -404,11 +413,7 @@ class _RegionPreviewDialogState extends State<RegionPreviewDialog> {
                     child: Text(
                       '선택 영역 · ${(region.width * _frameSize.width).round()} × '
                       '${(region.height * _frameSize.height).round()} px',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
+                      style: const TextStyle(fontSize: 12, color: Colors.white),
                     ),
                   ),
                 ),
@@ -431,7 +436,7 @@ class _RegionPainter extends CustomPainter {
     final dim = Path()
       ..fillType = PathFillType.evenOdd
       ..addRect(Offset.zero & size);
-    final paint = Paint()..color = const Color(0x7a171b27);
+    final paint = Paint()..color = const Color(0x8C170A40);
     final r = region;
     if (r == null) {
       canvas.drawPath(dim, paint);
@@ -448,7 +453,7 @@ class _RegionPainter extends CustomPainter {
       ..drawRect(
         rect,
         Paint()
-          ..color = WindowsColors.accent
+          ..color = AppColors.lavender
           ..style = PaintingStyle.stroke,
       );
     final arm = math.min(16.0, rect.shortestSide / 2);

@@ -1,3 +1,5 @@
+import 'package:albino_client/core/theme/app_colors.dart';
+import 'package:albino_client/core/theme/app_radius.dart';
 import 'package:albino_client/features/translator/mock_scene.dart';
 import 'package:albino_client/features/translator/windows_panels.dart';
 import 'package:flutter/material.dart';
@@ -99,7 +101,7 @@ class OverlayExample extends StatelessWidget {
               for (final item in const ['회복 물약', '강철 장검', '여행자의 망토'])
                 Padding(
                   padding: const EdgeInsets.only(top: 13),
-                  child: _line(item, bold: false),
+                  child: _line(item),
                 ),
             ],
           ),
@@ -120,14 +122,13 @@ class OverlayExample extends StatelessWidget {
               style: TextStyle(
                 fontSize: 18,
                 height: 32 / 18,
-                fontWeight: FontWeight.w700,
                 color: Colors.white,
               ),
             ),
           ),
           const Text(
             '최대 3줄 이후 말줄임',
-            style: TextStyle(fontSize: 12, color: Color(0xffbfc4d4)),
+            style: TextStyle(fontSize: 12, color: AppColors.lavender),
           ),
         ],
       ),
@@ -148,8 +149,8 @@ class OverlayExample extends StatelessWidget {
         alignment: Alignment.centerLeft,
         padding: const EdgeInsets.symmetric(horizontal: 24),
         decoration: BoxDecoration(
-          color: WindowsColors.text,
-          borderRadius: BorderRadius.circular(8),
+          color: AppColors.night,
+          borderRadius: BorderRadius.circular(AppRadius.medium),
         ),
         child: Text(
           showOriginal
@@ -157,11 +158,7 @@ class OverlayExample extends StatelessWidget {
               : '이 마을에 손님이 온 건 오랜만이라네.',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-          ),
+          style: const TextStyle(fontSize: 20, color: Colors.white),
         ),
       ),
     ),
@@ -186,9 +183,9 @@ class OverlayExample extends StatelessWidget {
     child: Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: WindowsColors.text,
-        border: outlined ? Border.all(color: WindowsColors.accent) : null,
-        borderRadius: BorderRadius.circular(outlined ? 6 : 8),
+        color: AppColors.night,
+        border: outlined ? Border.all(color: AppColors.lavender) : null,
+        borderRadius: BorderRadius.circular(AppRadius.small),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -197,18 +194,12 @@ class OverlayExample extends StatelessWidget {
     ),
   );
 
-  static Widget _line(String text, {double size = 15, bool bold = true}) =>
-      Text(
-        text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: size,
-          height: 22 / size,
-          fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
-          color: Colors.white,
-        ),
-      );
+  static Widget _line(String text, {double size = 15}) => Text(
+    text,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: TextStyle(fontSize: size, height: 22 / size, color: Colors.white),
+  );
 }
 
 class OverlayExamplesDialog extends StatefulWidget {
@@ -245,44 +236,50 @@ class _OverlayExamplesDialogState extends State<OverlayExamplesDialog> {
                 }),
               ),
               const SizedBox(height: 10),
-              WindowsCard(
-                padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      _kind == OverlayExampleKind.subtitle && _original
-                          ? '영상 자막 · 원본 보기'
-                          : _kind.title,
-                      style: const TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.w700,
+              WindowsFrame(
+                header: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        _kind == OverlayExampleKind.subtitle && _original
+                            ? '영상 자막 · 원본 보기'
+                            : _kind.title,
+                        style: const TextStyle(fontSize: 21),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      _kind.description,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: WindowsColors.muted,
+                      const SizedBox(height: 6),
+                      Text(
+                        _kind.description,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textInverseMuted,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 24),
-                    OverlayExample(
-                      kind: _kind,
-                      showOriginal: _original,
-                      onToggleOriginal: () =>
-                          setState(() => _original = !_original),
-                    ),
-                    const SizedBox(height: 22),
-                    Text(
-                      _kind.note,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: WindowsColors.muted,
+                    ],
+                  ),
+                ),
+                body: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      OverlayExample(
+                        kind: _kind,
+                        showOriginal: _original,
+                        onToggleOriginal: () =>
+                            setState(() => _original = !_original),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 12),
+                      Text(
+                        _kind.note,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: WindowsColors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

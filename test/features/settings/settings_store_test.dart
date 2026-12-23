@@ -21,7 +21,9 @@ void main() {
       const AppSettings(
         mode: TranslationMode.both,
         source: SourceLanguage.english,
+        field: TranslationField.game,
         saveHistory: true,
+        dualCaptions: true,
         colors: OverlayColors(
           text: Color(0xffff0000),
           background: Color(0xff00ff00),
@@ -32,7 +34,9 @@ void main() {
     final settings = await SettingsStore(directory).load();
     expect(settings.mode, TranslationMode.both);
     expect(settings.source, SourceLanguage.english);
+    expect(settings.field, TranslationField.game);
     expect(settings.saveHistory, isTrue);
+    expect(settings.dualCaptions, isTrue);
     expect(settings.colors.toJson(), {
       'textColor': 0xff0000,
       'backgroundColor': 0x00ff00,
@@ -43,12 +47,15 @@ void main() {
   test('uses defaults for missing or unknown values', () async {
     expect((await SettingsStore(directory).load()).saveHistory, isFalse);
     await File('${directory.path}/settings.json').writeAsString(
-      '{"sourceLanguage":"xx","saveHistory":"yes","overlayColors":'
+      '{"sourceLanguage":"xx","translationField":"medical",'
+      '"saveHistory":"yes","overlayColors":'
       '{"textColor":-1,"backgroundColor":"red","backgroundOpacity":2}}',
     );
     final settings = await SettingsStore(directory).load();
     expect(settings.source, SourceLanguage.automatic);
+    expect(settings.field, TranslationField.general);
     expect(settings.saveHistory, isFalse);
+    expect(settings.dualCaptions, isFalse);
     expect(settings.colors, const OverlayColors());
   });
 }

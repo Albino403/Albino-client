@@ -1,3 +1,6 @@
+import 'package:albino_client/core/theme/app_colors.dart';
+import 'package:albino_client/core/theme/app_gradients.dart';
+import 'package:albino_client/core/theme/app_radius.dart';
 import 'package:albino_client/features/capture/domain/capture_target.dart';
 import 'package:albino_client/features/translator/example_dialogs.dart';
 import 'package:albino_client/features/translator/floating_control_panel.dart';
@@ -77,7 +80,10 @@ class _DesktopFlowPreviewState extends State<DesktopFlowPreview> {
         await _chooseTarget();
       case StatusAction.chooseRegion:
         await _chooseRegion();
-      case StatusAction.retry || StatusAction.none || null:
+      case StatusAction.openSettings ||
+          StatusAction.retry ||
+          StatusAction.none ||
+          null:
         break;
     }
   }
@@ -98,11 +104,9 @@ class _DesktopFlowPreviewState extends State<DesktopFlowPreview> {
     child: Scaffold(
       backgroundColor: WindowsColors.surface,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        title: const Text(
-          '개발 진단 · UI 미리보기',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-        ),
+        backgroundColor: AppColors.night,
+        foregroundColor: AppColors.textInverse,
+        title: const Text('개발 진단 · UI 미리보기', style: TextStyle(fontSize: 15)),
         actions: [
           PopupMenuButton<VoidCallback>(
             tooltip: '예시 화면 열기',
@@ -128,8 +132,11 @@ class _DesktopFlowPreviewState extends State<DesktopFlowPreview> {
       ),
       body: LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(
-          padding: EdgeInsets.all(constraints.maxWidth < 600 ? 16 : 32),
-          child: Center(
+          child: Container(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            decoration: const BoxDecoration(gradient: AppGradients.background),
+            padding: EdgeInsets.all(constraints.maxWidth < 600 ? 16 : 32),
+            alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1016),
               child: _content(),
@@ -145,12 +152,12 @@ class _DesktopFlowPreviewState extends State<DesktopFlowPreview> {
     children: [
       const Text(
         '예시 화면입니다. 실제 창 선택, 캡처, 번역이나 외부 오버레이가 실행되지 않습니다.',
-        style: TextStyle(color: WindowsColors.muted, fontSize: 12),
+        style: TextStyle(color: AppColors.textInverseMuted, fontSize: 12),
       ),
       const SizedBox(height: 14),
       const Text(
         '개인 번역',
-        style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+        style: TextStyle(fontSize: 24, color: AppColors.textInverse),
       ),
       const SizedBox(height: 8),
       Align(
@@ -188,9 +195,12 @@ class _DesktopFlowPreviewState extends State<DesktopFlowPreview> {
       ),
       if (_running) ...[
         const SizedBox(height: 24),
-        const Text(
-          '작은 제어 창 · 화면 예시',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        const Align(
+          alignment: Alignment.centerLeft,
+          child: WindowsCard(
+            padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: Text('작은 제어 창 · 화면 예시', style: TextStyle(fontSize: 16)),
+          ),
         ),
         const SizedBox(height: 10),
         Align(
@@ -218,7 +228,7 @@ class _DesktopFlowPreviewState extends State<DesktopFlowPreview> {
           children: [
             Text(
               _target == null ? '번역할 대상 창을 선택해 주세요' : '선택한 대상 · 예시',
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: 17),
             ),
             const SizedBox(height: 7),
             Text(
@@ -242,10 +252,7 @@ class _DesktopFlowPreviewState extends State<DesktopFlowPreview> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          '화면 미리보기',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-        ),
+        const Text('화면 미리보기', style: TextStyle(fontSize: 15)),
         const SizedBox(height: 14),
         if (_target == null)
           Container(
@@ -254,7 +261,7 @@ class _DesktopFlowPreviewState extends State<DesktopFlowPreview> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: WindowsColors.surface,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppRadius.medium),
             ),
             child: const Text(
               '대상 창을 선택하면 화면이 여기에 표시됩니다.',
@@ -271,7 +278,7 @@ class _DesktopFlowPreviewState extends State<DesktopFlowPreview> {
           const SizedBox(height: 10),
           const Text(
             '예시 이미지 · 실제 화면이 아닙니다',
-            style: TextStyle(fontSize: 11, color: WindowsColors.faint),
+            style: TextStyle(fontSize: 11, color: WindowsColors.muted),
           ),
         ],
       ],
@@ -287,10 +294,7 @@ class _DesktopFlowPreviewState extends State<DesktopFlowPreview> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              '번역 설정',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-            ),
+            const Text('번역 설정', style: TextStyle(fontSize: 16)),
             const SizedBox(height: 19),
             _field('원본 언어', _settings.source),
             const SizedBox(height: 20),
@@ -337,7 +341,7 @@ class _DesktopFlowPreviewState extends State<DesktopFlowPreview> {
         color: Colors.white,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.medium),
           side: const BorderSide(color: WindowsColors.fieldBorder),
         ),
         child: InkWell(

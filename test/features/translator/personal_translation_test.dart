@@ -38,6 +38,7 @@ void main() {
   late List<Object> targets;
   ApiException? serverError;
   var requests = 0;
+  TranslationOptions? sentOptions;
   var minimized = false;
   var exclusiveFullscreen = false;
   var black = false;
@@ -138,6 +139,7 @@ void main() {
                 required options,
               }) async {
                 requests++;
+                sentOptions = options;
                 if (serverError case final error?) throw error;
                 return ScreenTranslation(
                   frameId: frameId,
@@ -182,7 +184,6 @@ void main() {
     await pumpApp(tester);
     await tester.tap(find.text('번역 시작'));
     await tester.pumpAndSettle();
-    expect(find.text('Monitor'), findsNothing);
     await pick(tester, 'Game');
     expect(find.text('번역하려면 화면을 서버로 보내야 해요'), findsOneWidget);
     await tester.tap(find.text('나중에'));
@@ -247,6 +248,43 @@ void main() {
     await tester.pumpAndSettle();
     await start(tester);
     expect(find.text('영어 → 한국어'), findsOneWidget);
+  });
+
+  for (final size in const [Size(1280, 800), Size(360, 464)]) {
+    testWidgets('translates a whole monitor at $size', (tester) async {
+      await pumpApp(tester, size: size);
+      await tester.tap(find.text('번역 시작'));
+      await tester.pumpAndSettle();
+      // The device name of Windows is replaced by a readable one.
+      expect(find.text('Monitor', skipOffstage: false), findsNothing);
+      final monitor = find.text('모니터 1', skipOffstage: false);
+      await tester.ensureVisible(monitor);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('메신저'), findsNothing);
+      await tester.tap(monitor);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('메신저', skipOffstage: false), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('target-start')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('동의하고 계속'));
+      await tester.pumpAndSettle();
+      expect(
+        calls.firstWhere((c) => c.method == 'overlay.attachMonitor').arguments,
+        7,
+      );
+      expect(methods(), contains('overlay.setFrame'));
+      expect(find.textContaining('모니터 1', skipOffstage: false), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('explains that this Windows cannot capture a monitor', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    errors['capture.start'] = 'capture_exclusion_failed';
+    await start(tester);
+    expect(find.text('모니터 전체는 번역할 수 없어요'), findsWidgets);
   });
 
   testWidgets('original view removes translations from the preview', (
@@ -541,15 +579,23 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('영어').last);
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('settings-field')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('게임').last);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('적용'));
-      await untilSaved(tester, '"sourceLanguage":"en"');
+      await untilSaved(tester, '"translationField":"game"');
 
       final saved = await tester.runAsync(SettingsStore(directory).load);
       expect(saved!.source, SourceLanguage.english);
       expect(saved.mode, TranslationMode.both);
+      expect(saved.field, TranslationField.game);
       await tester.pumpWidget(const SizedBox());
       await pumpApp(tester, initialSettings: saved, dataDirectory: directory);
       expect(find.text('영어 → 한국어'), findsOneWidget);
+      await start(tester);
+      expect(sentOptions?.source, SourceLanguage.english);
+      expect(sentOptions?.field, TranslationField.game);
     });
 
     testWidgets('chosen colors reach the overlay and the next run', (
@@ -568,6 +614,14 @@ void main() {
       expect(sent(), isEmpty);
 
       Future<void> apply() async {
+        // The same values are saved again, so an earlier file would look like
+        // the new one while that is still being written.
+        await until(tester, () {
+          if (file('settings.json').existsSync()) {
+            file('settings.json').deleteSync();
+          }
+          return true;
+        });
         await openSettings(tester);
         await tester.enterText(
           find.byKey(const ValueKey('settings-text-color')),
@@ -688,6 +742,7 @@ void main() {
   group('sound', () {
     const sizes = [Size(1280, 800), Size(360, 464)];
     const hello = Caption(text: 'Hello', translatedText: '안녕', isFinal: true);
+    const next = Caption(text: 'Hi', translatedText: '반가워', isFinal: true);
     final audioCalls = ['audio.start', 'audio.read', 'audio.stop'];
 
     Future<void> tap(WidgetTester tester, Finder finder) async {
@@ -730,9 +785,18 @@ void main() {
         await press(tester, 'original');
         expect(find.text('번역 숨김'), findsNothing);
         expect(methods(), isNot(contains('overlay.show')));
+        expect(find.textContaining('영상 위 자막을 숨겼어요'), findsOneWidget);
         audio.single.add(hello);
         await tester.pumpAndSettle();
         expect(find.text('안녕'), findsOneWidget);
+        expect(methods(), isNot(contains('caption.show')));
+        await press(tester, 'visibility');
+        expect(find.textContaining('영상 위 자막을 숨겼어요'), findsNothing);
+        audio.single.add(next);
+        await tester.pumpAndSettle();
+        expect(calls.lastWhere((c) => c.method == 'caption.show').arguments, {
+          'text': '반가워',
+        });
         expect(tester.takeException(), isNull);
 
         await tap(tester, find.text('일시정지').last);
@@ -777,6 +841,30 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+
+    testWidgets('dual captions appear over the chosen window', (tester) async {
+      await pumpApp(
+        tester,
+        initialSettings: const AppSettings(mode: TranslationMode.both),
+      );
+      await tap(tester, find.text('설정'));
+      await tap(tester, find.byKey(const ValueKey('settings-dual-captions')));
+      await tap(tester, find.text('적용'));
+      await start(tester);
+      audio.single.add(hello);
+      await tester.pumpAndSettle();
+      expect(calls.lastWhere((c) => c.method == 'caption.show').arguments, {
+        'text': '안녕',
+        'original': 'Hello',
+        'targetHandle': 42,
+      });
+
+      // One shortcut hides the translated text and the captions together.
+      await press(tester, 'visibility');
+      expect(methods(), contains('caption.hide'));
+      expect(find.text('번역 숨김'), findsOneWidget);
+      await stop(tester, const Size(1280, 800));
+    });
 
     testWidgets('screen consent does not cover sound', (tester) async {
       await pumpApp(tester);

@@ -268,7 +268,7 @@ final class TranslationController extends ChangeNotifier {
       failed: translation.blocks.any((block) => block.failed),
     );
     if (result.items.length == translation.blocks.length) {
-      _cache.store(image, result);
+      _cache.store(image, result.withoutGray());
     }
     _translatedCount += result.items.length;
     _reusedCount += translation.blocks.where((block) => block.cached).length;

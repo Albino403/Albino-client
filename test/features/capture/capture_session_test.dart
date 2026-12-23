@@ -103,6 +103,40 @@ void main() {
     expect(result.dpi, 120);
   });
 
+  test('reads a gray image with and without the frame', () async {
+    final gray = {
+      'width': 2,
+      'height': 1,
+      'scale': 3,
+      'pixels': Uint8List.fromList([10, 20]),
+    };
+    respondWith(frame());
+    expect((await session.readFrame())!.gray, isNull);
+    respondWith({...frame(), 'gray': gray});
+    expect((await session.readFrame())!.gray!.scale, 3);
+
+    respondWith({...gray, 'frameId': 8});
+    final result = await session.readGray(
+      afterFrameId: 7,
+      region: const ScreenRect(x: 10, y: 20, width: 300, height: 40),
+    );
+    expect(calls.last.method, 'capture.readGray');
+    expect(calls.last.arguments, {
+      'afterFrameId': 7,
+      'region': rect(10, 20, 300, 40),
+    });
+    expect(result!.frameId, 8);
+    expect(result.image.pixels, [10, 20]);
+
+    respondWith(null);
+    expect(await session.readGray(afterFrameId: 8), isNull);
+    respondWith({...gray, 'frameId': 9, 'width': 3});
+    await expectLater(
+      session.readGray(afterFrameId: 8),
+      throwsA(isA<NativePlatformException>()),
+    );
+  });
+
   test('returns null when the screen has not changed', () async {
     respondWith(null);
     expect(await session.readFrame(afterFrameId: 7), isNull);

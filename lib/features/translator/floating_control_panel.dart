@@ -1,3 +1,7 @@
+import 'package:albino_client/core/theme/app_buttons.dart';
+import 'package:albino_client/core/theme/app_colors.dart';
+import 'package:albino_client/core/theme/app_gradients.dart';
+import 'package:albino_client/core/theme/app_radius.dart';
 import 'package:albino_client/features/translator/windows_panels.dart';
 import 'package:flutter/material.dart';
 
@@ -57,43 +61,36 @@ class FloatingControlPanel extends StatelessWidget {
   final Widget? captions;
   final Widget? errorNotice;
 
-  static const _divider = Divider(height: 1, color: WindowsColors.border);
-
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      _header(),
-      _divider,
-      Expanded(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 15, 16, 12),
-          child: _body(),
-        ),
-      ),
-      _divider,
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 11, 16, 12),
-        child: Row(
-          children: [
-            Expanded(
-              child: WindowsButton(
-                paused ? '재개' : '일시정지',
-                onPressed: onPauseToggle,
-              ),
+  Widget build(BuildContext context) => WindowsFrame(
+    fill: true,
+    rounded: false,
+    header: _header(),
+    body: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
+      child: _body(),
+    ),
+    footer: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 11, 16, 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: WindowsButton(
+              paused ? '재개' : '일시정지',
+              onPressed: onPauseToggle,
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: WindowsButton(
-                '번역 종료',
-                kind: WindowsButtonKind.danger,
-                onPressed: onStop,
-              ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: WindowsButton(
+              '번역 종료',
+              kind: WindowsButtonKind.danger,
+              onPressed: onStop,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
-    ],
+    ),
   );
 
   Widget _header() => GestureDetector(
@@ -110,14 +107,7 @@ class FloatingControlPanel extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '알비노',
-                    style: TextStyle(
-                      fontSize: 15,
-                      height: 1.35,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                  Text('알비노', style: TextStyle(fontSize: 15, height: 1.35)),
                   Text(
                     '실시간 화면 번역',
                     maxLines: 1,
@@ -125,7 +115,7 @@ class FloatingControlPanel extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 11,
                       height: 1.3,
-                      color: WindowsColors.faint,
+                      color: AppColors.textInverseMuted,
                     ),
                   ),
                 ],
@@ -142,6 +132,7 @@ class FloatingControlPanel extends StatelessWidget {
                 tooltip: '작은 창 닫기',
                 onPressed: onClose,
                 icon: const Icon(Icons.close, size: 16),
+                color: AppColors.textInverse,
                 constraints: const BoxConstraints.tightFor(
                   width: 28,
                   height: 28,
@@ -168,13 +159,13 @@ class FloatingControlPanel extends StatelessWidget {
               target,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: 12),
             ),
           ),
           const SizedBox(width: 8),
           Text(
             languages,
-            style: const TextStyle(fontSize: 11, color: WindowsColors.faint),
+            style: const TextStyle(fontSize: 11, color: WindowsColors.muted),
           ),
         ],
       ),
@@ -189,7 +180,7 @@ class FloatingControlPanel extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
             color: WindowsColors.surface,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.medium),
           ),
           child: Row(
             children: [
@@ -208,18 +199,14 @@ class FloatingControlPanel extends StatelessWidget {
                     children: [
                       Text(
                         value,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          height: 1.25,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: const TextStyle(fontSize: 17, height: 1.25),
                       ),
                       Text(
                         label,
                         style: const TextStyle(
                           fontSize: 10,
                           height: 1.4,
-                          color: WindowsColors.faint,
+                          color: WindowsColors.muted,
                         ),
                       ),
                     ],
@@ -271,7 +258,7 @@ class FloatingControlPanel extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 9),
             decoration: BoxDecoration(
               color: WindowsColors.surface,
-              borderRadius: BorderRadius.circular(7),
+              borderRadius: BorderRadius.circular(14),
             ),
             child: Row(
               children: [
@@ -282,7 +269,7 @@ class FloatingControlPanel extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 10,
-                      color: WindowsColors.faint,
+                      color: WindowsColors.muted,
                     ),
                   ),
                 ),
@@ -292,10 +279,7 @@ class FloatingControlPanel extends StatelessWidget {
                     translated,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: const TextStyle(fontSize: 11),
                   ),
                 ),
               ],
@@ -316,20 +300,13 @@ class FloatingControlPanel extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 13,
-                height: 1.4,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+            Text(title, style: const TextStyle(fontSize: 13, height: 1.4)),
             Text(
               detail,
               style: const TextStyle(
                 fontSize: 11,
                 height: 1.45,
-                color: WindowsColors.faint,
+                color: WindowsColors.muted,
               ),
             ),
           ],
@@ -392,8 +369,9 @@ class FloatingControlBar extends StatelessWidget {
   Widget build(BuildContext context) => GestureDetector(
     behavior: HitTestBehavior.opaque,
     onPanStart: onDrag == null ? null : (_) => onDrag!(),
-    child: SizedBox(
+    child: Container(
       height: 56,
+      decoration: const BoxDecoration(gradient: AppGradients.preview),
       child: Padding(
         padding: const EdgeInsets.only(left: 12, right: 8),
         child: Row(
@@ -407,33 +385,38 @@ class FloatingControlBar extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w700,
+                  color: AppColors.textInverse,
                 ),
               ),
             ),
-            _action(
-              '원본',
-              onOriginal,
-              original ? WindowsColors.accent : WindowsColors.muted,
-            ),
-            _action(paused ? '재개' : '일시정지', onPauseToggle, WindowsColors.text),
-            _action('펼치기', onExpand, WindowsColors.accent),
+            _action('원본', onOriginal, selected: original),
+            const SizedBox(width: 4),
+            _action(paused ? '재개' : '일시정지', onPauseToggle),
+            const SizedBox(width: 4),
+            _action('펼치기', onExpand),
           ],
         ),
       ),
     ),
   );
 
-  Widget _action(String label, VoidCallback? onPressed, Color color) =>
-      TextButton(
-        style: TextButton.styleFrom(
-          foregroundColor: color,
-          minimumSize: const Size(0, 32),
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          textStyle: const TextStyle(fontFamily: 'Noto Sans KR', fontSize: 11),
-        ),
-        onPressed: onPressed,
-        child: Text(label),
-      );
+  Widget _action(
+    String label,
+    VoidCallback? onPressed, {
+    bool selected = false,
+  }) {
+    const size = Size(0, 28);
+    const padding = EdgeInsets.symmetric(horizontal: 8);
+    return TextButton(
+      style: selected
+          ? AppButtons.primary(
+              minimumSize: size,
+              padding: padding,
+              fontSize: 11,
+            )
+          : AppButtons.soft(minimumSize: size, padding: padding, fontSize: 11),
+      onPressed: onPressed,
+      child: Text(label),
+    );
+  }
 }

@@ -28,6 +28,8 @@ class CaptureSessionHandler {
              flutter::MethodResult<flutter::EncodableValue>* result);
   void ReadFrame(const flutter::EncodableValue* arguments,
                  flutter::MethodResult<flutter::EncodableValue>* result);
+  void ReadGray(const flutter::EncodableValue* arguments,
+                flutter::MethodResult<flutter::EncodableValue>* result);
   void Stop();
 
   std::unique_ptr<CaptureSession> session_;

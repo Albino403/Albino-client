@@ -5,22 +5,12 @@ class AlbinoLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return Image.asset(
+      'assets/images/albino_logo.png',
       width: 28,
       height: 28,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: const Color(0xFFE3E5ED)),
-        borderRadius: BorderRadius.circular(7),
-      ),
-      child: Image.asset(
-        'assets/images/albino_logo.png',
-        width: 26,
-        height: 26,
-        filterQuality: FilterQuality.medium,
-        excludeFromSemantics: true,
-      ),
+      filterQuality: FilterQuality.medium,
+      excludeFromSemantics: true,
     );
   }
 }

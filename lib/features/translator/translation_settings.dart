@@ -1,13 +1,19 @@
+import 'package:albino_client/core/theme/app_buttons.dart';
+import 'package:albino_client/core/theme/app_colors.dart';
+import 'package:albino_client/core/theme/app_gradients.dart';
+import 'package:albino_client/core/theme/app_radius.dart';
+import 'package:albino_client/features/translation/domain/translation_options.dart';
 import 'package:albino_client/features/translation/presentation/server_connection_section.dart';
 import 'package:albino_client/features/translator/desktop_panels.dart';
 import 'package:albino_client/features/translator/overlay_style_section.dart';
+import 'package:albino_client/features/translator/windows_panels.dart';
 import 'package:flutter/material.dart';
 
 const settingsDiagnostics = 'diagnostics';
-const _accent = Color(0xff5755e7);
-const _ink = Color(0xff171b27);
-const _muted = Color(0xff5f6676);
-const _border = Color(0xffd8ddea);
+const _accent = AppColors.brandPrimary;
+const _ink = AppColors.textPrimary;
+const _muted = AppColors.textSecondary;
+const _border = AppColors.borderStrong;
 
 /// Choices made in the settings dialog. [fontSize] only changes the preview in
 /// the dialog; the others are used by the translation.
@@ -15,15 +21,20 @@ class TranslationSettings {
   const TranslationSettings({
     this.source = '자동 감지 · 영어',
     this.target = '한국어',
+    this.field = TranslationField.general,
     this.fontSize = 18,
     this.textColor = const Color(0xffffffff),
     this.backgroundColor = const Color(0xff171b27),
     this.opacity = 1,
     this.saveHistory = false,
+    this.dualCaptions = false,
   });
 
   final String source;
   final String target;
+
+  /// What the text is about, which sets the tone of the translation.
+  final TranslationField field;
   final double fontSize;
   final Color textColor;
   final Color backgroundColor;
@@ -32,22 +43,29 @@ class TranslationSettings {
   /// Whether the user agreed to keep translated sentences on this PC.
   final bool saveHistory;
 
+  /// Whether captions over a video also show the original sentence.
+  final bool dualCaptions;
+
   TranslationSettings copyWith({
     String? source,
     String? target,
+    TranslationField? field,
     double? fontSize,
     Color? textColor,
     Color? backgroundColor,
     double? opacity,
     bool? saveHistory,
+    bool? dualCaptions,
   }) => TranslationSettings(
     source: source ?? this.source,
     target: target ?? this.target,
+    field: field ?? this.field,
     fontSize: fontSize ?? this.fontSize,
     textColor: textColor ?? this.textColor,
     backgroundColor: backgroundColor ?? this.backgroundColor,
     opacity: opacity ?? this.opacity,
     saveHistory: saveHistory ?? this.saveHistory,
+    dualCaptions: dualCaptions ?? this.dualCaptions,
   );
 }
 
@@ -130,7 +148,7 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
   @override
   Widget build(BuildContext context) {
     final fieldBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(AppRadius.medium),
       borderSide: const BorderSide(color: _border),
       gapPadding: 0,
     );
@@ -148,393 +166,361 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
     return Theme(
       data: theme,
       child: Dialog(
-        backgroundColor: Colors.white,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        clipBehavior: Clip.antiAlias,
         child: SizedBox(
           width: 720,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Semantics(
-                        header: true,
-                        namesRoute: true,
-                        child: const Text(
-                          '오버레이 설정',
-                          style: TextStyle(
-                            fontSize: 23,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      const OverlayStyleSection(),
-                      const SizedBox(height: 24),
-                      const Text(
-                        '언어와 색상',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        '적용을 누르면 색상과 불투명도가 실제 번역 화면에 반영돼요. 고대비를 켜면 고대비 색으로 보여요. 아래 글자 크기는 예시 미리보기에만 적용돼요.',
-                        style: TextStyle(fontSize: 13, color: _muted),
-                      ),
-                      const SizedBox(height: 16),
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          final width = constraints.maxWidth >= 500
-                              ? (constraints.maxWidth - 20) / 2
-                              : constraints.maxWidth;
-                          return Wrap(
-                            spacing: 20,
-                            runSpacing: 24,
-                            children: [
-                              _field(
-                                width,
-                                '원본 언어',
-                                _select<String>(
-                                  label: '원본 언어',
-                                  key: const ValueKey('settings-source'),
-                                  width: width,
-                                  value: _draft.source,
-                                  options: const {
-                                    '자동 감지 · 영어': '자동 감지 · 영어',
-                                    '영어': '영어',
-                                  },
-                                  onChanged: (value) => setState(
-                                    () =>
-                                        _draft = _draft.copyWith(source: value),
-                                  ),
-                                ),
-                              ),
-                              _field(
-                                width,
-                                '번역 언어',
-                                _select<String>(
-                                  label: '번역 언어',
-                                  width: width,
-                                  value: _draft.target,
-                                  options: const {'한국어': '한국어'},
-                                  onChanged: (value) => setState(
-                                    () =>
-                                        _draft = _draft.copyWith(target: value),
-                                  ),
-                                ),
-                              ),
-                              _field(
-                                width,
-                                '번역 글자 크기',
-                                _select<double>(
-                                  label: '번역 글자 크기',
-                                  key: const ValueKey('settings-font-size'),
-                                  width: width,
-                                  value: _draft.fontSize,
-                                  options: {
-                                    for (final size in [
-                                      12.0,
-                                      14.0,
-                                      16.0,
-                                      18.0,
-                                      20.0,
-                                      24.0,
-                                      28.0,
-                                      32.0,
-                                    ])
-                                      size: '${size.toInt()} px',
-                                  },
-                                  onChanged: (value) => setState(
-                                    () => _draft = _draft.copyWith(
-                                      fontSize: value,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              _field(
-                                width,
-                                '글자 색상',
-                                Semantics(
-                                  label: '글자 색상',
-                                  child: TextField(
-                                    key: const ValueKey('settings-text-color'),
-                                    controller: _textColor,
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      color: _ink,
-                                    ),
-                                    decoration: InputDecoration(
-                                      suffixIconConstraints:
-                                          const BoxConstraints(
-                                            minWidth: 34,
-                                            minHeight: 34,
-                                          ),
-                                      errorText: _textValid
-                                          ? null
-                                          : '#RRGGBB 형식으로 입력해 주세요',
-                                      suffixIcon: _colorMenu(background: false),
-                                    ),
-                                    onChanged: (value) =>
-                                        _colorChanged(value, background: false),
-                                  ),
-                                ),
-                              ),
-                              _field(
-                                width,
-                                '배경색',
-                                Semantics(
-                                  label: '배경색',
-                                  child: TextField(
-                                    key: const ValueKey(
-                                      'settings-background-color',
-                                    ),
-                                    controller: _backgroundColor,
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      color: _ink,
-                                    ),
-                                    decoration: InputDecoration(
-                                      suffixIconConstraints:
-                                          const BoxConstraints(
-                                            minWidth: 34,
-                                            minHeight: 34,
-                                          ),
-                                      errorText: _backgroundValid
-                                          ? null
-                                          : '#RRGGBB 형식으로 입력해 주세요',
-                                      suffixIcon: _colorMenu(background: true),
-                                    ),
-                                    onChanged: (value) =>
-                                        _colorChanged(value, background: true),
-                                  ),
-                                ),
-                              ),
-                              _field(
-                                width,
-                                '배경 불투명도',
-                                _select<int>(
-                                  label: '배경 불투명도',
-                                  key: const ValueKey('settings-opacity'),
-                                  width: width,
-                                  value: (_draft.opacity * 100).round(),
-                                  options: {
-                                    for (final percent in [
-                                      0,
-                                      25,
-                                      50,
-                                      75,
-                                      85,
-                                      100,
-                                    ])
-                                      percent: '$percent %',
-                                  },
-                                  onChanged: (value) => setState(
-                                    () => _draft = _draft.copyWith(
-                                      opacity: value / 100,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 24),
-                      Text(
-                        '미리보기 · ${_draft.source} → ${_draft.target}',
-                        key: const ValueKey('settings-preview-languages'),
-                        style: const TextStyle(fontSize: 12, color: _muted),
-                      ),
-                      const SizedBox(height: 8),
-                      Container(
-                        key: const ValueKey('settings-preview'),
-                        height: 100,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: const Color(0xff263747),
-                          borderRadius: BorderRadius.circular(9),
-                        ),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 342),
-                          child: Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 22,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              color: _draft.backgroundColor.withValues(
-                                alpha: _draft.opacity,
-                              ),
-                              borderRadius: BorderRadius.circular(7),
-                            ),
-                            child: Text(
-                              '환영합니다, 모험가님!',
-                              key: const ValueKey('settings-preview-text'),
-                              textAlign: TextAlign.left,
-                              style: TextStyle(
-                                fontSize: _draft.fontSize,
-                                color: _draft.textColor,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (_contrastRatio < 3) ...[
-                        const SizedBox(height: 8),
-                        const Text(
-                          '글자와 배경색이 비슷해 읽기 어려울 수 있어요.',
-                          key: ValueKey('settings-contrast-warning'),
-                          style: TextStyle(fontSize: 12, color: _muted),
-                        ),
-                      ],
-                      const SizedBox(height: 24),
-                      const Text(
-                        '단축키',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        '번역하는 동안 다른 창에서도 쓸 수 있어요.',
-                        style: TextStyle(fontSize: 12, color: _muted),
-                      ),
-                      const SizedBox(height: 8),
-                      for (final item in const [
-                        ('일시정지 / 재개', 'Ctrl + Alt + P'),
-                        ('원본 보기', 'Ctrl + Alt + O'),
-                        ('오버레이 표시 / 숨김', 'Ctrl + Alt + H'),
-                        ('번역 종료', 'Ctrl + Alt + Q'),
-                      ])
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                flex: 2,
-                                child: Text(
-                                  item.$1,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: _muted,
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                child: Text(
-                                  item.$2,
-                                  style: const TextStyle(fontSize: 13),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      const SizedBox(height: 24),
-                      if (widget.onOpenHistory case final onOpenHistory?) ...[
-                        _historySection(onOpenHistory),
-                        const SizedBox(height: 24),
-                      ],
-                      const ServerConnectionSection(),
-                      if (widget.showDiagnostics)
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton(
-                            onPressed: () =>
-                                Navigator.pop(context, settingsDiagnostics),
-                            child: const Text('개발 진단'),
-                          ),
-                        ),
-                    ],
+          child: WindowsFrame(
+            header: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 14),
+              child: Semantics(
+                header: true,
+                namesRoute: true,
+                child: const Text('오버레이 설정', style: TextStyle(fontSize: 23)),
+              ),
+            ),
+            body: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const OverlayStyleSection(),
+                  const SizedBox(height: 24),
+                  const Text('언어와 색상', style: TextStyle(fontSize: 15)),
+                  const SizedBox(height: 4),
+                  const Text(
+                    '적용을 누르면 색상과 불투명도가 실제 번역 화면에 반영돼요. 고대비를 켜면 고대비 색으로 보여요. 언어와 번역 분야는 다음 번역부터 적용돼요. 아래 글자 크기는 예시 미리보기에만 적용돼요.',
+                    style: TextStyle(fontSize: 13, color: _muted),
                   ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 12,
-                ),
-                decoration: const BoxDecoration(
-                  border: Border(top: BorderSide(color: _border)),
-                ),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final buttonWidth = ((constraints.maxWidth - 16) / 3).clamp(
-                      0.0,
-                      110.0,
-                    );
-                    final shape = RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    );
-                    final secondary = OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 38),
-                      padding: EdgeInsets.zero,
-                      foregroundColor: _ink,
-                      side: const BorderSide(color: _border),
-                      shape: shape,
-                      textStyle: const TextStyle(
-                        fontFamily: 'Noto Sans KR',
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    );
-                    return Row(
-                      children: [
-                        SizedBox(
-                          width: buttonWidth,
-                          child: OutlinedButton(
-                            style: secondary,
-                            onPressed: _reset,
-                            child: const Text('초기화'),
-                          ),
-                        ),
-                        const Spacer(),
-                        SizedBox(
-                          width: buttonWidth,
-                          child: OutlinedButton(
-                            style: secondary,
-                            onPressed: () => Navigator.pop(context),
-                            child: const Text('취소'),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        SizedBox(
-                          width: buttonWidth,
-                          child: FilledButton(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: _accent,
-                              foregroundColor: Colors.white,
-                              minimumSize: const Size(0, 38),
-                              padding: EdgeInsets.zero,
-                              shape: shape,
-                              textStyle: const TextStyle(
-                                fontFamily: 'Noto Sans KR',
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
+                  const SizedBox(height: 16),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final width = constraints.maxWidth >= 500
+                          ? (constraints.maxWidth - 20) / 2
+                          : constraints.maxWidth;
+                      return Wrap(
+                        spacing: 20,
+                        runSpacing: 24,
+                        children: [
+                          _field(
+                            width,
+                            '원본 언어',
+                            _select<String>(
+                              label: '원본 언어',
+                              key: const ValueKey('settings-source'),
+                              width: width,
+                              value: _draft.source,
+                              options: const {
+                                '자동 감지 · 영어': '자동 감지 · 영어',
+                                '영어': '영어',
+                              },
+                              onChanged: (value) => setState(
+                                () => _draft = _draft.copyWith(source: value),
                               ),
                             ),
-                            onPressed: _textValid && _backgroundValid
-                                ? () => Navigator.pop(context, _draft)
-                                : null,
-                            child: const Text('적용'),
+                          ),
+                          _field(
+                            width,
+                            '번역 언어',
+                            _select<String>(
+                              label: '번역 언어',
+                              width: width,
+                              value: _draft.target,
+                              options: const {'한국어': '한국어'},
+                              onChanged: (value) => setState(
+                                () => _draft = _draft.copyWith(target: value),
+                              ),
+                            ),
+                          ),
+                          _field(
+                            width,
+                            '번역 분야',
+                            _select<TranslationField>(
+                              label: '번역 분야',
+                              key: const ValueKey('settings-field'),
+                              width: width,
+                              value: _draft.field,
+                              options: {
+                                for (final field in TranslationField.values)
+                                  field: field.label,
+                              },
+                              onChanged: (value) => setState(
+                                () => _draft = _draft.copyWith(field: value),
+                              ),
+                            ),
+                          ),
+                          _field(
+                            width,
+                            '번역 글자 크기',
+                            _select<double>(
+                              label: '번역 글자 크기',
+                              key: const ValueKey('settings-font-size'),
+                              width: width,
+                              value: _draft.fontSize,
+                              options: {
+                                for (final size in [
+                                  12.0,
+                                  14.0,
+                                  16.0,
+                                  18.0,
+                                  20.0,
+                                  24.0,
+                                  28.0,
+                                  32.0,
+                                ])
+                                  size: '${size.toInt()} px',
+                              },
+                              onChanged: (value) => setState(
+                                () => _draft = _draft.copyWith(fontSize: value),
+                              ),
+                            ),
+                          ),
+                          _field(
+                            width,
+                            '글자 색상',
+                            Semantics(
+                              label: '글자 색상',
+                              child: TextField(
+                                key: const ValueKey('settings-text-color'),
+                                controller: _textColor,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: _ink,
+                                ),
+                                decoration: InputDecoration(
+                                  suffixIconConstraints: const BoxConstraints(
+                                    minWidth: 34,
+                                    minHeight: 34,
+                                  ),
+                                  errorText: _textValid
+                                      ? null
+                                      : '#RRGGBB 형식으로 입력해 주세요',
+                                  suffixIcon: _colorMenu(background: false),
+                                ),
+                                onChanged: (value) =>
+                                    _colorChanged(value, background: false),
+                              ),
+                            ),
+                          ),
+                          _field(
+                            width,
+                            '배경색',
+                            Semantics(
+                              label: '배경색',
+                              child: TextField(
+                                key: const ValueKey(
+                                  'settings-background-color',
+                                ),
+                                controller: _backgroundColor,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: _ink,
+                                ),
+                                decoration: InputDecoration(
+                                  suffixIconConstraints: const BoxConstraints(
+                                    minWidth: 34,
+                                    minHeight: 34,
+                                  ),
+                                  errorText: _backgroundValid
+                                      ? null
+                                      : '#RRGGBB 형식으로 입력해 주세요',
+                                  suffixIcon: _colorMenu(background: true),
+                                ),
+                                onChanged: (value) =>
+                                    _colorChanged(value, background: true),
+                              ),
+                            ),
+                          ),
+                          _field(
+                            width,
+                            '배경 불투명도',
+                            _select<int>(
+                              label: '배경 불투명도',
+                              key: const ValueKey('settings-opacity'),
+                              width: width,
+                              value: (_draft.opacity * 100).round(),
+                              options: {
+                                for (final percent in [0, 25, 50, 75, 85, 100])
+                                  percent: '$percent %',
+                              },
+                              onChanged: (value) => setState(
+                                () => _draft = _draft.copyWith(
+                                  opacity: value / 100,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    '미리보기 · ${_draft.source} → ${_draft.target}',
+                    key: const ValueKey('settings-preview-languages'),
+                    style: const TextStyle(fontSize: 12, color: _muted),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    key: const ValueKey('settings-preview'),
+                    height: 100,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      gradient: AppGradients.preview,
+                      borderRadius: BorderRadius.circular(AppRadius.medium),
+                    ),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 342),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 22,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _draft.backgroundColor.withValues(
+                            alpha: _draft.opacity,
+                          ),
+                          borderRadius: BorderRadius.circular(AppRadius.small),
+                        ),
+                        child: Text(
+                          '환영합니다, 모험가님!',
+                          key: const ValueKey('settings-preview-text'),
+                          textAlign: TextAlign.left,
+                          style: TextStyle(
+                            fontSize: _draft.fontSize,
+                            color: _draft.textColor,
                           ),
                         ),
-                      ],
-                    );
-                  },
-                ),
+                      ),
+                    ),
+                  ),
+                  if (_contrastRatio < 3) ...[
+                    const SizedBox(height: 8),
+                    const Text(
+                      '글자와 배경색이 비슷해 읽기 어려울 수 있어요.',
+                      key: ValueKey('settings-contrast-warning'),
+                      style: TextStyle(fontSize: 12, color: _muted),
+                    ),
+                  ],
+                  const SizedBox(height: 24),
+                  _switchRow(
+                    key: 'settings-dual-captions',
+                    title: '이중 자막',
+                    description: '영상 자막에 영어 원문과 번역을 함께 보여줘요.',
+                    value: _draft.dualCaptions,
+                    onChanged: (value) => setState(
+                      () => _draft = _draft.copyWith(dualCaptions: value),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  const Text('단축키', style: TextStyle(fontSize: 16)),
+                  const SizedBox(height: 4),
+                  const Text(
+                    '번역하는 동안 다른 창에서도 쓸 수 있어요.',
+                    style: TextStyle(fontSize: 12, color: _muted),
+                  ),
+                  const SizedBox(height: 8),
+                  for (final item in const [
+                    ('일시정지 / 재개', 'Ctrl + Alt + P'),
+                    ('원본 보기', 'Ctrl + Alt + O'),
+                    ('오버레이 표시 / 숨김', 'Ctrl + Alt + H'),
+                    ('번역 종료', 'Ctrl + Alt + Q'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            flex: 2,
+                            child: Text(
+                              item.$1,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: _muted,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Text(
+                              item.$2,
+                              style: const TextStyle(fontSize: 13),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 24),
+                  if (widget.onOpenHistory case final onOpenHistory?) ...[
+                    _historySection(onOpenHistory),
+                    const SizedBox(height: 24),
+                  ],
+                  const ServerConnectionSection(),
+                  if (widget.showDiagnostics)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: () =>
+                            Navigator.pop(context, settingsDiagnostics),
+                        child: const Text('개발 진단'),
+                      ),
+                    ),
+                ],
               ),
-            ],
+            ),
+            footer: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final buttonWidth = ((constraints.maxWidth - 16) / 3).clamp(
+                    0.0,
+                    110.0,
+                  );
+                  final secondary = AppButtons.soft(
+                    minimumSize: const Size(0, 38),
+                    padding: EdgeInsets.zero,
+                    fontSize: 13,
+                  );
+                  return Row(
+                    children: [
+                      SizedBox(
+                        width: buttonWidth,
+                        child: OutlinedButton(
+                          style: secondary,
+                          onPressed: _reset,
+                          child: const Text('초기화'),
+                        ),
+                      ),
+                      const Spacer(),
+                      SizedBox(
+                        width: buttonWidth,
+                        child: OutlinedButton(
+                          style: secondary,
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('취소'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        width: buttonWidth,
+                        child: FilledButton(
+                          style: AppButtons.primary(
+                            minimumSize: const Size(0, 38),
+                            padding: EdgeInsets.zero,
+                            fontSize: 13,
+                          ),
+                          onPressed: _textValid && _backgroundValid
+                              ? () => Navigator.pop(context, _draft)
+                              : null,
+                          child: const Text('적용'),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
           ),
         ),
       ),
@@ -544,43 +530,50 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
   Widget _historySection(VoidCallback onOpenHistory) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      MergeSemantics(
-        child: Row(
-          children: [
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '번역 기록 저장',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    '켜 두면 원문과 번역문을 이 PC에만 저장해요. 화면 이미지는 저장하지 않아요.',
-                    style: TextStyle(fontSize: 12, color: _muted),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Switch(
-              key: const ValueKey('settings-save-history'),
-              value: _draft.saveHistory,
-              onChanged: (value) =>
-                  setState(() => _draft = _draft.copyWith(saveHistory: value)),
-            ),
-          ],
-        ),
+      _switchRow(
+        key: 'settings-save-history',
+        title: '번역 기록 저장',
+        description: '켜 두면 원문과 번역문을 이 PC에만 저장해요. 화면 이미지는 저장하지 않아요.',
+        value: _draft.saveHistory,
+        onChanged: (value) =>
+            setState(() => _draft = _draft.copyWith(saveHistory: value)),
       ),
       TextButton(onPressed: onOpenHistory, child: const Text('번역 기록 보기')),
     ],
   );
 
+  Widget _switchRow({
+    required String key,
+    required String title,
+    required String description,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) => MergeSemantics(
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(fontSize: 16)),
+              const SizedBox(height: 4),
+              Text(
+                description,
+                style: const TextStyle(fontSize: 12, color: _muted),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        Switch(key: ValueKey(key), value: value, onChanged: onChanged),
+      ],
+    ),
+  );
+
   double get _contrastRatio {
     final background = Color.alphaBlend(
       _draft.backgroundColor.withValues(alpha: _draft.opacity),
-      const Color(0xff263747),
+      AppColors.night,
     );
     final a = _draft.textColor.computeLuminance();
     final b = background.computeLuminance();
@@ -605,7 +598,7 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
         color: Colors.white,
         elevation: 4,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.medium),
           side: const BorderSide(color: _border),
         ),
         onSelected: onChanged,
@@ -625,7 +618,7 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             border: Border.all(color: _border),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AppRadius.medium),
           ),
           child: Row(
             children: [

@@ -14,7 +14,7 @@
 - 파트 A의 창 캡처도 클라이언트 영역을 프레임으로 쓴다. `CaptureInfo.frameWidth/frameHeight`를
   `captureInfo.width/height`로, `TranslatedItem.box`를 `bbox`로 그대로 넘긴다. 영역 원점은 이미
   더해져 있으므로 다시 더하지 않는다. 기준은 `docs/CAPTURE.md`의 좌표 기준을 따른다.
-- 모니터 전체 캡처는 오버레이가 아직 지원하지 않는다. `overlay.attach`에는 창 핸들만 넘긴다.
+- 모니터 전체 캡처는 `overlay.attachMonitor`에 HMONITOR를 정수로 넘긴다. `overlay.attach`에는 창 핸들만 넘긴다.
 - Windows는 PerMonitorV2를 사용한다. 물리 픽셀에 DPI를 다시 곱하지 않는다.
 
 ## 프레임과 명령
@@ -35,8 +35,8 @@
 
 `LiveTranslation`이 `CaptureSession`, `TranslationController`, `TranslationSession`을 잇는다.
 
-- `start(target)`은 `capture.start`, `overlay.attach`, `overlay.start` 순서로 창을 연결한 뒤
-  번역을 시작한다. 모니터를 넘기면 `unsupported_target`으로 실패한다.
+- `start(target)`은 `capture.start`, `overlay.attach`(모니터는 `overlay.attachMonitor`),
+  `overlay.start` 순서로 대상을 연결한 뒤 번역을 시작한다.
 - 일시정지·재개·종료는 `TranslationSession`에서 하고 번역기는 그 명령을 따른다.
 - 종료하거나 실패하면 `capture.stop`과 `overlay.detach`로 해제한다.
 - 캡처나 번역이 실패하면 세션이 `error`가 되고 원래 오류 코드가 `errorCode`에 남는다.
