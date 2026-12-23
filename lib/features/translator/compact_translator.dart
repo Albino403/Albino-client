@@ -4,6 +4,10 @@ import 'dart:io';
 import 'package:albino_client/core/errors/app_exception.dart';
 import 'package:albino_client/core/network/api_exception.dart';
 import 'package:albino_client/core/platform/native_channel.dart';
+import 'package:albino_client/features/captions/data/audio_stream_api.dart';
+import 'package:albino_client/features/captions/data/system_audio_source.dart';
+import 'package:albino_client/features/captions/domain/caption.dart';
+import 'package:albino_client/features/captions/presentation/caption_controller.dart';
 import 'package:albino_client/features/capture/data/capture_session.dart';
 import 'package:albino_client/features/capture/data/capture_target_source.dart';
 import 'package:albino_client/features/capture/domain/capture_target.dart';
@@ -25,6 +29,7 @@ import 'package:albino_client/features/translation/data/screen_translation_api.d
 import 'package:albino_client/features/translation/domain/translation_options.dart';
 import 'package:albino_client/features/translation/domain/translation_result.dart';
 import 'package:albino_client/features/translation/presentation/translation_controller.dart';
+import 'package:albino_client/features/translator/caption_card.dart';
 import 'package:albino_client/features/translator/compact_popup.dart';
 import 'package:albino_client/features/translator/desktop_flow_preview.dart';
 import 'package:albino_client/features/translator/desktop_workspace.dart';
@@ -42,6 +47,7 @@ class CompactTranslator extends StatefulWidget {
     this.initialSettings = const AppSettings(),
     this.dataDirectory,
     this.translate,
+    this.connectAudio,
     super.key,
   });
 
@@ -54,6 +60,9 @@ class CompactTranslator extends StatefulWidget {
 
   /// Replaces the translation server in tests.
   final TranslateFrame? translate;
+
+  /// Replaces the caption server in tests.
+  final ConnectAudioStream? connectAudio;
 
   @override
   State<CompactTranslator> createState() => _CompactTranslatorState();
@@ -76,14 +85,19 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     translation: _translation,
     capture: _capture,
   );
+  late final _captions = CaptionController(
+    audio: SystemAudioSource(_channel),
+    connect: widget.connectAudio ?? _connectAudio,
+  );
+  late final StreamSubscription<TranslationCommand> _commands;
   late final _floating = FloatingControls(_session);
   ControlShortcuts? _controls;
   late final _settingsStore = SettingsStore(widget.dataDirectory);
   late final _history = HistoryController(widget.dataDirectory);
   late AppSettings _saved = widget.initialSettings;
   List<TranslatedItem>? _recordedItems;
+  Caption? _recordedCaption;
   TranslationSettings _translationSettings = const TranslationSettings();
-  String _mode = '화면 글자';
   ScreenRect? _region;
 
   /// The dragged part of the frame that [_region] was made from.
@@ -91,7 +105,8 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   CaptureTarget? _target;
   CapturedFrame? _lastFrame;
   CapturedFrame? _shownFrame;
-  bool _hasConsent = false;
+  bool _hasScreenConsent = false;
+  bool _hasAudioConsent = false;
   bool _choosingRegion = false;
   bool _errorShown = false;
   bool _shortcutsWanted = false;
@@ -99,6 +114,8 @@ class _CompactTranslatorState extends State<CompactTranslator> {
 
   String get _source =>
       _saved.source == SourceLanguage.english ? '영어' : '자동 감지 · 영어';
+
+  TranslationMode get _mode => _saved.mode;
 
   bool get _active =>
       _session.state == TranslationState.running ||
@@ -109,6 +126,8 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     super.initState();
     _controls = ControlShortcuts(onCommand: _handleCommand);
     _session.addListener(_sessionChanged);
+    _commands = _session.commands.listen(_captionCommand);
+    _captions.addListener(_recordCaption);
     // Created here so that it follows the session from the first start.
     _live.minimized.addListener(_minimizedChanged);
     _translation.addListener(_translationChanged);
@@ -149,6 +168,41 @@ class _CompactTranslatorState extends State<CompactTranslator> {
           (text: item.text, translatedText: item.translatedText),
       ]),
     );
+  }
+
+  void _recordCaption() {
+    final caption = _captions.finals.lastOrNull;
+    final translatedText = caption?.translatedText;
+    if (!_saved.saveHistory ||
+        caption == null ||
+        translatedText == null ||
+        identical(caption, _recordedCaption)) {
+      return;
+    }
+    _recordedCaption = caption;
+    unawaited(
+      _history.add([(text: caption.text, translatedText: translatedText)]),
+    );
+  }
+
+  Future<AudioConnection> _connectAudio(TargetLanguage target) async {
+    final baseUrl = widget.apiBaseUrl;
+    if (baseUrl == null) throw _serverNotConfigured;
+    return AudioStreamApi(baseUrl: baseUrl).connect(target);
+  }
+
+  /// Captions follow the session, but their failure never ends it. (ERR-06)
+  void _captionCommand(TranslationCommand command) {
+    switch (command) {
+      case TranslationCommand.start:
+        if (_mode.usesAudio) _captions.start();
+      case TranslationCommand.pause:
+        _captions.pause();
+      case TranslationCommand.resume:
+        _captions.resume();
+      case TranslationCommand.stop:
+        _captions.stop();
+    }
   }
 
   void _save(AppSettings settings) {
@@ -207,6 +261,9 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       _floating.windowClosed();
     } else if (command == 'speech') {
       _toggleSpeech();
+    } else if (!_mode.usesScreen &&
+        (command == 'original' || command == 'visibility')) {
+      // Nothing is drawn over a window while only the sound is translated.
     } else if (command != 'start') {
       await _session.handleCommand(command);
     }
@@ -220,6 +277,8 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   @override
   void dispose() {
     _controls?.dispose();
+    unawaited(_commands.cancel());
+    _captions.dispose();
     _session.removeListener(_sessionChanged);
     _translation.removeListener(_translationChanged);
     _live.minimized.removeListener(_minimizedChanged);
@@ -254,34 +313,50 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     return true;
   }
 
-  /// Asked once per run, before the first capture. (SET-12)
-  Future<bool> _ensureConsent() async {
-    if (!_hasConsent) {
-      final agreed = await askCaptureConsent(context, TranslationMode.screen);
-      if (!mounted) return false;
-      _hasConsent = agreed;
+  /// Asked once per run for the screen and for the sound, before the first
+  /// capture of each. (SET-12)
+  Future<bool> _ensureConsent(TranslationMode mode) async {
+    if ((!mode.usesScreen || _hasScreenConsent) &&
+        (!mode.usesAudio || _hasAudioConsent)) {
+      return true;
     }
-    return _hasConsent;
+    final agreed = await askCaptureConsent(context, mode);
+    if (!mounted || !agreed) return false;
+    _hasScreenConsent = _hasScreenConsent || mode.usesScreen;
+    _hasAudioConsent = _hasAudioConsent || mode.usesAudio;
+    return true;
   }
 
   Future<void> _start() async {
+    final mode = _mode;
     final target = _target;
-    if (target == null) return _chooseTarget();
-    if (!await _ensureConsent()) return;
+    if (mode.usesScreen && target == null) return _chooseTarget();
+    if (!await _ensureConsent(mode)) return;
     // A retry that fails again must be reported again.
     _errorShown = false;
-    await _live.start(
-      target,
-      region: _region,
-      options: TranslationOptions(source: _saved.source),
-    );
+    if (mode.usesScreen) {
+      _floating.target = target!.title;
+      await _live.start(
+        target,
+        region: _region,
+        options: TranslationOptions(source: _saved.source),
+      );
+    } else {
+      // No window is captured or covered; captions start with the session.
+      _floating.target = _soundTarget;
+      await _session.start(useMock: false, showOverlay: false);
+    }
     if (mounted && _active) await _floating.setVisible(true);
   }
 
   void _resetForm() {
-    _save(_saved.copyWith(source: SourceLanguage.automatic));
+    _save(
+      _saved.copyWith(
+        source: SourceLanguage.automatic,
+        mode: TranslationMode.screen,
+      ),
+    );
     setState(() {
-      _mode = '화면 글자';
       _region = _selection = null;
       _target = null;
     });
@@ -308,7 +383,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   /// Lets the user drag on live frames of the chosen window.
   Future<bool> _selectRegion() async {
     if (_target == null && !await _pickTarget()) return false;
-    if (!await _ensureConsent()) return false;
+    if (!await _ensureConsent(TranslationMode.screen)) return false;
     final target = _target!;
     // A running translation already captures the same window.
     final ownsCapture = !_active;
@@ -425,12 +500,20 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     builder: (context, constraints) {
       if (constraints.maxWidth >= 850) {
         return ListenableBuilder(
-          listenable: Listenable.merge([_session, _floating, _controls]),
+          listenable: Listenable.merge([
+            _session,
+            _floating,
+            _controls,
+            _captions,
+          ]),
           builder: (context, _) => DesktopWorkspace(
             section: _section,
             onSectionChanged: (value) => setState(() => _section = value),
             session: _session,
-            source: _source,
+            mode: _mode,
+            onModeChanged: (mode) => _save(_saved.copyWith(mode: mode)),
+            captions: _captions,
+            source: _languageLabel,
             target: _translationSettings.target,
             captureTarget: _targetLabel,
             frame: _shownFrame,
@@ -455,7 +538,11 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     },
   );
 
+  /// The server recognizes English speech only.
+  String get _languageLabel => _mode.usesScreen ? _source : '영어';
+
   String? get _targetLabel {
+    if (!_mode.usesScreen) return _soundTarget;
     final region = _region;
     final title = _target?.title;
     return title == null || region == null
@@ -478,18 +565,23 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       onSpeech: _toggleSpeech,
       source: _source,
       mode: _mode,
+      captions: _mode.usesAudio
+          ? CaptionCard(captions: _captions, state: _session.state)
+          : null,
       hasRegion: _region != null,
-      target: _target?.title,
-      sentences: [
-        for (final item
-            in _translation.result?.items ?? const <TranslatedItem>[])
-          (item.text, item.translatedText),
-      ],
+      target: _mode.usesScreen ? _target?.title : _soundTarget,
+      sentences: _mode.usesScreen
+          ? [
+              for (final item
+                  in _translation.result?.items ?? const <TranslatedItem>[])
+                (item.text, item.translatedText),
+            ]
+          : null,
       latency: _translation.averageLatency,
       reused: _translation.reusedCount,
       onSourceChanged: (value) =>
           _save(_saved.copyWith(source: _sourceFrom(value))),
-      onModeChanged: (value) => setState(() => _mode = value),
+      onModeChanged: (mode) => _save(_saved.copyWith(mode: mode)),
       onRegionChanged: _changeRegion,
       onSettings: _settings,
       onStart: _start,
@@ -519,9 +611,12 @@ TranslateFrame get _translateWithoutServer =>
       required sessionId,
       required jpegBytes,
       required options,
-    }) => Future.error(
-      const ApiException(
-        code: ApiErrorCode.notConfigured,
-        message: 'API_BASE_URL is not configured.',
-      ),
-    );
+    }) => Future.error(_serverNotConfigured);
+
+const _serverNotConfigured = ApiException(
+  code: ApiErrorCode.notConfigured,
+  message: 'API_BASE_URL is not configured.',
+);
+
+/// Shown in place of a window when only the sound is translated.
+const _soundTarget = 'PC 소리';
