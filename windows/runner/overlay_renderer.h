@@ -15,6 +15,10 @@ class OverlayRenderer {
   enum class Update { kAccepted, kStale, kInvalid };
   Update SetFrame(const flutter::EncodableValue* value);
   void Clear();
+  // Applies to every later paint, also after Clear. Returns false and changes
+  // nothing when the arguments are invalid.
+  bool SetStyle(const flutter::EncodableValue* value);
+  flutter::EncodableValue Style() const;
   bool has_frame() const { return has_frame_; }
   void Paint(HDC dc, const RECT& client) const;
 
@@ -27,6 +31,8 @@ class OverlayRenderer {
   int64_t frame_id_ = -1;
   double width_ = 0, height_ = 0;
   std::vector<Item> items_;
+  double text_scale_ = 1;
+  bool high_contrast_ = false;
 };
 
 #endif  // RUNNER_OVERLAY_RENDERER_H_

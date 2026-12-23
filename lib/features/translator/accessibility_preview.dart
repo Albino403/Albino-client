@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:albino_client/features/overlay/overlay_style.dart';
 import 'package:albino_client/features/translator/desktop_panels.dart';
 import 'package:albino_client/features/translator/overlay_examples.dart';
 import 'package:albino_client/features/translator/windows_panels.dart';
@@ -14,7 +17,8 @@ typedef _Feature = ({
   List<String> messages,
 });
 
-/// Local UI states only; this screen does not record or synthesize speech.
+/// Captions and speech are local UI states; nothing is recorded or synthesized.
+/// Text size and contrast also apply to the translation overlay.
 ///
 /// Figma has no detail frame for this mode. The feature list comes from the
 /// home card and the caption box from the broadcast frame's subtitle preview.
@@ -55,21 +59,35 @@ class _AccessibilityPreviewState extends State<AccessibilityPreview> {
       '음성을 재생할 수 없어요. 소리 출력 장치를 확인해 주세요.',
     ],
   );
-  static const _captionSizes = {'보통': 20.0, '크게': 28.0, '아주 크게': 36.0};
+  static const _captionSize = 20.0;
 
   _Phase _caption = _Phase.off;
   _Phase _speech = _Phase.off;
-  double _captionSize = _captionSizes.values.first;
-  bool _highContrast = false;
+  final _style = OverlayStyleController();
 
   @override
-  Widget build(BuildContext context) => Column(
+  void initState() {
+    super.initState();
+    unawaited(_style.load());
+  }
+
+  @override
+  void dispose() {
+    _style.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: _style, builder: (_, _) => _page());
+
+  Widget _page() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       const DesktopPageHeader(
         title: '접근성 모드',
         subtitle: '자막과 음성으로 화면을 더 쉽게 이용할 수 있어요.',
-        actions: [DesktopBadge('화면 예시 · 기능 연결 전')],
+        actions: [DesktopBadge('음성 기능 연결 전')],
       ),
       const SizedBox(height: 16),
       _pair(_captionCard(), _displayCard()),
@@ -77,7 +95,7 @@ class _AccessibilityPreviewState extends State<AccessibilityPreview> {
       _pair(_speechCard(), _supportCard()),
       const SizedBox(height: 12),
       const Text(
-        '화면 상태만 보여주는 예시예요. 음성 인식과 음성 읽기는 아직 연결되지 않아 실제로 듣거나 소리를 내지 않아요.',
+        '음성 자막과 음성 읽기는 화면 상태만 보여주는 예시예요. 음성 인식과 음성 읽기는 아직 연결되지 않아 실제로 듣거나 소리를 내지 않아요.',
         style: TextStyle(fontSize: 12, color: DesktopColors.textSecondary),
       ),
     ],
@@ -147,11 +165,11 @@ class _AccessibilityPreviewState extends State<AccessibilityPreview> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: caption
                   ? BoxDecoration(
-                      color: _highContrast
+                      color: _style.highContrast
                           ? Colors.black
                           : const Color(0xff141824),
                       border: Border.all(
-                        color: _highContrast
+                        color: _style.highContrast
                             ? Colors.white
                             : Colors.transparent,
                         width: 2,
@@ -164,9 +182,9 @@ class _AccessibilityPreviewState extends State<AccessibilityPreview> {
                 textAlign: TextAlign.center,
                 style: caption
                     ? TextStyle(
-                        fontSize: _captionSize,
+                        fontSize: _captionSize * _style.textSize.scale,
                         fontWeight: FontWeight.w700,
-                        color: _highContrast
+                        color: _style.highContrast
                             ? const Color(0xffffe500)
                             : Colors.white,
                       )
@@ -228,8 +246,7 @@ class _AccessibilityPreviewState extends State<AccessibilityPreview> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final MapEntry(:key, :value) in _captionSizes.entries)
-              _sizeButton(key, value),
+            for (final size in OverlayTextSize.values) _sizeButton(size),
           ],
         ),
         const SizedBox(height: 18),
@@ -243,27 +260,41 @@ class _AccessibilityPreviewState extends State<AccessibilityPreview> {
             ),
             WindowsToggle(
               label: '고대비 자막',
-              value: _highContrast,
+              value: _style.highContrast,
               color: DesktopColors.accessibility,
-              onChanged: (value) => setState(() => _highContrast = value),
+              onChanged: (value) => _style.update(highContrast: value),
             ),
           ],
         ),
         const SizedBox(height: 14),
         const Text(
-          '음성 자막을 켜면 미리보기에서 바로 확인할 수 있어요. 앱을 닫으면 저장되지 않아요.',
+          '게임 화면 위에 표시되는 번역에도 적용돼요. 옆 글자를 가리면 덜 커질 수 있어요. 앱을 닫으면 저장되지 않아요.',
           style: TextStyle(fontSize: 12, color: DesktopColors.textSecondary),
         ),
+        if (_style.errorCode != null) ...[
+          const SizedBox(height: 8),
+          Semantics(
+            liveRegion: true,
+            child: const Text(
+              '번역 화면에는 적용하지 못했어요. 다시 선택해 주세요.',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: DesktopColors.danger,
+              ),
+            ),
+          ),
+        ],
       ],
     ),
   );
 
-  Widget _sizeButton(String label, double size) {
-    final selected = _captionSize == size;
+  Widget _sizeButton(OverlayTextSize size) {
+    final selected = _style.textSize == size;
     return Semantics(
       selected: selected,
       child: DesktopSecondaryButton(
-        label: label,
+        label: size.label,
         padding: 13,
         background: selected ? DesktopColors.accessibilitySoft : Colors.white,
         foreground: selected
@@ -272,7 +303,7 @@ class _AccessibilityPreviewState extends State<AccessibilityPreview> {
         borderColor: selected
             ? DesktopColors.accessibility
             : DesktopColors.borderStrong,
-        onPressed: () => setState(() => _captionSize = size),
+        onPressed: () => _style.update(textSize: size),
       ),
     );
   }

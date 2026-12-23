@@ -45,6 +45,72 @@ std::wstring WideText(const Value* value) {
       static_cast<int>(text->size()), result.data(), size)) return {};
   return result;
 }
+HFONT CreateTextFont(int size) {
+  return CreateFontW(-size, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+      DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+      CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Malgun Gothic");
+}
+
+// Size of |text| wrapped at |width|. Empty when the font cannot be created.
+SIZE MeasureText(HDC dc, const std::wstring& text, int size, LONG width) {
+  HFONT font = CreateTextFont(size);
+  if (!font) return {};
+  const HGDIOBJ old = SelectObject(dc, font);
+  RECT measured{0, 0, width, 0};
+  DrawTextW(dc, text.c_str(), -1, &measured,
+      DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
+  SelectObject(dc, old);
+  DeleteObject(font);
+  return {measured.right, measured.bottom};
+}
+
+// Largest size whose wrapped text fits the box, or the minimum size.
+int FitText(HDC dc, const std::wstring& text, const RECT& box) {
+  const LONG width = box.right - box.left, height = box.bottom - box.top;
+  int size = static_cast<int>((std::max)(8L, (std::min)(32L, height)));
+  for (; size > 8; --size) {
+    const SIZE measured = MeasureText(dc, text, size, width);
+    if (measured.cx > 0 && measured.cx <= width && measured.cy <= height) break;
+  }
+  return size;
+}
+
+bool Overlaps(const RECT& box, const std::vector<RECT>& boxes, size_t self) {
+  RECT common{};
+  for (size_t i = 0; i < boxes.size(); ++i) {
+    if (i != self && IntersectRect(&common, &box, &boxes[i])) return true;
+  }
+  return false;
+}
+
+// Grows |boxes[self]| around its center for larger text. Stays inside the
+// client and off the other boxes, using a smaller size when space is short.
+int EnlargeText(HDC dc, const std::wstring& text, int fitted, double scale,
+                const RECT& client, std::vector<RECT>* boxes, size_t self) {
+  const RECT base = (*boxes)[self];
+  const LONG width = base.right - base.left, height = base.bottom - base.top;
+  const LONG client_width = client.right - client.left;
+  const LONG client_height = client.bottom - client.top;
+  const LONG wrap = (std::min)(client_width, std::lround(width * scale));
+  for (int size = static_cast<int>(std::lround(fitted * scale)); size > fitted;
+       --size) {
+    const SIZE measured = MeasureText(dc, text, size, wrap);
+    const LONG next_width = (std::max)(width, measured.cx);
+    const LONG next_height = (std::max)(height, measured.cy);
+    if (measured.cx <= 0 || measured.cx > wrap || next_height > client_height) {
+      continue;
+    }
+    const LONG left = std::clamp(base.left - (next_width - width) / 2,
+        client.left, client.right - next_width);
+    const LONG top = std::clamp(base.top - (next_height - height) / 2,
+        client.top, client.bottom - next_height);
+    const RECT next{left, top, left + next_width, top + next_height};
+    if (Overlaps(next, *boxes, self)) continue;
+    (*boxes)[self] = next;
+    return size;
+  }
+  return fitted;
+}
 }  // namespace
 
 OverlayRenderer::Update OverlayRenderer::SetFrame(const Value* value) {
@@ -92,42 +158,77 @@ void OverlayRenderer::Clear() {
   frame_id_ = -1;
 }
 
+bool OverlayRenderer::SetStyle(const Value* value) {
+  double scale = 0;
+  const auto* contrast_value = Get(value, "highContrast");
+  const auto* contrast = contrast_value ? std::get_if<bool>(contrast_value) : nullptr;
+  if (!Number(Get(value, "textScale"), &scale) || scale < 1 || scale > 2 ||
+      !contrast) return false;
+  text_scale_ = scale;
+  high_contrast_ = *contrast;
+  return true;
+}
+
+Value OverlayRenderer::Style() const {
+  return Value(Map{{Value("textScale"), Value(text_scale_)},
+      {Value("highContrast"), Value(high_contrast_)}});
+}
+
 void OverlayRenderer::Paint(HDC dc, const RECT& client) const {
   if (!has_frame_ || width_ <= 0 || height_ <= 0) return;
   const double sx = (client.right - client.left) / width_;
   const double sy = (client.bottom - client.top) / height_;
   if (sx <= 0 || sy <= 0) return;
-  HBRUSH background = CreateSolidBrush(RGB(24, 28, 36));
+  HBRUSH background = CreateSolidBrush(
+      high_contrast_ ? RGB(0, 0, 0) : RGB(24, 28, 36));
   if (!background) return;
+  std::vector<RECT> boxes;
   for (const auto& item : items_) {
-    RECT box{client.left + static_cast<LONG>(std::floor(item.x * sx)),
+    boxes.push_back({client.left + static_cast<LONG>(std::floor(item.x * sx)),
       client.top + static_cast<LONG>(std::floor(item.y * sy)),
       client.left + static_cast<LONG>(std::ceil((item.x + item.width) * sx)),
-      client.top + static_cast<LONG>(std::ceil((item.y + item.height) * sy))};
-    if (box.right <= box.left || box.bottom <= box.top) continue;
-    FillRect(dc, &box, background);
+      client.top + static_cast<LONG>(std::ceil((item.y + item.height) * sy))});
+  }
+  const std::vector<RECT> originals = boxes;
+  std::vector<int> fitted(items_.size()), sizes(items_.size());
+  for (size_t i = 0; i < items_.size(); ++i) {
+    if (IsRectEmpty(&boxes[i])) continue;
+    fitted[i] = sizes[i] = FitText(dc, items_[i].text, boxes[i]);
+  }
+  // Grow every item a little per pass so that close lines, such as a menu,
+  // share the space instead of the first one taking all of it.
+  constexpr int kPasses = 4;
+  for (int pass = 1; text_scale_ > 1 && pass <= kPasses; ++pass) {
+    const double scale = 1 + (text_scale_ - 1) * pass / kPasses;
+    for (size_t i = 0; i < items_.size(); ++i) {
+      if (IsRectEmpty(&originals[i])) continue;
+      const RECT previous = boxes[i];
+      boxes[i] = originals[i];
+      const int size = EnlargeText(dc, items_[i].text, fitted[i], scale,
+          client, &boxes, i);
+      if (size > sizes[i]) sizes[i] = size;
+      else boxes[i] = previous;
+    }
+  }
+  for (size_t i = 0; i < items_.size(); ++i) {
+    const auto& text = items_[i].text;
+    if (IsRectEmpty(&boxes[i])) continue;
+    const int size = sizes[i];
+    RECT box = boxes[i];
     const int saved = SaveDC(dc);
     if (!saved) continue;
+    FillRect(dc, &box, background);
+    if (high_contrast_) {
+      RECT border = box;
+      InflateRect(&border, 1, 1);
+      FrameRect(dc, &border, static_cast<HBRUSH>(GetStockObject(WHITE_BRUSH)));
+    }
     IntersectClipRect(dc, box.left, box.top, box.right, box.bottom);
     SetBkMode(dc, TRANSPARENT);
-    SetTextColor(dc, RGB(255, 255, 255));
-    // Fit wrapped text to the pixel box, with clipping at the minimum size.
-    HFONT font = nullptr;
-    for (int size = (std::min)(32L, box.bottom - box.top); size >= 8; --size) {
-      HFONT candidate = CreateFontW(-size, 0, 0, 0, FW_NORMAL, FALSE, FALSE,
-          FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-          CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Malgun Gothic");
-      if (!candidate) break;
-      if (font) DeleteObject(font);
-      font = candidate;
-      const HGDIOBJ old = SelectObject(dc, font);
-      RECT measured{0, 0, box.right - box.left, 0};
-      DrawTextW(dc, item.text.c_str(), -1, &measured, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
-      SelectObject(dc, old);
-      if (measured.bottom <= box.bottom - box.top && measured.right <= box.right - box.left) break;
-    }
+    SetTextColor(dc, high_contrast_ ? RGB(255, 229, 0) : RGB(255, 255, 255));
+    HFONT font = CreateTextFont(size);
     if (font) SelectObject(dc, font);
-    DrawTextW(dc, item.text.c_str(), -1, &box, DT_WORDBREAK | DT_NOPREFIX);
+    DrawTextW(dc, text.c_str(), -1, &box, DT_WORDBREAK | DT_NOPREFIX);
     RestoreDC(dc, saved);
     if (font) DeleteObject(font);
   }

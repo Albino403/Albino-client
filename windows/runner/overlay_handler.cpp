@@ -273,6 +273,19 @@ void OverlayHandler::HandleMethodCall(
     result->Success();
     return;
   }
+  if (method == "overlay.setStyle") {
+    if (!renderer_.SetStyle(call.arguments())) {
+      result->Error("invalid_style", "Expected a text scale and contrast flag.");
+      return;
+    }
+    if (window_) InvalidateRect(window_, nullptr, FALSE);
+    result->Success();
+    return;
+  }
+  if (method == "overlay.getStyle") {
+    result->Success(renderer_.Style());
+    return;
+  }
   if (method == "overlay.getStatus") {
     result->Success(Status());
     return;
