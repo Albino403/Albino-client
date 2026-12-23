@@ -12,6 +12,7 @@ final class CapturedFrame {
     required this.targetHandle,
     required this.targetBounds,
     required this.dpi,
+    this.black = false,
   });
 
   factory CapturedFrame.fromMap(Map<Object?, Object?> map) {
@@ -28,6 +29,7 @@ final class CapturedFrame {
         readNativeValue<Map<Object?, Object?>>(map, 'targetBounds'),
       ),
       dpi: readNativeValue<int>(map, 'dpi'),
+      black: readNativeValue<bool?>(map, 'black') ?? false,
     );
   }
 
@@ -44,4 +46,7 @@ final class CapturedFrame {
   final int targetHandle;
   final ScreenRect targetBounds;
   final int dpi;
+
+  /// [region]이 모두 검은색인지 여부. 보호된 영상은 이렇게 캡처된다.
+  final bool black;
 }

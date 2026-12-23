@@ -32,6 +32,7 @@ class OverlayHandler {
   bool tracking_ = false;
   bool requested_visible_ = false;
   bool visible_ = false;
+  bool exclusive_fullscreen_ = false;
   RECT bounds_{};
   UINT dpi_ = 96;
   const char* state_ = "idle";

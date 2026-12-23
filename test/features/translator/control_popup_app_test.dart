@@ -108,6 +108,35 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final (unsupported, title) in [
+    ('exclusiveFullscreen', '전체 화면에서는 번역이 안 보일 수 있어요'),
+    ('black', '화면이 계속 검게 보여요'),
+  ]) {
+    testWidgets('explains an unsupported screen: $unsupported', (tester) async {
+      tester.view.physicalSize = const Size(358, 462);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'controlWindow.snapshot') {
+          return {
+            'revision': 1,
+            'state': 'running',
+            'busy': false,
+            'original': false,
+            'target': 'Game',
+            'unsupported': unsupported,
+          };
+        }
+        return null;
+      });
+      await tester.pumpWidget(const ControlPopupApp());
+      await tester.pumpAndSettle();
+      expect(find.text('● 표시 대기'), findsOneWidget);
+      expect(find.text(title), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('collapses to one line and expands again', (tester) async {
     tester.view.physicalSize = const Size(360, 464);
     tester.view.devicePixelRatio = 1;

@@ -46,6 +46,9 @@ final class TranslationController extends ChangeNotifier {
   /// 번역하지 못한 문장이 있으면 약 2초, 4초, 8초 뒤에 같은 화면을 다시 보낸다.
   static const _firstRetryPolls = 3;
 
+  /// 장면 전환처럼 잠깐 검은 화면은 알리지 않는다.
+  static const _blackScreenDelay = Duration(seconds: 5);
+
   final ReadFrame _readFrame;
   final TranslateFrame _translate;
   final DeleteSession _deleteSession;
@@ -64,6 +67,8 @@ final class TranslationController extends ChangeNotifier {
   String? _sessionId;
   Future<void> _loop = Future.value();
   Timer? _waitTimer;
+  Timer? _blackTimer;
+  bool _blackScreen = false;
   Completer<void>? _waiting;
   Uint8List? _shownImage;
   Uint8List? _incompleteImage;
@@ -84,6 +89,9 @@ final class TranslationController extends ChangeNotifier {
 
   /// [TranslationStatus.failed]일 때의 원인.
   AppException? get error => _error;
+
+  /// 번역하는 동안 검은 화면만 계속 캡처되는지 여부.
+  bool get blackScreen => _blackScreen;
 
   int get translatedCount => _translatedCount;
 
@@ -169,6 +177,7 @@ final class TranslationController extends ChangeNotifier {
 
   void _cancelRun() {
     _generation++;
+    _clearBlackScreen();
     _waitTimer?.cancel();
     _waitTimer = null;
     _waiting?.complete();
@@ -217,6 +226,12 @@ final class TranslationController extends ChangeNotifier {
     }
 
     final image = frame.imageBytes;
+    if (frame.black) {
+      _publishBlackScreen(frame);
+      return;
+    }
+    _clearBlackScreen();
+
     final shown = _result;
     if (shown != null && listEquals(image, _shownImage)) {
       // 번역 영역 밖만 바뀌었거나 창이 움직였다.
@@ -260,6 +275,29 @@ final class TranslationController extends ChangeNotifier {
     _latencySamples++;
     _latencyTotal += _clock.elapsed - startedAt;
     _publish(frame, result);
+  }
+
+  /// 읽을 글자가 없으므로 서버에 보내지 않고 이전 번역만 지운다.
+  void _publishBlackScreen(CapturedFrame frame) {
+    _blackTimer ??= Timer(_blackScreenDelay, () {
+      _blackScreen = true;
+      notifyListeners();
+    });
+    _scheduleIncompleteRetry(frame.imageBytes, failed: false);
+    _publish(
+      frame,
+      TranslationResult(
+        frameId: frame.frameId,
+        items: const [],
+        captureInfo: CaptureInfo.fromFrame(frame),
+      ),
+    );
+  }
+
+  void _clearBlackScreen() {
+    _blackTimer?.cancel();
+    _blackTimer = null;
+    _blackScreen = false;
   }
 
   void _scheduleIncompleteRetry(Uint8List image, {required bool failed}) {

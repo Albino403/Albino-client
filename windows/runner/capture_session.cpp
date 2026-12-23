@@ -33,6 +33,10 @@ constexpr int kMaximizedOverhang = 64;
 // DWMWA_VISIBLE_FRAME_BORDER_THICKNESS. Needs Windows 11.
 constexpr DWORD kVisibleFrameBorderThickness = 37;
 constexpr float kJpegQuality = 0.92f;
+// Video black can be slightly above zero.
+constexpr BYTE kMaxBlack = 8;
+// Windows 11 draws gray rounded corners into the image of a window.
+constexpr UINT kCornerSize = 24;
 
 winrt::com_ptr<ID3D11Device> CreateDevice() {
   winrt::com_ptr<ID3D11Device> device;
@@ -73,6 +77,24 @@ wgc::GraphicsCaptureItem CreateItem(HWND window, HMONITOR monitor) {
         monitor, __uuidof(CaptureItemAbi), winrt::put_abi(item)));
   }
   return item;
+}
+
+// Ignores the corners. Stops at the first visible pixel, so ordinary screens
+// cost almost nothing.
+bool IsBlack(UINT width, UINT height, UINT stride, const BYTE* pixels) {
+  for (UINT y = 0; y < height; ++y) {
+    const BYTE* row = pixels + static_cast<size_t>(y) * stride;
+    const UINT skipped =
+        y < kCornerSize || y + kCornerSize >= height ? kCornerSize : 0;
+    for (UINT x = skipped; x + skipped < width; ++x) {
+      const BYTE* pixel = row + static_cast<size_t>(x) * 4;
+      if (pixel[0] > kMaxBlack || pixel[1] > kMaxBlack ||
+          pixel[2] > kMaxBlack) {
+        return false;
+      }
+    }
+  }
+  return true;
 }
 
 std::vector<std::uint8_t> EncodeJpeg(UINT width, UINT height, UINT stride,
@@ -350,6 +372,12 @@ bool CaptureSession::IsTargetClosed() const {
   return state_->closed || (window_ != nullptr && !IsWindow(window_));
 }
 
+bool CaptureSession::IsTargetProtected() const {
+  DWORD affinity = WDA_NONE;
+  return window_ != nullptr && GetWindowDisplayAffinity(window_, &affinity) &&
+         affinity != WDA_NONE;
+}
+
 std::int64_t CaptureSession::last_frame_id() const {
   const std::lock_guard<std::mutex> lock(state_->mutex);
   return state_->frame_id;
@@ -415,6 +443,9 @@ std::optional<CapturedImage> CaptureSession::ReadFrame(
   winrt::check_hresult(
       state_->context->Map(staging.get(), 0, D3D11_MAP_READ, 0, &mapped));
   try {
+    image.black = IsBlack(static_cast<UINT>(image.region.width),
+                          static_cast<UINT>(image.region.height),
+                          mapped.RowPitch, static_cast<BYTE*>(mapped.pData));
     image.jpeg = EncodeJpeg(static_cast<UINT>(image.region.width),
                             static_cast<UINT>(image.region.height),
                             mapped.RowPitch, static_cast<BYTE*>(mapped.pData));

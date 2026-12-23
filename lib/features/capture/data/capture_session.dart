@@ -5,6 +5,7 @@ import 'package:albino_client/features/capture/domain/captured_frame.dart';
 
 abstract final class CaptureErrorCode {
   static const targetClosed = 'capture_target_closed';
+  static const targetProtected = 'capture_target_protected';
   static const unsupported = 'capture_unsupported';
   static const regionOutside = 'capture_region_outside';
   static const exclusionFailed = 'capture_exclusion_failed';

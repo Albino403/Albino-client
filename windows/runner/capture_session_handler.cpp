@@ -210,6 +210,12 @@ void CaptureSessionHandler::Start(
     }
     throw;
   }
+  if (session_->IsTargetProtected()) {
+    Stop();
+    result->Error("capture_target_protected",
+                  "The window does not allow screen capture.");
+    return;
+  }
   result->Success();
 }
 
@@ -247,6 +253,12 @@ void CaptureSessionHandler::ReadFrame(
     result->Error("capture_target_closed", "The capture target was closed.");
     return;
   }
+  if (session_->IsTargetProtected()) {
+    Stop();
+    result->Error("capture_target_protected",
+                  "The window does not allow screen capture.");
+    return;
+  }
   if (session_->monitor() != nullptr && !SetOwnWindowsExcluded(true)) {
     Stop();
     result->Error("capture_exclusion_failed",
@@ -275,6 +287,7 @@ void CaptureSessionHandler::ReadFrame(
   frame[EncodableValue("frameWidth")] = EncodableValue(image->frame_width);
   frame[EncodableValue("frameHeight")] = EncodableValue(image->frame_height);
   frame[EncodableValue("region")] = EncodeRegion(image->region);
+  frame[EncodableValue("black")] = EncodableValue(image->black);
   frame[EncodableValue("imageBytes")] = EncodableValue(std::move(image->jpeg));
   result->Success(EncodableValue(std::move(frame)));
 }

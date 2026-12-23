@@ -150,7 +150,8 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     _commands = _session.commands.listen(_captionCommand);
     _captions.addListener(_recordCaption);
     // Created here so that it follows the session from the first start.
-    _live.minimized.addListener(_minimizedChanged);
+    _live.minimized.addListener(_targetChanged);
+    _live.unsupported.addListener(_targetChanged);
     _translation.addListener(_translationChanged);
     unawaited(_history.load());
   }
@@ -231,8 +232,17 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     unawaited(_settingsStore.save(settings));
   }
 
-  void _minimizedChanged() =>
-      setState(() => _floating.minimized = _live.minimized.value);
+  void _targetChanged() => setState(() {
+    _floating
+      ..minimized = _live.minimized.value
+      ..unsupported = _live.unsupported.value;
+  });
+
+  /// What keeps a running translation from being seen, or null.
+  StatusInfo? get _runningInfo => StatusInfos.forRunning(
+    minimized: _live.minimized.value,
+    unsupported: _live.unsupported.value,
+  );
 
   void _sessionChanged() {
     if (!_active && !_session.busy) _floating.setVisible(false);
@@ -302,7 +312,8 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     _captions.dispose();
     _session.removeListener(_sessionChanged);
     _translation.removeListener(_translationChanged);
-    _live.minimized.removeListener(_minimizedChanged);
+    _live.minimized.removeListener(_targetChanged);
+    _live.unsupported.removeListener(_targetChanged);
     _floating.dispose();
     // The API client stays open: its last request deletes the server session.
     _live.dispose();
@@ -539,7 +550,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
             captureTarget: _targetLabel,
             frame: _shownFrame,
             result: _translation.result,
-            minimized: _live.minimized.value,
+            waiting: _runningInfo != null,
             onSettings: _settings,
             onSelectRegion: _translateRegion,
             onChooseTarget: _chooseTarget,
@@ -572,7 +583,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     listenable: Listenable.merge([_session, SpeechReader.shared]),
     builder: (context, _) => CompactPopup(
       state: _session.state,
-      minimized: _live.minimized.value,
+      waiting: _runningInfo != null,
       busy: _session.busy,
       original: _session.original,
       onPause: _session.pause,
@@ -618,9 +629,8 @@ class _CompactTranslatorState extends State<CompactTranslator> {
         ),
       );
     }
-    return _live.minimized.value
-        ? const StatusNotice(StatusInfos.minimized)
-        : null;
+    final info = _runningInfo;
+    return info == null ? null : StatusNotice(info);
   }
 }
 

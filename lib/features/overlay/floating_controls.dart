@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:albino_client/core/platform/native_channel.dart';
 import 'package:albino_client/core/platform/native_platform_exception.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
+import 'package:albino_client/features/overlay/unsupported_screen.dart';
 import 'package:albino_client/features/speech/speech_reader.dart';
 import 'package:flutter/foundation.dart';
 
@@ -35,6 +36,15 @@ final class FloatingControls extends ChangeNotifier {
     _sessionChanged();
   }
 
+  /// Why the translation may show nothing, shown in the control window.
+  UnsupportedScreen? get unsupported => _unsupported;
+  UnsupportedScreen? _unsupported;
+  set unsupported(UnsupportedScreen? value) {
+    if (_unsupported == value) return;
+    _unsupported = value;
+    _sessionChanged();
+  }
+
   String? errorCode;
   bool _disposed = false;
   bool _busy = false;
@@ -60,6 +70,7 @@ final class FloatingControls extends ChangeNotifier {
     'busy': session.busy,
     'target': target,
     'minimized': _minimized,
+    'unsupported': _unsupported?.name,
     'speech': _speechOn,
   });
 

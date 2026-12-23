@@ -39,6 +39,8 @@ void main() {
   ApiException? serverError;
   var requests = 0;
   var minimized = false;
+  var exclusiveFullscreen = false;
+  var black = false;
   String? language;
   late List<StreamController<Caption>> audio;
   ApiException? audioError;
@@ -65,6 +67,8 @@ void main() {
     serverError = null;
     requests = 0;
     minimized = false;
+    exclusiveFullscreen = false;
+    black = false;
     language = 'en';
     audio = [];
     audioError = null;
@@ -97,11 +101,16 @@ void main() {
             'targetHandle': 42,
             'targetBounds': _rect(1280, 720),
             'dpi': 96,
+            'black': black,
           };
         case 'overlay.setFrame':
           return true;
         case 'overlay.getStatus':
-          return {'state': 'suspended', 'minimized': minimized};
+          return {
+            'state': 'suspended',
+            'minimized': minimized,
+            'exclusiveFullscreen': exclusiveFullscreen,
+          };
       }
       return null;
     });
@@ -406,6 +415,60 @@ void main() {
       expect(methods(), isNot(contains('overlay.getStatus')));
     });
   }
+
+  for (final size in [const Size(1280, 800), const Size(360, 640)]) {
+    testWidgets('an unsupported screen is explained at $size', (tester) async {
+      await pumpApp(tester, size: size);
+      await start(tester);
+      Object? synced() =>
+          (calls.lastWhere((c) => c.method == 'controlWindow.sync').arguments
+              as Map)['unsupported'];
+      const fullscreen = '전체 화면에서는 번역이 안 보일 수 있어요';
+      const blackScreen = '화면이 계속 검게 보여요';
+      expect(synced(), isNull);
+
+      // Leaving the full screen minimizes the game; the reason stays.
+      exclusiveFullscreen = minimized = true;
+      await tester.pump(tick);
+      await tester.pump();
+      expect(find.text(fullscreen), findsOneWidget);
+      expect(find.text('대상 창이 최소화됐어요'), findsNothing);
+      expect(find.textContaining('표시 대기'), findsOneWidget);
+      expect(synced(), 'exclusiveFullscreen');
+
+      exclusiveFullscreen = minimized = false;
+      black = true;
+      await tester.pump(tick);
+      await tester.pump();
+      expect(find.text(fullscreen), findsNothing);
+      expect(find.text(blackScreen), findsNothing);
+      expect(synced(), isNull);
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(tick);
+      }
+      expect(find.text(blackScreen), findsOneWidget);
+      expect(synced(), 'black');
+
+      black = false;
+      await tester.pump(tick);
+      await tester.pump();
+      expect(find.text(blackScreen), findsNothing);
+      expect(find.textContaining('번역 중'), findsOneWidget);
+      expect(synced(), isNull);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('a window that forbids capture is explained before it starts', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    errors['capture.start'] = 'capture_target_protected';
+    await start(tester);
+    expect(find.text('이 창은 현재 지원하지 않아요'), findsWidgets);
+    expect(requests, 0);
+    expect(methods(), isNot(contains('overlay.start')));
+  });
 
   group('settings and history', () {
     late Directory directory;

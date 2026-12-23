@@ -61,6 +61,26 @@ void main() {
     expect(calls.first.arguments, {'kind': 'window', 'handle': 42});
   });
 
+  test('reports whether a frame is all black', () async {
+    respondWith(frame());
+    expect((await session.readFrame())!.black, isFalse);
+
+    respondWith({...frame(), 'black': true});
+    expect((await session.readFrame())!.black, isTrue);
+
+    respondWith({...frame(), 'black': 1});
+    await expectLater(
+      session.readFrame(),
+      throwsA(
+        isA<NativePlatformException>().having(
+          (error) => error.code,
+          'code',
+          'invalid_native_response',
+        ),
+      ),
+    );
+  });
+
   test('reads a cropped frame with its target geometry', () async {
     respondWith(frame());
 
