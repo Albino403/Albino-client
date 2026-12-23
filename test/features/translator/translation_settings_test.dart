@@ -3,6 +3,38 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('small window keeps preview and footer usable', (tester) async {
+    tester.view.physicalSize = const Size(360, 464);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: TranslationSettingsDialog(
+            initial: TranslationSettings(fontSize: 32),
+            showDiagnostics: false,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final reset = tester.getRect(find.text('초기화'));
+    final cancel = tester.getRect(find.text('취소'));
+    final apply = tester.getRect(find.text('적용'));
+    expect(reset.overlaps(cancel), isFalse);
+    expect(cancel.overlaps(apply), isFalse);
+    expect(apply.right, lessThanOrEqualTo(360));
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('settings-preview-text')),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('초기화'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('preview, apply, cancel, reset and invalid colors', (
     tester,
   ) async {

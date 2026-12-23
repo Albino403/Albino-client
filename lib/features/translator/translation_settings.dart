@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 const settingsDiagnostics = 'diagnostics';
 const _accent = Color(0xff5755e7);
 const _ink = Color(0xff171b27);
-const _muted = Color(0xff667085);
+const _muted = Color(0xff5f6676);
 const _border = Color(0xffd8ddea);
 
 /// Temporary, in-memory preview settings; these do not control the overlay.
@@ -128,10 +128,7 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
       colorScheme: Theme.of(context).colorScheme.copyWith(primary: _accent),
       inputDecorationTheme: InputDecorationTheme(
         isDense: true,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 10,
-        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         border: fieldBorder,
         enabledBorder: fieldBorder,
       ),
@@ -158,14 +155,14 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                       const Text(
                         '오버레이 설정',
                         style: TextStyle(
-                          fontSize: 21,
+                          fontSize: 23,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       const SizedBox(height: 6),
                       const Text(
                         '설정 화면의 예시 미리보기에만 적용됩니다.',
-                        style: TextStyle(fontSize: 12, color: _muted),
+                        style: TextStyle(fontSize: 13, color: _muted),
                       ),
                       const SizedBox(height: 24),
                       LayoutBuilder(
@@ -240,7 +237,15 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                                 TextField(
                                   key: const ValueKey('settings-text-color'),
                                   controller: _textColor,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: _ink,
+                                  ),
                                   decoration: InputDecoration(
+                                    suffixIconConstraints: const BoxConstraints(
+                                      minWidth: 34,
+                                      minHeight: 34,
+                                    ),
                                     errorText: _textValid
                                         ? null
                                         : '#RRGGBB 형식으로 입력해 주세요',
@@ -258,7 +263,15 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                                     'settings-background-color',
                                   ),
                                   controller: _backgroundColor,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: _ink,
+                                  ),
                                   decoration: InputDecoration(
+                                    suffixIconConstraints: const BoxConstraints(
+                                      minWidth: 34,
+                                      minHeight: 34,
+                                    ),
                                     errorText: _backgroundValid
                                         ? null
                                         : '#RRGGBB 형식으로 입력해 주세요',
@@ -312,25 +325,29 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                           color: const Color(0xff263747),
                           borderRadius: BorderRadius.circular(9),
                         ),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 22,
-                            vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _draft.backgroundColor.withValues(
-                              alpha: _draft.opacity,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 342),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 22,
+                              vertical: 10,
                             ),
-                            borderRadius: BorderRadius.circular(7),
-                          ),
-                          child: Text(
-                            '환영합니다, 모험가님!',
-                            key: const ValueKey('settings-preview-text'),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: _draft.fontSize,
-                              color: _draft.textColor,
-                              fontWeight: FontWeight.w700,
+                            decoration: BoxDecoration(
+                              color: _draft.backgroundColor.withValues(
+                                alpha: _draft.opacity,
+                              ),
+                              borderRadius: BorderRadius.circular(7),
+                            ),
+                            child: Text(
+                              '환영합니다, 모험가님!',
+                              key: const ValueKey('settings-preview-text'),
+                              textAlign: TextAlign.left,
+                              style: TextStyle(
+                                fontSize: _draft.fontSize,
+                                color: _draft.textColor,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
@@ -347,7 +364,7 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                       const Text(
                         '단축키',
                         style: TextStyle(
-                          fontSize: 15,
+                          fontSize: 16,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -363,17 +380,20 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                           child: Row(
                             children: [
                               Expanded(
+                                flex: 2,
                                 child: Text(
                                   item.$1,
                                   style: const TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 13,
                                     color: _muted,
                                   ),
                                 ),
                               ),
-                              Text(
-                                item.$2,
-                                style: const TextStyle(fontSize: 12),
+                              Expanded(
+                                child: Text(
+                                  item.$2,
+                                  style: const TextStyle(fontSize: 13),
+                                ),
                               ),
                             ],
                           ),
@@ -399,26 +419,69 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                 decoration: const BoxDecoration(
                   border: Border(top: BorderSide(color: _border)),
                 ),
-                child: Row(
-                  children: [
-                    OutlinedButton(onPressed: _reset, child: const Text('초기화')),
-                    const Spacer(),
-                    OutlinedButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('취소'),
-                    ),
-                    const SizedBox(width: 8),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _accent,
-                        foregroundColor: Colors.white,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final buttonWidth = ((constraints.maxWidth - 16) / 3).clamp(
+                      0.0,
+                      110.0,
+                    );
+                    final shape = RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    );
+                    final secondary = OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 38),
+                      padding: EdgeInsets.zero,
+                      foregroundColor: _ink,
+                      side: const BorderSide(color: _border),
+                      shape: shape,
+                      textStyle: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
                       ),
-                      onPressed: _textValid && _backgroundValid
-                          ? () => Navigator.pop(context, _draft)
-                          : null,
-                      child: const Text('적용'),
-                    ),
-                  ],
+                    );
+                    return Row(
+                      children: [
+                        SizedBox(
+                          width: buttonWidth,
+                          child: OutlinedButton(
+                            style: secondary,
+                            onPressed: _reset,
+                            child: const Text('초기화'),
+                          ),
+                        ),
+                        const Spacer(),
+                        SizedBox(
+                          width: buttonWidth,
+                          child: OutlinedButton(
+                            style: secondary,
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text('취소'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: buttonWidth,
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: _accent,
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(0, 38),
+                              padding: EdgeInsets.zero,
+                              shape: shape,
+                              textStyle: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            onPressed: _textValid && _backgroundValid
+                                ? () => Navigator.pop(context, _draft)
+                                : null,
+                            child: const Text('적용'),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
             ],
@@ -467,7 +530,7 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
         ),
     ],
     child: Container(
-      height: 40,
+      height: 34,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         border: Border.all(color: _border),
@@ -490,6 +553,8 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
 
   Widget _colorMenu({required bool background}) => PopupMenuButton<String>(
     tooltip: background ? '배경색 선택' : '글자 색상 선택',
+    padding: EdgeInsets.zero,
+    constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
     icon: const Icon(Icons.palette_outlined, size: 18),
     onSelected: (value) {
       (background ? _backgroundColor : _textColor).text = value;
