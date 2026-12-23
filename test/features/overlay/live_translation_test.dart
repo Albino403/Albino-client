@@ -1,0 +1,350 @@
+import 'dart:async';
+
+import 'package:albino_client/core/network/api_exception.dart';
+import 'package:albino_client/core/platform/native_channel.dart';
+import 'package:albino_client/features/capture/data/capture_session.dart';
+import 'package:albino_client/features/capture/domain/capture_target.dart';
+import 'package:albino_client/features/overlay/live_translation.dart';
+import 'package:albino_client/features/overlay/translation_session.dart';
+import 'package:albino_client/features/translation/domain/screen_translation.dart';
+import 'package:albino_client/features/translation/domain/translation_options.dart';
+import 'package:albino_client/features/translation/presentation/translation_controller.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+CaptureTarget _target({
+  int handle = 42,
+  CaptureTargetKind kind = CaptureTargetKind.window,
+}) => CaptureTarget(
+  kind: kind,
+  handle: handle,
+  title: 'Game',
+  bounds: const ScreenRect(x: 0, y: 0, width: 1280, height: 720),
+  dpi: 96,
+  isPrimary: false,
+);
+
+/// Native side with one captured screen. A changed screen gets a new frame ID.
+class _FakeNative {
+  final calls = <MethodCall>[];
+  final errors = <String, String>{};
+  Completer<void>? holdFrame;
+  int frameId = 1;
+  int image = 1;
+
+  List<String> get methods => [for (final call in calls) call.method];
+
+  /// Translated texts of every frame sent to the overlay.
+  List<List<Object?>> get shown => [
+    for (final call in calls)
+      if (call.method == 'overlay.setFrame')
+        [
+          for (final item in (call.arguments as Map)['items'] as List)
+            (item as Map)['translatedText'],
+        ],
+  ];
+
+  void show(int newImage) {
+    image = newImage;
+    frameId++;
+  }
+
+  Future<Object?> handle(MethodCall call) async {
+    calls.add(call);
+    if (errors[call.method] case final code?) {
+      throw PlatformException(code: code);
+    }
+    switch (call.method) {
+      case 'overlay.setFrame':
+        await holdFrame?.future;
+        return true;
+      case 'capture.readFrame':
+        final arguments = call.arguments as Map;
+        if (frameId <= (arguments['afterFrameId'] as int)) return null;
+        const full = {'x': 0, 'y': 0, 'width': 1280, 'height': 720};
+        return {
+          'frameId': frameId,
+          'imageBytes': Uint8List.fromList([image]),
+          'frameWidth': 1280,
+          'frameHeight': 720,
+          'region': arguments['region'] ?? full,
+          'targetHandle': 42,
+          'targetBounds': full,
+          'dpi': 96,
+        };
+    }
+    return null;
+  }
+}
+
+class _FakeServer {
+  Completer<void>? hold;
+  ApiException? error;
+  int requests = 0;
+
+  /// Texts per request; null is a sentence that could not be translated.
+  List<String?> Function(int image) answer = (image) => ['번역 $image'];
+
+  Future<ScreenTranslation> translate({
+    required String frameId,
+    required String sessionId,
+    required Uint8List jpegBytes,
+    required TranslationOptions options,
+  }) async {
+    requests++;
+    await hold?.future;
+    if (error case final error?) throw error;
+    return ScreenTranslation(
+      frameId: frameId,
+      skipped: false,
+      blocks: [
+        for (final text in answer(jpegBytes.single))
+          RecognizedText(
+            text: 'text',
+            translatedText: text,
+            confidence: 0.9,
+            box: const TextBox(x: 5, y: 6, width: 70, height: 8),
+            cached: false,
+            language: 'en',
+            failed: text == null,
+          ),
+      ],
+    );
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const tick = Duration(milliseconds: 700);
+  const channel = MethodChannel(NativeChannel.channelName);
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+  late _FakeNative native;
+  late _FakeServer server;
+  late TranslationSession session;
+  late TranslationController translation;
+  late LiveTranslation live;
+
+  void testLive(String name, Future<void> Function(WidgetTester) body) {
+    testWidgets(name, (tester) async {
+      native = _FakeNative();
+      server = _FakeServer();
+      messenger.setMockMethodCallHandler(channel, native.handle);
+      final capture = CaptureSession(NativeChannel());
+      session = TranslationSession();
+      translation = TranslationController(
+        readFrame: capture.readFrame,
+        translate: server.translate,
+        deleteSession: (_) async {},
+      );
+      live = LiveTranslation(
+        session: session,
+        translation: translation,
+        capture: capture,
+      );
+      await body(tester);
+      live.dispose();
+      translation.dispose();
+      session.dispose();
+      await tester.pump(tick);
+      messenger.setMockMethodCallHandler(channel, null);
+    });
+  }
+
+  Future<void> start(WidgetTester tester, {ScreenRect? region}) async {
+    unawaited(live.start(_target(), region: region));
+    await tester.pump();
+    await tester.pump();
+  }
+
+  testLive('shows results over the chosen window until stopped', (
+    tester,
+  ) async {
+    await start(
+      tester,
+      region: const ScreenRect(x: 100, y: 200, width: 300, height: 100),
+    );
+    expect(session.state, TranslationState.running);
+    expect(
+      native.methods.where(
+        (method) => const {
+          'capture.start',
+          'overlay.attach',
+          'overlay.start',
+          'overlay.show',
+          'overlay.setFrame',
+        }.contains(method),
+      ),
+      [
+        'capture.start',
+        'overlay.attach',
+        'overlay.start',
+        'overlay.show',
+        'overlay.setFrame',
+      ],
+    );
+    expect(
+      native.calls.firstWhere((c) => c.method == 'overlay.attach').arguments,
+      '42',
+    );
+    final frame =
+        native.calls.firstWhere((c) => c.method == 'overlay.setFrame').arguments
+            as Map;
+    expect(frame['captureInfo'], {'width': 1280, 'height': 720});
+    // The region origin is added once.
+    expect(((frame['items'] as List).single as Map)['bbox'], {
+      'x': 105.0,
+      'y': 206.0,
+      'width': 70.0,
+      'height': 8.0,
+    });
+
+    await session.stop();
+    await tester.pump(tick);
+    expect(translation.status, TranslationStatus.idle);
+    expect(native.methods, contains('overlay.clearFrame'));
+    expect(native.methods.sublist(native.methods.length - 2), [
+      'capture.stop',
+      'overlay.detach',
+    ]);
+  });
+
+  testLive('pause and resume drive the translator', (tester) async {
+    await start(tester);
+    await session.pause();
+    expect(translation.status, TranslationStatus.paused);
+    native.show(2);
+    await tester.pump(tick);
+    expect(native.shown, [
+      ['번역 1'],
+    ]);
+    await session.resume();
+    await tester.pump();
+    expect(translation.status, TranslationStatus.running);
+    expect(native.shown.last, ['번역 2']);
+  });
+
+  testLive('leaves out untranslated text and clears an empty screen', (
+    tester,
+  ) async {
+    server.answer = (image) => image == 1 ? ['번역', null] : [];
+    await start(tester);
+    expect(native.shown.last, ['번역']);
+    native.show(2);
+    await tester.pump(tick);
+    expect(native.shown.last, isEmpty);
+  });
+
+  testLive('shows a retried translation of a still screen', (tester) async {
+    server.answer = (_) => [server.requests == 1 ? null : '번역'];
+    await start(tester);
+    expect(native.shown, [isEmpty]);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(tick);
+    }
+    expect(native.shown.last, ['번역']);
+  });
+
+  testLive('keeps the latest result while the overlay is busy', (tester) async {
+    final hold = native.holdFrame = Completer<void>();
+    await start(tester);
+    for (final image in [2, 3]) {
+      native.show(image);
+      await tester.pump(tick);
+    }
+    expect(native.shown, [
+      ['번역 1'],
+    ]);
+    native.holdFrame = null;
+    hold.complete();
+    await tester.pump();
+    expect(native.shown, [
+      ['번역 1'],
+      ['번역 3'],
+    ]);
+  });
+
+  testLive('drops a late answer of the previous session', (tester) async {
+    final hold = server.hold = Completer<void>();
+    await start(tester);
+    await session.stop();
+    server.hold = null;
+    native.show(2);
+    await start(tester);
+    hold.complete();
+    await tester.pump(tick);
+    expect(native.shown, [
+      ['번역 2'],
+    ]);
+  });
+
+  testLive('a restart right after a stop keeps its own target', (tester) async {
+    await start(tester);
+    native.calls.clear();
+    unawaited(session.stop());
+    unawaited(live.start(_target(handle: 7)));
+    await tester.pump();
+    await tester.pump();
+    expect(session.state, TranslationState.running);
+    expect(
+      native.methods.lastIndexOf('overlay.detach'),
+      lessThan(native.methods.indexOf('overlay.attach')),
+    );
+    expect(
+      native.methods.lastIndexOf('capture.stop'),
+      lessThan(native.methods.indexOf('capture.start')),
+    );
+  });
+
+  testLive('reports a closed window and releases it', (tester) async {
+    await start(tester);
+    native.errors['capture.readFrame'] = 'capture_target_closed';
+    await tester.pump(tick);
+    await tester.pump();
+    expect(session.state, TranslationState.error);
+    expect(session.errorCode, 'capture_target_closed');
+    expect(translation.status, TranslationStatus.idle);
+    expect(native.methods, containsAll(['capture.stop', 'overlay.detach']));
+
+    native.errors.clear();
+    await start(tester);
+    expect(session.state, TranslationState.running);
+    expect(session.errorCode, isNull);
+  });
+
+  testLive('reports a server failure', (tester) async {
+    server.error = const ApiException(
+      code: ApiErrorCode.notConfigured,
+      message: 'missing',
+    );
+    await start(tester);
+    expect(session.state, TranslationState.error);
+    expect(session.errorCode, ApiErrorCode.notConfigured);
+    expect(native.shown, isEmpty);
+  });
+
+  for (final method in ['capture.start', 'overlay.attach', 'overlay.show']) {
+    testLive('a failed $method releases the window', (tester) async {
+      native.errors[method] = 'failed';
+      await start(tester);
+      expect(session.state, TranslationState.error);
+      expect(session.errorCode, 'failed');
+      expect(translation.status, TranslationStatus.idle);
+      expect(native.methods, containsAll(['capture.stop', 'overlay.detach']));
+      expect(native.methods, isNot(contains('capture.readFrame')));
+    });
+  }
+
+  testLive('refuses a monitor without capturing it', (tester) async {
+    await live.start(_target(kind: CaptureTargetKind.monitor));
+    expect(session.errorCode, 'unsupported_target');
+    expect(native.methods, isNot(contains('capture.start')));
+  });
+
+  testLive('sends no more items than the overlay accepts', (tester) async {
+    server.answer = (_) => List.filled(300, '번역');
+    await start(tester);
+    expect(native.shown.single, hasLength(256));
+  });
+}
