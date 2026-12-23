@@ -340,20 +340,18 @@ class _AccessibilityPreviewState extends State<AccessibilityPreview> {
 
   Widget _sizeButton(OverlayTextSize size) {
     final selected = _style.textSize == size;
-    return Semantics(
+    return DesktopSecondaryButton(
+      label: size.label,
       selected: selected,
-      child: DesktopSecondaryButton(
-        label: size.label,
-        padding: 13,
-        background: selected ? DesktopColors.accessibilitySoft : Colors.white,
-        foreground: selected
-            ? DesktopColors.accessibilityDark
-            : DesktopColors.text,
-        borderColor: selected
-            ? DesktopColors.accessibility
-            : DesktopColors.borderStrong,
-        onPressed: () => _style.update(textSize: size),
-      ),
+      padding: 13,
+      background: selected ? DesktopColors.accessibilitySoft : Colors.white,
+      foreground: selected
+          ? DesktopColors.accessibilityDark
+          : DesktopColors.text,
+      borderColor: selected
+          ? DesktopColors.accessibility
+          : DesktopColors.borderStrong,
+      onPressed: () => _style.update(textSize: size),
     );
   }
 
@@ -364,8 +362,8 @@ class _AccessibilityPreviewState extends State<AccessibilityPreview> {
       children: [
         _SupportItem(
           title: '화면낭독기 지원',
-          detail: 'Windows 내레이터로 메뉴와 버튼을 읽을 수 있도록 준비하고 있어요.',
-          status: '준비 중',
+          detail: 'Windows 내레이터를 켜면 메뉴와 버튼을 읽어줘요.',
+          status: '기본 지원',
         ),
         SizedBox(height: 16),
         _SupportItem(
