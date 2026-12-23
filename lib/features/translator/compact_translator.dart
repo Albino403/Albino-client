@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:albino_client/core/errors/app_exception.dart';
 import 'package:albino_client/core/network/api_exception.dart';
@@ -9,11 +10,15 @@ import 'package:albino_client/features/capture/domain/capture_target.dart';
 import 'package:albino_client/features/capture/domain/captured_frame.dart';
 import 'package:albino_client/features/capture/presentation/capture_consent_dialog.dart';
 import 'package:albino_client/features/capture/presentation/region_picker.dart';
+import 'package:albino_client/features/history/presentation/history_controller.dart';
+import 'package:albino_client/features/history/presentation/history_screen.dart';
 import 'package:albino_client/features/overlay/control_shortcuts.dart';
 import 'package:albino_client/features/overlay/floating_controls.dart';
 import 'package:albino_client/features/overlay/live_translation.dart';
 import 'package:albino_client/features/overlay/overlay_poc_screen.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
+import 'package:albino_client/features/settings/data/settings_store.dart';
+import 'package:albino_client/features/settings/domain/app_settings.dart';
 import 'package:albino_client/features/settings/domain/translation_mode.dart';
 import 'package:albino_client/features/speech/speech_reader.dart';
 import 'package:albino_client/features/translation/data/screen_translation_api.dart';
@@ -34,12 +39,18 @@ class CompactTranslator extends StatefulWidget {
   const CompactTranslator({
     required this.isDevelopment,
     this.apiBaseUrl,
+    this.initialSettings = const AppSettings(),
+    this.dataDirectory,
     this.translate,
     super.key,
   });
 
   final bool isDevelopment;
   final Uri? apiBaseUrl;
+  final AppSettings initialSettings;
+
+  /// Where settings and history are kept, or null to keep nothing.
+  final Directory? dataDirectory;
 
   /// Replaces the translation server in tests.
   final TranslateFrame? translate;
@@ -67,7 +78,10 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   );
   late final _floating = FloatingControls(_session);
   ControlShortcuts? _controls;
-  String _source = '자동 감지 · 영어';
+  late final _settingsStore = SettingsStore(widget.dataDirectory);
+  late final _history = HistoryController(widget.dataDirectory);
+  late AppSettings _saved = widget.initialSettings;
+  List<TranslatedItem>? _recordedItems;
   TranslationSettings _translationSettings = const TranslationSettings();
   String _mode = '화면 글자';
   ScreenRect? _region;
@@ -83,6 +97,9 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   bool _shortcutsWanted = false;
   DesktopSection _section = DesktopSection.home;
 
+  String get _source =>
+      _saved.source == SourceLanguage.english ? '영어' : '자동 감지 · 영어';
+
   bool get _active =>
       _session.state == TranslationState.running ||
       _session.state == TranslationState.paused;
@@ -95,6 +112,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     // Created here so that it follows the session from the first start.
     _live.minimized.addListener(_minimizedChanged);
     _translation.addListener(_translationChanged);
+    unawaited(_history.load());
   }
 
   Future<CapturedFrame?> _readFrame({
@@ -109,9 +127,34 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   }
 
   /// One frame is translated at a time, so a new result belongs to the last.
-  void _translationChanged() => setState(() {
-    _shownFrame = _translation.result == null ? null : _lastFrame;
-  });
+  void _translationChanged() {
+    setState(() {
+      _shownFrame = _translation.result == null ? null : _lastFrame;
+    });
+    _recordHistory();
+  }
+
+  /// Keeps new sentences only while the user has turned history on. (SET-10)
+  void _recordHistory() {
+    final items = _translation.result?.items;
+    if (!_saved.saveHistory ||
+        items == null ||
+        identical(items, _recordedItems)) {
+      return;
+    }
+    _recordedItems = items;
+    unawaited(
+      _history.add([
+        for (final item in items)
+          (text: item.text, translatedText: item.translatedText),
+      ]),
+    );
+  }
+
+  void _save(AppSettings settings) {
+    setState(() => _saved = settings);
+    unawaited(_settingsStore.save(settings));
+  }
 
   void _minimizedChanged() =>
       setState(() => _floating.minimized = _live.minimized.value);
@@ -184,6 +227,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     // The API client stays open: its last request deletes the server session.
     _live.dispose();
     _translation.dispose();
+    _history.dispose();
     _session.dispose();
     super.dispose();
   }
@@ -229,22 +273,22 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     await _live.start(
       target,
       region: _region,
-      options: TranslationOptions(
-        source: _source == '영어'
-            ? SourceLanguage.english
-            : SourceLanguage.automatic,
-      ),
+      options: TranslationOptions(source: _saved.source),
     );
     if (mounted && _active) await _floating.setVisible(true);
   }
 
-  void _resetForm() => setState(() {
-    _source = '자동 감지 · 영어';
-    _translationSettings = _translationSettings.copyWith(source: _source);
-    _mode = '화면 글자';
-    _region = _selection = null;
-    _target = null;
-  });
+  void _resetForm() {
+    _save(_saved.copyWith(source: SourceLanguage.automatic));
+    setState(() {
+      _mode = '화면 글자';
+      _region = _selection = null;
+      _target = null;
+    });
+  }
+
+  static SourceLanguage _sourceFrom(String label) =>
+      label == '영어' ? SourceLanguage.english : SourceLanguage.automatic;
 
   void _changeRegion(bool enabled) {
     if (enabled) {
@@ -340,7 +384,13 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     final action = await showDialog<Object>(
       context: context,
       builder: (context) => TranslationSettingsDialog(
-        initial: _translationSettings.copyWith(source: _source),
+        initial: _translationSettings.copyWith(
+          source: _source,
+          saveHistory: _saved.saveHistory,
+        ),
+        onOpenHistory: () => Navigator.of(context).push<void>(
+          MaterialPageRoute(builder: (_) => HistoryScreen(history: _history)),
+        ),
         showDiagnostics: widget.isDevelopment && !_active && !_session.busy,
       ),
     );
@@ -348,10 +398,13 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     if (action == settingsDiagnostics) {
       await _openDiagnostics();
     } else if (action is TranslationSettings) {
-      setState(() {
-        _translationSettings = action;
-        _source = action.source;
-      });
+      _translationSettings = action;
+      _save(
+        _saved.copyWith(
+          source: _sourceFrom(action.source),
+          saveHistory: action.saveHistory,
+        ),
+      );
     }
   }
 
@@ -434,10 +487,8 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       ],
       latency: _translation.averageLatency,
       reused: _translation.reusedCount,
-      onSourceChanged: (value) => setState(() {
-        _source = value;
-        _translationSettings = _translationSettings.copyWith(source: value);
-      }),
+      onSourceChanged: (value) =>
+          _save(_saved.copyWith(source: _sourceFrom(value))),
       onModeChanged: (value) => setState(() => _mode = value),
       onRegionChanged: _changeRegion,
       onSettings: _settings,
