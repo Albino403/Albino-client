@@ -10,9 +10,12 @@ import 'package:albino_client/features/overlay/translation_session.dart';
 import 'package:albino_client/features/translation/domain/translation_options.dart';
 import 'package:albino_client/features/translation/domain/translation_result.dart';
 import 'package:albino_client/features/translation/presentation/translation_controller.dart';
+import 'package:flutter/foundation.dart';
 
 /// The native renderer rejects a whole frame with more items than this.
 const _maxItems = 256;
+
+const _targetCheckInterval = Duration(milliseconds: 500);
 
 /// Boxes already use the full captured client area, so nothing is rescaled.
 TranslationFrame overlayFrameFrom(int id, TranslationResult result) =>
@@ -62,12 +65,18 @@ final class LiveTranslation {
   late final StreamSubscription<TranslationCommand> _commands;
   ({ScreenRect? region, TranslationOptions options})? _request;
   TranslationResult? _shown;
+  Timer? _targetCheck;
   int _displayId = 0;
   bool _disposed = false;
 
   /// Why capture or translation ended the last session.
   AppException? get error => _error;
   AppException? _error;
+
+  /// Whether the target of the active session is minimized. A minimized window
+  /// sends no frames and its overlay stays hidden until it is restored.
+  ValueListenable<bool> get minimized => _minimized;
+  final _minimized = ValueNotifier(false);
 
   /// Failures are reported by [TranslationSession.errorCode]. Does nothing
   /// while a session is active.
@@ -104,6 +113,7 @@ final class LiveTranslation {
         final request = _request;
         if (request == null) return;
         _translation.start(region: request.region, options: request.options);
+        _watchTarget();
       case TranslationCommand.pause:
         _translation.pause();
       case TranslationCommand.resume:
@@ -112,6 +122,25 @@ final class LiveTranslation {
         _translation.stop();
         _release();
     }
+  }
+
+  void _watchTarget() {
+    _targetCheck?.cancel();
+    var checking = false;
+    _targetCheck = Timer.periodic(_targetCheckInterval, (timer) async {
+      if (checking) return;
+      checking = true;
+      try {
+        final status = await _channel.invoke<Object?>('overlay.getStatus');
+        // The session may have ended while the status was read.
+        if (!timer.isActive) return;
+        _minimized.value = status is Map && status['minimized'] == true;
+      } on NativePlatformException {
+        // Only the notice depends on this; capture reports real failures.
+      } finally {
+        checking = false;
+      }
+    });
   }
 
   void _onTranslation() {
@@ -132,6 +161,9 @@ final class LiveTranslation {
   void _release() {
     _request = null;
     _shown = null;
+    _targetCheck?.cancel();
+    _targetCheck = null;
+    _minimized.value = false;
     unawaited(_ignoreFailure(_capture.stop()));
     unawaited(_ignoreFailure(_channel.invoke<void>('overlay.detach')));
   }
@@ -150,5 +182,6 @@ final class LiveTranslation {
     _translation.removeListener(_onTranslation);
     _translation.stop();
     _release();
+    _minimized.dispose();
   }
 }

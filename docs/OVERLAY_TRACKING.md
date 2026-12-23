@@ -22,7 +22,8 @@
 네이티브 UI 스레드의 250ms 타이머가 추적한다. Dart는 500ms마다 상태를 조회한다.
 `overlay.attach`는 HWND 문자열, `overlay.attachForeground`는 현재 전면 창을 사용한다.
 `overlay.start/stop/detach/getStatus`를 기존 `albino/native`로 호출한다.
-상태에는 state, tracking, visible, x, y, width, height, dpi가 포함된다.
+상태에는 state, tracking, visible, minimized, x, y, width, height, dpi가 포함된다.
+`minimized`는 연결한 대상 창이 최소화됐는지이며, 개인 번역 화면은 이 값으로 안내를 보여준다.
 `suspended`는 최소화·비활성 등으로 일시 숨김, `hidden`은 사용자 숨김,
 `target_closed`는 대상 종료, `position_error`는 위치 변경 실패다.
 오류는 `invalid_target`, `tracking_start_failed` 등의 채널 오류로 전달한다.

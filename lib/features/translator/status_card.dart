@@ -253,6 +253,33 @@ class StatusCard extends StatelessWidget {
   }
 }
 
+/// The inline form of a notice, without a recovery button.
+class StatusNotice extends StatelessWidget {
+  const StatusNotice(this.info, {super.key});
+
+  final StatusInfo info;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: const Color(0xfffff1dc),
+      borderRadius: BorderRadius.circular(9),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(info.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 4),
+        Text(
+          '${info.first} ${info.second}',
+          style: const TextStyle(fontSize: 12, height: 1.4),
+        ),
+      ],
+    ),
+  );
+}
+
 /// Reports a session failure and returns the recovery the user picked.
 class StatusDialog extends StatelessWidget {
   const StatusDialog({required this.info, super.key});
