@@ -20,6 +20,7 @@ class NativeChannel {
   NativeChannel(flutter::BinaryMessenger* messenger, HWND owner);
   ~NativeChannel();
   bool HandleHotkey(WPARAM id);
+  void OwnerResized() { control_window_.OwnerResized(); }
   void SendControlCommand(const char* command);
 
   NativeChannel(const NativeChannel&) = delete;

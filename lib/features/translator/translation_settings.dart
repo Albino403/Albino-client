@@ -1,3 +1,4 @@
+import 'package:albino_client/features/translator/desktop_panels.dart';
 import 'package:flutter/material.dart';
 
 const settingsDiagnostics = 'diagnostics';
@@ -118,13 +119,10 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
     final fieldBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(8),
       borderSide: const BorderSide(color: _border),
+      gapPadding: 0,
     );
     final theme = Theme.of(context).copyWith(
-      textTheme: Theme.of(context).textTheme.apply(
-        fontFamily: 'Noto Sans KR',
-        bodyColor: _ink,
-        displayColor: _ink,
-      ),
+      textTheme: figmaTextTheme(context, color: _ink),
       colorScheme: Theme.of(context).colorScheme.copyWith(primary: _accent),
       inputDecorationTheme: InputDecorationTheme(
         isDense: true,
@@ -172,7 +170,7 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                               : constraints.maxWidth;
                           return Wrap(
                             spacing: 20,
-                            runSpacing: 18,
+                            runSpacing: 24,
                             children: [
                               _field(
                                 width,
@@ -435,6 +433,7 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                       side: const BorderSide(color: _border),
                       shape: shape,
                       textStyle: const TextStyle(
+                        fontFamily: 'Noto Sans KR',
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                       ),
@@ -469,6 +468,7 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                               padding: EdgeInsets.zero,
                               shape: shape,
                               textStyle: const TextStyle(
+                                fontFamily: 'Noto Sans KR',
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -555,6 +555,10 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
     tooltip: background ? '배경색 선택' : '글자 색상 선택',
     padding: EdgeInsets.zero,
     constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+    style: IconButton.styleFrom(
+      minimumSize: const Size.square(34),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    ),
     icon: const Icon(Icons.palette_outlined, size: 18),
     onSelected: (value) {
       (background ? _backgroundColor : _textColor).text = value;

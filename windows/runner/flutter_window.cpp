@@ -59,6 +59,10 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   if (message == WM_HOTKEY && native_channel_ && native_channel_->HandleHotkey(wparam)) {
     return 0;
   }
+  if (native_channel_ && ((message == WM_SIZE && wparam != SIZE_MINIMIZED) ||
+                          message == WM_EXITSIZEMOVE)) {
+    native_channel_->OwnerResized();
+  }
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =
