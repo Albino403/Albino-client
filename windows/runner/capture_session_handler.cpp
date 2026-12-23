@@ -1,7 +1,6 @@
 #include "capture_session_handler.h"
 
 #include <Windows.h>
-#include <dwmapi.h>
 #include <shellscalingapi.h>
 #include <winrt/base.h>
 
@@ -78,17 +77,14 @@ bool SetOwnWindowsExcluded(bool excluded) {
 }
 
 // Fills the target's current position. Returns false when the target is gone.
-bool AddTargetGeometry(const CaptureSession& session, EncodableMap* frame) {
+bool AddTargetGeometry(const CaptureSession& session,
+                       const CapturedImage& image, EncodableMap* frame) {
   RECT bounds{};
   UINT dpi = USER_DEFAULT_SCREEN_DPI;
   std::int64_t handle = 0;
   if (session.window() != nullptr) {
     handle = reinterpret_cast<std::intptr_t>(session.window());
-    if (FAILED(DwmGetWindowAttribute(session.window(),
-                                     DWMWA_EXTENDED_FRAME_BOUNDS, &bounds,
-                                     sizeof(bounds)))) {
-      return false;
-    }
+    bounds = image.client_bounds;
     dpi = GetDpiForWindow(session.window());
   } else {
     handle = reinterpret_cast<std::intptr_t>(session.monitor());
@@ -270,7 +266,7 @@ void CaptureSessionHandler::ReadFrame(
   }
 
   EncodableMap frame;
-  if (!AddTargetGeometry(*session_, &frame)) {
+  if (!AddTargetGeometry(*session_, *image, &frame)) {
     Stop();
     result->Error("capture_target_closed", "The capture target was closed.");
     return;

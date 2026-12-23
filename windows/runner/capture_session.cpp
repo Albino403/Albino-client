@@ -1,6 +1,7 @@
 #include "capture_session.h"
 
 #include <d3d11_4.h>
+#include <dwmapi.h>
 #include <dxgi.h>
 #include <ocidl.h>
 #include <wincodec.h>
@@ -28,6 +29,9 @@ using ::Windows::Graphics::DirectX::Direct3D11::IDirect3DDxgiInterfaceAccess;
 
 constexpr auto kPixelFormat = wgd::DirectXPixelFormat::B8G8R8A8UIntNormalized;
 constexpr int kFrameBuffers = 2;
+constexpr int kMaximizedOverhang = 64;
+// DWMWA_VISIBLE_FRAME_BORDER_THICKNESS. Needs Windows 11.
+constexpr DWORD kVisibleFrameBorderThickness = 37;
 constexpr float kJpegQuality = 0.92f;
 
 winrt::com_ptr<ID3D11Device> CreateDevice() {
@@ -135,6 +139,63 @@ CaptureRegion ClampRegion(const std::optional<CaptureRegion>& region,
   return {left, top, right - left, bottom - top};
 }
 
+BOOL CALLBACK GrowToMonitor(HMONITOR monitor, HDC, LPRECT, LPARAM parameter) {
+  MONITORINFO info{};
+  info.cbSize = sizeof(info);
+  if (GetMonitorInfoW(monitor, &info)) {
+    auto* size =
+        reinterpret_cast<winrt::Windows::Graphics::SizeInt32*>(parameter);
+    size->Width = std::max<std::int32_t>(
+        size->Width, info.rcMonitor.right - info.rcMonitor.left);
+    size->Height = std::max<std::int32_t>(
+        size->Height, info.rcMonitor.bottom - info.rcMonitor.top);
+  }
+  return TRUE;
+}
+
+struct ClientArea {
+  // Position inside the captured image.
+  CaptureRegion crop;
+  // Position on the screen in physical pixels.
+  RECT screen{};
+};
+
+// The captured image of a window also contains its title bar and borders.
+std::optional<ClientArea> FindClientArea(HWND window, std::int64_t width,
+                                         std::int64_t height) {
+  RECT frame{};
+  RECT client{};
+  POINT origin{};
+  if (IsIconic(window) ||
+      FAILED(DwmGetWindowAttribute(window, DWMWA_EXTENDED_FRAME_BOUNDS, &frame,
+                                   sizeof(frame))) ||
+      !GetClientRect(window, &client) || !ClientToScreen(window, &origin)) {
+    return std::nullopt;
+  }
+  RECT outer{};
+  if (IsZoomed(window) && GetWindowRect(window, &outer) &&
+      outer.left < frame.left && origin.y > frame.top) {
+    // The borders of a maximized window hang over the screen edges. With a
+    // system title bar, measured images start at the top of that hidden part
+    // and one visible border to the left of the frame bounds. Windows that draw
+    // their own title bar start at the frame bounds.
+    UINT border = 1;
+    DwmGetWindowAttribute(window, kVisibleFrameBorderThickness, &border,
+                          sizeof(border));
+    frame.left -= static_cast<LONG>(border);
+    frame.top = outer.top;
+  }
+  const CaptureRegion wanted{origin.x - frame.left, origin.y - frame.top,
+                             client.right, client.bottom};
+  const auto crop = ClampRegion(wanted, width, height);
+  if (crop.width == 0 || crop.height == 0) {
+    return std::nullopt;
+  }
+  return ClientArea{crop,
+                    {origin.x, origin.y, origin.x + client.right,
+                     origin.y + client.bottom}};
+}
+
 }  // namespace
 
 struct CaptureSession::State {
@@ -201,10 +262,10 @@ struct CaptureSession::State {
     }
     frame.Close();
 
-    if (size.Width > 0 && size.Height > 0 &&
-        (size.Width != pool_size.Width || size.Height != pool_size.Height)) {
-      pool_size = size;
-      sender.Recreate(winrt_device, kPixelFormat, kFrameBuffers, size);
+    if (size.Width > pool_size.Width || size.Height > pool_size.Height) {
+      pool_size = {std::max(size.Width, pool_size.Width),
+                   std::max(size.Height, pool_size.Height)};
+      sender.Recreate(winrt_device, kPixelFormat, kFrameBuffers, pool_size);
     }
   }
 };
@@ -222,6 +283,15 @@ CaptureSession::CaptureSession(HWND window, HMONITOR monitor,
   state_->winrt_device = WrapDevice(state_->device);
   state_->item = CreateItem(window, monitor);
   state_->pool_size = state_->item.Size();
+  if (window != nullptr) {
+    // A frame larger than the pool is cut off, and a window that stops changing
+    // after it grew sends no complete frame later. Leave room for growth.
+    EnumDisplayMonitors(nullptr, nullptr, GrowToMonitor,
+                        reinterpret_cast<LPARAM>(&state_->pool_size));
+    // Maximized windows are slightly larger than their monitor.
+    state_->pool_size.Width += kMaximizedOverhang;
+    state_->pool_size.Height += kMaximizedOverhang;
+  }
   state_->pool = wgc::Direct3D11CaptureFramePool::CreateFreeThreaded(
       state_->winrt_device, kPixelFormat, kFrameBuffers, state_->pool_size);
   state_->session = state_->pool.CreateCaptureSession(state_->item);
@@ -297,9 +367,27 @@ std::optional<CapturedImage> CaptureSession::ReadFrame(
       return std::nullopt;
     }
     image.frame_id = state_->frame_id;
-    image.frame_width = state_->width;
-    image.frame_height = state_->height;
-    image.region = ClampRegion(region, state_->width, state_->height);
+    CaptureRegion area{0, 0, state_->width, state_->height};
+    if (window_ != nullptr) {
+      const auto client =
+          FindClientArea(window_, state_->width, state_->height);
+      if (!client) {
+        return std::nullopt;
+      }
+      area = client->crop;
+      image.client_bounds = client->screen;
+    }
+    // The image of a maximized window can miss its last rows. Keep the full
+    // client size so that coordinates still map one to one.
+    image.frame_width = window_ == nullptr
+                            ? area.width
+                            : image.client_bounds.right -
+                                  image.client_bounds.left;
+    image.frame_height = window_ == nullptr
+                             ? area.height
+                             : image.client_bounds.bottom -
+                                   image.client_bounds.top;
+    image.region = ClampRegion(region, area.width, area.height);
     if (image.region.width == 0 || image.region.height == 0) {
       return image;
     }
@@ -313,11 +401,11 @@ std::optional<CapturedImage> CaptureSession::ReadFrame(
     winrt::check_hresult(
         state_->device->CreateTexture2D(&desc, nullptr, staging.put()));
     const D3D11_BOX box{
-        static_cast<UINT>(image.region.x),
-        static_cast<UINT>(image.region.y),
+        static_cast<UINT>(area.x + image.region.x),
+        static_cast<UINT>(area.y + image.region.y),
         0,
-        static_cast<UINT>(image.region.x + image.region.width),
-        static_cast<UINT>(image.region.y + image.region.height),
+        static_cast<UINT>(area.x + image.region.x + image.region.width),
+        static_cast<UINT>(area.y + image.region.y + image.region.height),
         1};
     state_->context->CopySubresourceRegion(staging.get(), 0, 0, 0, 0,
                                            state_->latest.get(), 0, &box);
