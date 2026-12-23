@@ -1,5 +1,6 @@
 import 'package:albino_client/features/translation/presentation/server_connection_section.dart';
 import 'package:albino_client/features/translator/desktop_panels.dart';
+import 'package:albino_client/features/translator/overlay_style_section.dart';
 import 'package:flutter/material.dart';
 
 const settingsDiagnostics = 'diagnostics';
@@ -162,12 +163,22 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 18),
+                      const OverlayStyleSection(),
+                      const SizedBox(height: 24),
                       const Text(
-                        '설정 화면의 예시 미리보기에만 적용됩니다.',
+                        '언어와 미리보기',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        '글자 크기, 색상, 불투명도는 아래 예시 미리보기에만 적용됩니다.',
                         style: TextStyle(fontSize: 13, color: _muted),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 16),
                       LayoutBuilder(
                         builder: (context, constraints) {
                           final width = constraints.maxWidth >= 500

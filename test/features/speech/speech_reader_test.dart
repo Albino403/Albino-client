@@ -9,6 +9,7 @@ void main() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   late List<String> spoken;
+  late List<int> rates;
   late int stops;
   late bool speaking;
   String? errorCode;
@@ -16,6 +17,7 @@ void main() {
 
   setUp(() {
     spoken = [];
+    rates = [];
     stops = 0;
     speaking = false;
     errorCode = null;
@@ -24,7 +26,9 @@ void main() {
       if (errorCode case final code?) throw PlatformException(code: code);
       switch (call.method) {
         case 'speech.speak':
-          spoken.add(call.arguments as String);
+          final arguments = call.arguments as Map;
+          spoken.add(arguments['text'] as String);
+          rates.add(arguments['rate'] as int);
           speaking = true;
         case 'speech.stop':
           stops++;
@@ -104,7 +108,7 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('pausing silences at once and resuming reads the screen', (
+  testWidgets('turning off silences at once and on reads the screen', (
     tester,
   ) async {
     reader.showSentences(['꺼져 있을 때']);
@@ -114,9 +118,9 @@ void main() {
       ..start()
       ..showSentences(['꺼져 있을 때', '다음']);
     await tester.pump();
-    await reader.pause();
+    await reader.stop();
     expect(stops, 1);
-    expect(reader.phase, SpeechPhase.paused);
+    expect(reader.phase, SpeechPhase.off);
     await tester.pump(poll * 3);
     expect(spoken, ['꺼져 있을 때']);
 
@@ -148,6 +152,32 @@ void main() {
     await reader.stop();
     reader.clear();
     expect(reader.phase, SpeechPhase.off);
+  });
+
+  testWidgets('previews at the chosen speed without turning reading on', (
+    tester,
+  ) async {
+    reader
+      ..speed = SpeechSpeed.fast
+      ..preview('예시');
+    await tester.pump();
+    expect(spoken, ['예시']);
+    expect(rates, [SpeechSpeed.fast.rate]);
+    expect(reader.isOn, isFalse);
+    reader.showSentences(['번역문']);
+    await finish(tester);
+    expect(spoken, ['예시']);
+    expect(reader.phase, SpeechPhase.off);
+
+    reader.start();
+    await tester.pump();
+    expect(spoken.last, '번역문');
+    reader.preview('예시');
+    await tester.pump();
+    expect(spoken.last, '예시');
+    await finish(tester);
+    expect(reader.phase, SpeechPhase.waiting);
+    expect(spoken, hasLength(3));
   });
 
   testWidgets('reports a missing voice and can be started again', (

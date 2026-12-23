@@ -1,4 +1,5 @@
 import 'package:albino_client/features/translator/control_popup_app.dart';
+import 'package:albino_client/features/translator/windows_panels.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -56,11 +57,23 @@ void main() {
     expect(find.text('재개'), findsOneWidget);
     await tester.tap(find.text('재개'));
     await tester.pumpAndSettle();
+    await tester.tap(
+      find.byWidgetPredicate(
+        (widget) => widget is WindowsToggle && widget.label == '음성으로 듣기',
+      ),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('번역 종료'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('작은 창 닫기'));
     await tester.pumpAndSettle();
-    expect(commands, ['pauseToggle', 'pauseToggle', 'stop', 'windowClosed']);
+    expect(commands, [
+      'pauseToggle',
+      'pauseToggle',
+      'speech',
+      'stop',
+      'windowClosed',
+    ]);
     expect(tester.takeException(), isNull);
   });
 
