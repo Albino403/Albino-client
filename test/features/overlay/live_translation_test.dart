@@ -118,6 +118,8 @@ class _FakeServer {
   ApiException? error;
   int requests = 0;
 
+  TextTilt? tilt;
+
   /// Texts per request; null is a sentence that could not be translated.
   List<String?> Function(int image) answer = (image) => ['번역 $image'];
 
@@ -143,6 +145,7 @@ class _FakeServer {
             cached: false,
             language: 'en',
             failed: text == null,
+            tilt: tilt,
           ),
       ],
     );
@@ -196,6 +199,32 @@ void main() {
     await tester.pump();
     await tester.pump();
   }
+
+  testLive('sends the slanted box in coordinates of the whole window', (
+    tester,
+  ) async {
+    server.tilt = const TextTilt(
+      angle: -15,
+      centerX: 40,
+      centerY: 10,
+      width: 72,
+      height: 8,
+    );
+    await start(
+      tester,
+      region: const ScreenRect(x: 100, y: 200, width: 300, height: 100),
+    );
+    final frame =
+        native.calls.firstWhere((c) => c.method == 'overlay.setFrame').arguments
+            as Map;
+    expect(((frame['items'] as List).single as Map)['tilt'], {
+      'angle': -15.0,
+      'centerX': 140.0,
+      'centerY': 210.0,
+      'width': 72.0,
+      'height': 8.0,
+    });
+  });
 
   testLive('shows results over the chosen window until stopped', (
     tester,

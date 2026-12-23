@@ -21,6 +21,7 @@
 
 `TranslationFrame.fromMap`은 `frameId`, `captureInfo`, `items`를 받는다.
 항목에는 `text`, `translatedText`, `bbox`, `confidence`가 필요하다.
+기울어진 글자는 선택 값 `tilt`를 함께 보낸다. `docs/OVERLAY_TRACKING.md`를 따른다.
 유효하지 않은 항목은 제외한다. 빈 목록은 기존 표시를 지운다.
 네이티브 렌더러는 최대 256개 항목과 항목별 UTF-8 4096바이트를 허용한다.
 

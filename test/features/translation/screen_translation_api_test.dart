@@ -72,6 +72,13 @@ void main() {
               'changed': true,
               'cached': true,
               'language': 'en',
+              'polygon': [
+                [10, 20],
+                [310, 20],
+                [310, 60],
+                [10, 60],
+              ],
+              'angle': 0.0,
             },
             {
               'id': 'b2',
@@ -80,6 +87,13 @@ void main() {
               'confidence': 0.61,
               'bbox': {'x': 0, 'y': 0, 'width': 5, 'height': 5},
               'error': 'TIMEOUT',
+              'polygon': [
+                [0, 0],
+                [0, 50],
+                [-20, 50],
+                [-20, 0],
+              ],
+              'angle': 90,
             },
           ],
         }),
@@ -108,6 +122,8 @@ void main() {
       const TextBox(x: 10, y: 20, width: 300, height: 40),
     );
     expect(result.blocks.last.translatedText, isNull);
+    expect(result.blocks.first.tilt, isNull);
+    expect(result.blocks.last.tilt?.angle, 90);
     expect(result.blocks.first.failed, isFalse);
     expect(result.blocks.last.failed, isTrue);
   });

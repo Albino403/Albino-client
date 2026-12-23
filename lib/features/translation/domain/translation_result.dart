@@ -57,6 +57,7 @@ final class TranslatedItem {
     required this.box,
     required this.confidence,
     this.language,
+    this.tilt,
   });
 
   final String text;
@@ -68,6 +69,9 @@ final class TranslatedItem {
 
   /// 서버가 판별한 원문 언어 코드. 판별하지 못했으면 null이거나 `und`다.
   final String? language;
+
+  /// [box]와 같은 좌표의 기울어진 상자. 수평으로 그릴 글자면 null이다.
+  final TextTilt? tilt;
 }
 
 /// 파트 A가 파트 B(오버레이)에 넘기는 번역 결과.
@@ -98,6 +102,7 @@ final class TranslationResult {
               box: block.box.shift(frame.region.x, frame.region.y),
               confidence: block.confidence,
               language: block.language,
+              tilt: block.tilt?.shift(frame.region.x, frame.region.y),
             ),
       ],
     );

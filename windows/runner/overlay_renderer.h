@@ -34,6 +34,9 @@ class OverlayRenderer {
   struct Item {
     double x, y, width, height;
     std::wstring text;
+    // Slanted text is drawn in its own box instead. Degrees clockwise, or 0.
+    double angle = 0;
+    double center_x = 0, center_y = 0, tilt_width = 0, tilt_height = 0;
   };
   void PaintItems(HDC dc, const RECT& client, COLORREF text_color,
                   COLORREF background_color, DWORD quality) const;
