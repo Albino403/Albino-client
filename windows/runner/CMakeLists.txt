@@ -19,11 +19,13 @@ add_executable(${BINARY_NAME} WIN32
   "hotkey_handler.cpp"
   "main.cpp"
   "native_channel.cpp"
+  "natural_voice.cpp"
   "overlay_handler.cpp"
   "overlay_renderer.cpp"
   "platform_handler.cpp"
   "server_token_handler.cpp"
   "speech_handler.cpp"
+  "speech_synthesizer.cpp"
   "stream_audio.cpp"
   "stream_compositor.cpp"
   "stream_encoder.cpp"
@@ -57,7 +59,7 @@ target_compile_definitions(${BINARY_NAME} PRIVATE "_SILENCE_EXPERIMENTAL_COROUTI
 
 # Add dependency libraries and include directories. Add any application-specific
 # dependencies here.
-target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app ffmpeg)
+target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app ffmpeg onnxruntime)
 target_link_libraries(${BINARY_NAME} PRIVATE
   "d2d1.lib"
   "d3d11.lib"

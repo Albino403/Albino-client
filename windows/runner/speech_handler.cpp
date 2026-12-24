@@ -10,7 +10,10 @@ namespace {
 
 using flutter::EncodableValue;
 
+constexpr char kLoadMethod[] = "speech.load";
+constexpr char kReleaseMethod[] = "speech.release";
 constexpr char kSpeakMethod[] = "speech.speak";
+constexpr char kPrepareMethod[] = "speech.prepare";
 constexpr char kStopMethod[] = "speech.stop";
 constexpr char kIsSpeakingMethod[] = "speech.isSpeaking";
 constexpr std::size_t kMaxTextLength = 1000;
@@ -45,9 +48,19 @@ const T* Find(const flutter::EncodableMap* map, const char* key) {
 
 SpeechHandler::SpeechHandler() = default;
 
-SpeechHandler::~SpeechHandler() { Stop(); }
+SpeechHandler::~SpeechHandler() { StopWindows(); }
 
-void SpeechHandler::Stop() noexcept {
+void SpeechHandler::SpeakWithWindows(const std::wstring& text,
+                                     std::int32_t rate) {
+  if (!voice_) voice_ = CreateKoreanVoice();
+  winrt::check_hresult(voice_->SetRate(rate));
+  // Screen text must never be interpreted as speech markup.
+  winrt::check_hresult(voice_->Speak(
+      text.c_str(), SPF_ASYNC | SPF_PURGEBEFORESPEAK | SPF_IS_NOT_XML,
+      nullptr));
+}
+
+void SpeechHandler::StopWindows() noexcept {
   if (voice_) {
     voice_->Speak(nullptr, SPF_ASYNC | SPF_PURGEBEFORESPEAK, nullptr);
   }
@@ -58,10 +71,21 @@ void SpeechHandler::HandleMethodCall(
     flutter::MethodResult<EncodableValue>* result) {
   const auto& method = method_call.method_name();
   try {
-    if (method == kSpeakMethod) {
-      const auto* arguments = method_call.arguments();
-      const auto* map =
-          arguments ? std::get_if<flutter::EncodableMap>(arguments) : nullptr;
+    const auto* arguments = method_call.arguments();
+    const auto* map =
+        arguments ? std::get_if<flutter::EncodableMap>(arguments) : nullptr;
+    if (method == kLoadMethod) {
+      const auto* folder = Find<std::string>(map, "modelFolder");
+      if (!folder || folder->empty()) {
+        result->Error("invalid_speech_model", "Expected a model folder.");
+        return;
+      }
+      natural_voice_.Load(std::wstring(winrt::to_hstring(*folder)));
+      result->Success();
+    } else if (method == kReleaseMethod) {
+      natural_voice_.Release();
+      result->Success();
+    } else if (method == kSpeakMethod || method == kPrepareMethod) {
       const auto* utf8 = Find<std::string>(map, "text");
       const auto* rate = Find<std::int32_t>(map, "rate");
       const std::wstring text =
@@ -74,17 +98,28 @@ void SpeechHandler::HandleMethodCall(
         result->Error("invalid_speech_rate", "Expected a rate of -10 to 10.");
         return;
       }
-      if (!voice_) voice_ = CreateKoreanVoice();
-      winrt::check_hresult(voice_->SetRate(*rate));
-      // Screen text must never be interpreted as speech markup.
-      winrt::check_hresult(voice_->Speak(
-          text.c_str(), SPF_ASYNC | SPF_PURGEBEFORESPEAK | SPF_IS_NOT_XML,
-          nullptr));
+      if (method == kPrepareMethod) {
+        natural_voice_.Prepare(text, *rate);
+      } else {
+        rate_ = *rate;
+        StopWindows();
+        if (!natural_voice_.Speak(text, rate_)) SpeakWithWindows(text, rate_);
+      }
       result->Success();
     } else if (method == kStopMethod) {
-      Stop();
+      natural_voice_.Stop();
+      StopWindows();
       result->Success();
     } else if (method == kIsSpeakingMethod) {
+      std::wstring unread;
+      const auto state = natural_voice_.Update(&unread);
+      if (state == NaturalVoice::State::kSpeaking) {
+        result->Success(EncodableValue(true));
+        return;
+      }
+      if (state == NaturalVoice::State::kFailed && !unread.empty()) {
+        SpeakWithWindows(unread, rate_);
+      }
       const bool speaking = voice_ && voice_->WaitUntilDone(0) == S_FALSE;
       if (voice_ && !speaking) {
         // Asynchronous failures, such as a missing output, appear only here.
