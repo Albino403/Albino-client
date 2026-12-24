@@ -6,6 +6,7 @@
 
 #include <chrono>
 #include <condition_variable>
+#include <cstdint>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -61,6 +62,9 @@ class NaturalVoice {
   std::mutex mutex_;
   std::condition_variable changed_;
   std::wstring model_folder_;
+  // Counts loads and releases. The folder alone does not tell that a failed
+  // model was released and requested again.
+  std::uint64_t model_request_ = 0;
   bool load_failed_ = false;
   bool quit_ = false;
   std::shared_ptr<Job> current_;

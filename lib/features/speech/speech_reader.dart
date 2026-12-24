@@ -127,7 +127,8 @@ final class SpeechReader extends ChangeNotifier {
     _visible.clear();
     _pending.clear();
     if (_phase != SpeechPhase.speaking) return;
-    unawaited(_silence());
+    // This may have ended a preview while reading is off.
+    unawaited(_silence().then((_) => _releaseModel()));
   }
 
   /// Reads [text] at once so that the user can check the voice, even while
@@ -144,7 +145,8 @@ final class SpeechReader extends ChangeNotifier {
 
   /// The model takes much memory, so it is kept only while reading is on.
   void _releaseModel() {
-    if (!_isOn) _tellModel('speech.release');
+    // A new preview may have started while the old speech was being stopped.
+    if (!_isOn && _phase != SpeechPhase.speaking) _tellModel('speech.release');
   }
 
   /// Creates the next speech during the current one, so that no pause is heard

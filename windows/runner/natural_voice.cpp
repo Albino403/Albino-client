@@ -65,6 +65,7 @@ void NaturalVoice::Load(const std::wstring& model_folder) {
   std::lock_guard lock(mutex_);
   if (model_folder_ == model_folder) return;
   model_folder_ = model_folder;
+  model_request_++;
   load_failed_ = false;
   if (!thread_.joinable()) thread_ = std::thread([this] { Run(); });
   changed_.notify_all();
@@ -74,6 +75,7 @@ void NaturalVoice::Release() {
   std::lock_guard lock(mutex_);
   Clear();
   model_folder_.clear();
+  model_request_++;
   load_failed_ = false;
   changed_.notify_all();
 }
@@ -151,10 +153,10 @@ void NaturalVoice::Run() {
   winrt::init_apartment();
   {
     std::unique_ptr<SpeechSynthesizer> synthesizer;
-    std::wstring loaded_folder;
+    std::uint64_t handled_request = 0;
     std::unique_lock lock(mutex_);
     while (true) {
-      while (!quit_ && model_folder_ == loaded_folder && !player_failed_ &&
+      while (!quit_ && model_request_ == handled_request && !player_failed_ &&
              !NeedsPlayer() && !NextWork()) {
         if (!player_) {
           changed_.wait(lock);
@@ -164,11 +166,11 @@ void NaturalVoice::Run() {
           ClosePlayer(&lock);
         }
       }
-      if (quit_ || model_folder_ != loaded_folder || player_failed_) {
+      if (quit_ || model_request_ != handled_request || player_failed_) {
         ClosePlayer(&lock);
       }
       if (quit_) break;
-      if (model_folder_ == loaded_folder) {
+      if (model_request_ == handled_request) {
         if (NeedsPlayer()) {
           OpenPlayer(&lock);
         } else if (NextWork()) {
@@ -176,12 +178,13 @@ void NaturalVoice::Run() {
         }
         continue;
       }
-      loaded_folder = model_folder_;
+      handled_request = model_request_;
+      const auto folder = model_folder_;
       lock.unlock();
       synthesizer = nullptr;
       try {
-        if (!loaded_folder.empty()) {
-          synthesizer = std::make_unique<SpeechSynthesizer>(loaded_folder);
+        if (!folder.empty()) {
+          synthesizer = std::make_unique<SpeechSynthesizer>(folder);
         }
       } catch (...) {
         // Reported below. The Windows voice takes over.
@@ -189,7 +192,7 @@ void NaturalVoice::Run() {
       lock.lock();
       if (synthesizer) {
         sample_rate_ = synthesizer->sample_rate();
-      } else if (!loaded_folder.empty() && model_folder_ == loaded_folder) {
+      } else if (!folder.empty() && model_request_ == handled_request) {
         load_failed_ = true;
         if (current_) current_->failed = true;
         next_ = nullptr;
@@ -202,6 +205,10 @@ void NaturalVoice::Run() {
 void NaturalVoice::CreateNextPart(SpeechSynthesizer* synthesizer,
                                   std::unique_lock<std::mutex>* lock) {
   const auto job = NextWork();
+  if (!synthesizer) {
+    job->failed = true;
+    return;
+  }
   const auto part = job->parts[job->clips.size()];
   lock->unlock();
   auto clip = std::make_unique<Clip>();

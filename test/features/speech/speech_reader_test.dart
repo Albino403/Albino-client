@@ -237,6 +237,29 @@ void main() {
       expect(calls.last, 'speech.release');
     });
 
+    testWidgets('leaves memory when clearing ends a preview', (tester) async {
+      reader.preview('예시');
+      await tester.pump();
+      reader.clear();
+      await tester.pump();
+      expect(calls.skip(2), ['speech.stop', 'speech.release']);
+    });
+
+    testWidgets('stays in memory for a preview that starts during a stop', (
+      tester,
+    ) async {
+      reader.preview('예시');
+      await tester.pump();
+      reader
+        ..clear()
+        ..preview('다시');
+      await tester.pump();
+      expect(calls.last, 'speech.speak 다시');
+      expect(calls, isNot(contains('speech.release')));
+      await finish(tester);
+      expect(calls.last, 'speech.release');
+    });
+
     testWidgets('prepares the next sentence once during the current one', (
       tester,
     ) async {
