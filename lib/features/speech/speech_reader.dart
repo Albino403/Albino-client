@@ -24,8 +24,10 @@ enum SpeechSpeed {
 ///
 /// Sentences are kept only in memory and never logged.
 final class SpeechReader extends ChangeNotifier {
-  SpeechReader({NativeChannel? channel})
-    : _channel = channel ?? NativeChannel();
+  SpeechReader({
+    NativeChannel? channel,
+    this.modelFolder = const String.fromEnvironment('SPEECH_MODEL_DIR'),
+  }) : _channel = channel ?? NativeChannel();
 
   /// Keeps reading while the user moves between screens.
   static final shared = SpeechReader();
@@ -39,6 +41,10 @@ final class SpeechReader extends ChangeNotifier {
 
   final NativeChannel _channel;
 
+  /// Folder of the natural voice model. Windows reads with its own voice when
+  /// this is empty or the model does not work.
+  final String modelFolder;
+
   /// Sentences on screen and the number of latest frames that missed them.
   final Map<String, int> _visible = {};
   final List<String> _pending = [];
@@ -49,6 +55,9 @@ final class SpeechReader extends ChangeNotifier {
   String? _errorCode;
   Timer? _poll;
   int _run = 0;
+
+  /// The sentence whose speech is being created before its turn.
+  String? _prepared;
 
   SpeechPhase get phase => _phase;
 
@@ -80,12 +89,14 @@ final class SpeechReader extends ChangeNotifier {
       ..addAll(_visible.keys);
     _phase = SpeechPhase.waiting;
     notifyListeners();
+    _loadModel();
     unawaited(_readNext());
   }
 
-  Future<void> stop() {
+  Future<void> stop() async {
     _isOn = false;
-    return _silence();
+    await _silence();
+    _releaseModel();
   }
 
   /// Takes every translated sentence of the latest frame, in reading order.
@@ -103,7 +114,11 @@ final class SpeechReader extends ChangeNotifier {
       _visible[text] = 0;
       if (_isOn && _phase != SpeechPhase.error) _pending.add(text);
     }
-    if (_phase == SpeechPhase.waiting) unawaited(_readNext());
+    if (_phase == SpeechPhase.waiting) {
+      unawaited(_readNext());
+    } else {
+      _prepareNext();
+    }
   }
 
   /// Forgets the screen and silences its sentences, but keeps reading turned
@@ -121,7 +136,38 @@ final class SpeechReader extends ChangeNotifier {
     _poll?.cancel();
     _errorCode = null;
     _pending.insert(0, text);
+    _loadModel();
     unawaited(_readNext());
+  }
+
+  void _loadModel() => _tellModel('speech.load', {'modelFolder': modelFolder});
+
+  /// The model takes much memory, so it is kept only while reading is on.
+  void _releaseModel() {
+    if (!_isOn) _tellModel('speech.release');
+  }
+
+  /// Creates the next speech during the current one, so that no pause is heard
+  /// between them.
+  void _prepareNext() {
+    if (_phase != SpeechPhase.speaking || _pending.isEmpty) return;
+    final text = _pending.first;
+    if (_prepared == text) return;
+    _prepared = text;
+    _tellModel('speech.prepare', {'text': text, 'rate': _speed.rate});
+  }
+
+  void _tellModel(String method, [Map<String, Object>? arguments]) {
+    if (modelFolder.isEmpty) return;
+    unawaited(
+      _channel
+          .invoke<void>(method, arguments)
+          // Reading itself reports what the user has to know.
+          .catchError(
+            (_) {},
+            test: (error) => error is NativePlatformException,
+          ),
+    );
   }
 
   Future<void> _silence() async {
@@ -145,11 +191,13 @@ final class SpeechReader extends ChangeNotifier {
         _phase = _resting;
         _current = null;
         notifyListeners();
+        _releaseModel();
       }
       return;
     }
     final run = ++_run;
     final text = _current = _pending.removeAt(0);
+    _prepared = null;
     _phase = SpeechPhase.speaking;
     notifyListeners();
     try {
@@ -161,7 +209,9 @@ final class SpeechReader extends ChangeNotifier {
       _fail(run, error);
       return;
     }
-    if (run == _run) _scheduleCheck(run);
+    if (run != _run) return;
+    _scheduleCheck(run);
+    _prepareNext();
   }
 
   void _scheduleCheck(int run) =>
@@ -191,6 +241,7 @@ final class SpeechReader extends ChangeNotifier {
     _errorCode = error.code;
     _phase = SpeechPhase.error;
     notifyListeners();
+    _releaseModel();
   }
 
   @override

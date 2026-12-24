@@ -7,9 +7,15 @@
 #include <unknwn.h>
 #include <winrt/base.h>
 
+#include <cstdint>
+#include <string>
+
+#include "natural_voice.h"
+
 struct ISpVoice;
 
-// Reads one Korean text at a time with a voice installed in Windows.
+// Reads one Korean text at a time, with the natural voice when its model is
+// loaded and otherwise with a voice installed in Windows.
 class SpeechHandler {
  public:
   SpeechHandler();
@@ -23,8 +29,12 @@ class SpeechHandler {
       flutter::MethodResult<flutter::EncodableValue>* result);
 
  private:
-  void Stop() noexcept;
+  void SpeakWithWindows(const std::wstring& text, std::int32_t rate);
+  void StopWindows() noexcept;
 
+  NaturalVoice natural_voice_;
+  // The rate of the latest text, for when the Windows voice has to take over.
+  std::int32_t rate_ = 0;
   winrt::com_ptr<ISpVoice> voice_;
 };
 

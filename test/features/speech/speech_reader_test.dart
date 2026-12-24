@@ -200,4 +200,69 @@ void main() {
     expect(reader.errorCode, isNull);
     await finish(tester);
   });
+
+  group('natural voice', () {
+    late List<String> calls;
+
+    setUp(() {
+      calls = [];
+      reader.dispose();
+      reader = SpeechReader(modelFolder: r'C:\model');
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'speech.isSpeaking') return speaking;
+        final arguments = call.arguments as Map?;
+        final value = arguments?['text'] ?? arguments?['modelFolder'];
+        calls.add([call.method, ?value].join(' '));
+        if (errorCode case final code?) throw PlatformException(code: code);
+        if (call.method == 'speech.speak') speaking = true;
+        return null;
+      });
+    });
+
+    testWidgets('is in memory only while reading is on', (tester) async {
+      reader.start();
+      await tester.pump();
+      expect(calls, [r'speech.load C:\model']);
+      reader.clear();
+      await tester.pump();
+      expect(calls, hasLength(1));
+      await reader.stop();
+      expect(calls.skip(1), ['speech.stop', 'speech.release']);
+
+      calls.clear();
+      reader.preview('예시');
+      await tester.pump();
+      expect(calls, [r'speech.load C:\model', 'speech.speak 예시']);
+      await finish(tester);
+      expect(calls.last, 'speech.release');
+    });
+
+    testWidgets('prepares the next sentence once during the current one', (
+      tester,
+    ) async {
+      reader
+        ..start()
+        ..showSentences(['하나', '둘', '셋']);
+      await tester.pump();
+      reader.showSentences(['하나', '둘', '셋']);
+      await tester.pump();
+      expect(calls.skip(1), ['speech.speak 하나', 'speech.prepare 둘']);
+      await finish(tester);
+      expect(calls.skip(3), ['speech.speak 둘', 'speech.prepare 셋']);
+      await finish(tester);
+      expect(calls.last, 'speech.speak 셋');
+      reader.showSentences(['넷']);
+      await tester.pump();
+      expect(calls.last, 'speech.prepare 넷');
+      await reader.stop();
+    });
+
+    testWidgets('does not report a failure to load', (tester) async {
+      errorCode = 'invalid_speech_model';
+      reader.start();
+      await tester.pump();
+      expect(reader.phase, SpeechPhase.waiting);
+      expect(reader.errorCode, isNull);
+    });
+  });
 }

@@ -50,6 +50,7 @@ set(FLUTTER_MANAGED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/flutter")
 add_subdirectory(${FLUTTER_MANAGED_DIR})
 
 include(ffmpeg.cmake)
+include(onnxruntime.cmake)
 
 # Application build; see runner/CMakeLists.txt.
 add_subdirectory("runner")
@@ -95,6 +96,16 @@ install(FILES
   "${CMAKE_CURRENT_SOURCE_DIR}/ffmpeg/NOTICE.txt"
   "${FFMPEG_DIR}/LICENSE.txt"
   DESTINATION "${CMAKE_INSTALL_PREFIX}/licenses/ffmpeg"
+  COMPONENT Runtime)
+
+install(FILES "${ONNXRUNTIME_DIR}/lib/onnxruntime.dll"
+  DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+  COMPONENT Runtime)
+install(FILES
+  "${CMAKE_CURRENT_SOURCE_DIR}/onnxruntime/NOTICE.txt"
+  "${ONNXRUNTIME_DIR}/LICENSE"
+  "${ONNXRUNTIME_DIR}/ThirdPartyNotices.txt"
+  DESTINATION "${CMAKE_INSTALL_PREFIX}/licenses/onnxruntime"
   COMPONENT Runtime)
 
 if(PLUGIN_BUNDLED_LIBRARIES)
