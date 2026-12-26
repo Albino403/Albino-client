@@ -21,6 +21,7 @@ final class NativeChannel {
   init(messenger: FlutterBinaryMessenger) {
     channel = FlutterMethodChannel(name: NativeChannel.name, binaryMessenger: messenger)
     handlers = [
+      "capture": CaptureHandler(),
       "platform": PlatformHandler(),
       "serverToken": ServerTokenHandler(),
     ]

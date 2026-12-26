@@ -994,6 +994,21 @@ void main() {
     });
   });
 
+  testWidgets('a missing macOS permission says where to allow it', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    errors['capture.listTargets'] = 'capture_access_denied';
+    await tester.tap(find.text('번역 시작'));
+    await tester.pumpAndSettle();
+    expect(find.text('화면 녹화를 허용해 주세요'), findsOneWidget);
+    expect(find.textContaining('화면 및 시스템 오디오 녹음'), findsOneWidget);
+    errors.clear();
+    await tester.tap(find.text('목록 새로고침'));
+    await tester.pumpAndSettle();
+    expect(find.text('Game'), findsOneWidget);
+  });
+
   testWidgets('a failed window list can be loaded again', (tester) async {
     await pumpApp(tester);
     errors['capture.listTargets'] = 'capture_failed';

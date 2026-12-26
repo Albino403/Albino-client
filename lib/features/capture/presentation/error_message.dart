@@ -8,6 +8,8 @@ import 'package:albino_client/features/capture/data/capture_session.dart';
 String errorMessageFor(AppException error) {
   return switch (error.code) {
     CaptureErrorCode.targetClosed => '선택한 창이 닫혔어요. 번역할 화면을 다시 선택해 주세요.',
+    CaptureErrorCode.accessDenied =>
+      '화면 녹화가 허용되지 않았어요. ${PlatformText.macCapturePermission}',
     CaptureErrorCode.unsupported =>
       '이 ${PlatformText.system} 버전에서는 화면을 캡처할 수 없어요.',
     CaptureErrorCode.regionOutside =>

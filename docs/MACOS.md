@@ -28,10 +28,26 @@ cd macos && xcodebuild test -workspace Runner.xcworkspace -scheme Runner -destin
 | --- | --- | --- |
 | 앱 정보 | `PlatformHandler.swift` | `operatingSystem`이 `macos` |
 | 서버 토큰 | `ServerTokenHandler.swift` | 로그인 키체인에 서버마다 따로 저장 |
+| 화면 캡처 | `CaptureHandler.swift`, `CaptureSession.swift`, `CapturedPixels.swift`, `ScreenGeometry.swift` | 아래 화면 캡처 |
 
 ## 저장 위치
 
 설정, 기록, 용어 사전은 `~/Library/Application Support/Albino`에 둔다.
+
+## 화면 캡처
+
+ScreenCaptureKit을 쓴다. 메서드와 결과는 `docs/CAPTURE.md`와 같고 다음이 다르다.
+
+- 화면 녹화 권한이 필요하다. 대상 목록을 처음 열 때 macOS가 묻는다. 권한이 없으면
+  `capture_access_denied`로 끝나고 설정 위치를 안내한다. 권한을 켠 뒤 앱을 다시 실행해야 적용된다.
+- 다른 프로그램의 클라이언트 영역을 알 방법이 없어 **제목 표시줄을 포함한 창 전체**를 캡처한다. 제목
+  표시줄의 글자를 번역하지 않으려면 번역 영역을 지정한다.
+- `handle`은 창 번호다. 모니터는 창 번호와 겹치지 않게 디스플레이 번호에 `2^32`를 더한다.
+- 좌표는 대상이 있는 화면의 물리 픽셀이다. 배율이 다른 모니터가 섞이면 모니터 원점에 가장 큰 배율을 곱해
+  서로 겹치지 않게 한다. 두 모니터에 걸친 창은 더 많이 걸친 쪽의 배율을 쓴다.
+- 모니터 캡처에서는 `SCContentFilter`로 알비노 앱 전체를 뺀다.
+- 다른 Space에 있거나 가린(⌘H) 창은 최소화한 창처럼 새 프레임이 없는 것으로 처리한다.
+- 창이 `sharingType`으로 캡처를 막으면 `capture_target_protected`로 알리고 우회하지 않는다.
 
 ## 앱 설정
 
