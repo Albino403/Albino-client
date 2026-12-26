@@ -31,6 +31,10 @@ cd macos && xcodebuild test -workspace Runner.xcworkspace -scheme Runner -destin
 | 화면 캡처 | `CaptureHandler.swift`, `CaptureSession.swift`, `CapturedPixels.swift`, `ScreenGeometry.swift` | 아래 화면 캡처 |
 | 오버레이 | `OverlayHandler.swift`, `OverlayRenderer.swift`, `ClickThroughPanel.swift` | 아래 오버레이 |
 | 영상 자막 | `CaptionHandler.swift`, `ClickThroughPanel.swift` | 크기와 위치 계산을 포인트로 함 |
+| 소리 캡처 | `AudioHandler.swift`, `AudioSession.swift` | 아래 소리 |
+| 음성 읽기 | `SpeechHandler.swift` | 아래 소리 |
+| 전역 단축키 | `HotkeyHandler.swift` | Alt는 Option, Ctrl은 Control, Win은 Command로 등록 |
+| 제어 창 | `ControlWindowHandler.swift` | 초점을 받지 않는 `NSPanel`에서 `controlMain`을 실행 |
 
 ## 저장 위치
 
@@ -62,6 +66,13 @@ ScreenCaptureKit을 쓴다. 메서드와 결과는 `docs/CAPTURE.md`와 같고 �
 - 최소화, 숨김(⌘H), 다른 Space로 이동을 구분할 방법이 없어 모두 최소화로 알린다.
 - 글자 크기 한도(8~32)는 포인트 기준이다. Retina 화면에서는 두 배의 픽셀로 그린다.
 - `exclusiveFullscreen`은 항상 `false`다. macOS는 전체 화면 프로그램 위에도 창을 표시할 수 있다.
+
+## 소리
+
+- 소리 자막은 ScreenCaptureKit으로 다른 프로그램의 소리를 받는다. 화면 녹화 권한이 함께 필요하며 없으면
+  `capture_access_denied`로 끝난다. 알비노가 읽어 주는 음성은 자막에 들어가지 않는다.
+- 번역 음성은 macOS에 설치된 한국어 음성으로 읽는다. 사용자가 고음질 음성을 추가했으면 그것을 쓴다.
+- 5초 안에 재생이 시작되지 않으면 `speech_failed`로 끝난다.
 
 ## 앱 설정
 
