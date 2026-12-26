@@ -27,6 +27,8 @@
 		23BA5D96BCCEBBDE864F9638 /* AudioSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B8D79B489A6B0B537F41815 /* AudioSession.swift */; };
 		29D202F87F157D25548F7C46 /* CaptionHandlerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88B65209394B2BB793A81E5F /* CaptionHandlerTests.swift */; };
 		2E70DEC0BF321C371221AE99 /* ControlTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C51A3949E85633D92FA9D29 /* ControlTests.swift */; };
+		314FF379CA0FD817C9BD1BC2 /* SpeechSynthesizer.mm in Sources */ = {isa = PBXBuildFile; fileRef = 09806A90A7DF2EC2F512BF5D /* SpeechSynthesizer.mm */; };
+		32D1AA7E05BE8A3B3091CB08 /* NaturalVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26AF5471131CD9ABC7ADD5D3 /* NaturalVoice.swift */; };
 		335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 335BBD1A22A9A15E00E9071D /* GeneratedPluginRegistrant.swift */; };
 		33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC10F02044A3C60003C045 /* AppDelegate.swift */; };
 		33CC10F32044A3C60003C045 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 33CC10F22044A3C60003C045 /* Assets.xcassets */; };
@@ -34,6 +36,7 @@
 		33CC11132044BFA00003C045 /* MainFlutterWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC11122044BFA00003C045 /* MainFlutterWindow.swift */; };
 		370F405256C656A04D47EDAD /* AudioTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAED8CFAE950CE720BF0ACEF /* AudioTests.swift */; };
 		3890A62CC43D8328A90494B9 /* CapturedPixels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A9391FEDECC0F32FC453D3E /* CapturedPixels.swift */; };
+		3F0BAFBAA61454693FB7E397 /* NaturalVoiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 118DF2609052F285405F8295 /* NaturalVoiceTests.swift */; };
 		5A9A9808AB7EB6A5EC90D728 /* ScreenGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8575AA133DB378F84F7BD703 /* ScreenGeometry.swift */; };
 		601E3C21389D309FFA99F2D0 /* CaptionHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = A29CFC77A36B9FBB24EA0361 /* CaptionHandler.swift */; };
 		63B069108C3572D3713A8DD1 /* OverlayHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 016452421EBE8756D1585465 /* OverlayHandler.swift */; };
@@ -85,12 +88,15 @@
 
 /* Begin PBXFileReference section */
 		016452421EBE8756D1585465 /* OverlayHandler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OverlayHandler.swift; sourceTree = "<group>"; };
+		09806A90A7DF2EC2F512BF5D /* SpeechSynthesizer.mm */ = {isa = PBXFileReference; includeInIndex = 1; path = SpeechSynthesizer.mm; sourceTree = "<group>"; };
 		0A9391FEDECC0F32FC453D3E /* CapturedPixels.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CapturedPixels.swift; sourceTree = "<group>"; };
 		0F53CDD344D5AD92CCD39206 /* SpeechHandler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SpeechHandler.swift; sourceTree = "<group>"; };
+		118DF2609052F285405F8295 /* NaturalVoiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NaturalVoiceTests.swift; sourceTree = "<group>"; };
 		131E5A99A8F836164B683AB4 /* NativeChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NativeChannel.swift; sourceTree = "<group>"; };
 		18272B7F8E700E756E6A2A84 /* OverlayHandlerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OverlayHandlerTests.swift; sourceTree = "<group>"; };
 		1DB4FBBA6093C2EBCC67B410 /* HandlerTestCase.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HandlerTestCase.swift; sourceTree = "<group>"; };
 		20CAFBC4213260E7D12977D5 /* OverlayRenderer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OverlayRenderer.swift; sourceTree = "<group>"; };
+		26AF5471131CD9ABC7ADD5D3 /* NaturalVoice.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NaturalVoice.swift; sourceTree = "<group>"; };
 		2B8D79B489A6B0B537F41815 /* AudioSession.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AudioSession.swift; sourceTree = "<group>"; };
 		331C80D5294CF71000263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		333000ED22D3DE5D00554162 /* Warnings.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Warnings.xcconfig; sourceTree = "<group>"; };
@@ -109,6 +115,7 @@
 		33E5194F232828860026EE4D /* AppInfo.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = AppInfo.xcconfig; sourceTree = "<group>"; };
 		54DA8C4A532C5E1F55D96F45 /* CaptureHandler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CaptureHandler.swift; sourceTree = "<group>"; };
 		54E02E908A64EF09A9B63BD8 /* HotkeyHandler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HotkeyHandler.swift; sourceTree = "<group>"; };
+		57B75927D37F6EF7DD66CA22 /* SpeechSynthesizer.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = SpeechSynthesizer.h; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		7C51A3949E85633D92FA9D29 /* ControlTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ControlTests.swift; sourceTree = "<group>"; };
 		8575AA133DB378F84F7BD703 /* ScreenGeometry.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScreenGeometry.swift; sourceTree = "<group>"; };
@@ -121,6 +128,7 @@
 		B1FC437825DDFC6084B9E6AD /* ServerTokenHandlerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ServerTokenHandlerTests.swift; sourceTree = "<group>"; };
 		C52C88D2EEF0F003CA69C12A /* CaptureSession.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CaptureSession.swift; sourceTree = "<group>"; };
 		D045AB16D6658271F17B4DD9 /* OverlayRendererTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OverlayRendererTests.swift; sourceTree = "<group>"; };
+		D41949CA3B4EA6E06D4972EE /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
 		EAED8CFAE950CE720BF0ACEF /* AudioTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AudioTests.swift; sourceTree = "<group>"; };
 		ECD1AD5BDF93C5FD79B4A2BD /* PlatformHandlerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlatformHandlerTests.swift; sourceTree = "<group>"; };
 		ED6BDB427FDDBCC46FE15F3F /* CaptureTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CaptureTests.swift; sourceTree = "<group>"; };
@@ -158,6 +166,7 @@
 				D045AB16D6658271F17B4DD9 /* OverlayRendererTests.swift */,
 				EAED8CFAE950CE720BF0ACEF /* AudioTests.swift */,
 				7C51A3949E85633D92FA9D29 /* ControlTests.swift */,
+				118DF2609052F285405F8295 /* NaturalVoiceTests.swift */,
 			);
 			path = RunnerTests;
 			sourceTree = "<group>";
@@ -240,6 +249,10 @@
 				9FEC7743714E5102BAAB0F22 /* ControlWindowHandler.swift */,
 				54E02E908A64EF09A9B63BD8 /* HotkeyHandler.swift */,
 				0F53CDD344D5AD92CCD39206 /* SpeechHandler.swift */,
+				26AF5471131CD9ABC7ADD5D3 /* NaturalVoice.swift */,
+				D41949CA3B4EA6E06D4972EE /* Runner-Bridging-Header.h */,
+				57B75927D37F6EF7DD66CA22 /* SpeechSynthesizer.h */,
+				09806A90A7DF2EC2F512BF5D /* SpeechSynthesizer.mm */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -276,11 +289,13 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 33CC10FB2044A3C60003C045 /* Build configuration list for PBXNativeTarget "Runner" */;
 			buildPhases = (
+				54AF13C5433F1C6AA0EAD403 /* Fetch ONNX Runtime */,
 				33CC10E92044A3C60003C045 /* Sources */,
 				33CC10EA2044A3C60003C045 /* Frameworks */,
 				33CC10EB2044A3C60003C045 /* Resources */,
 				33CC110E2044A8840003C045 /* Bundle Framework */,
 				3399D490228B24CF009A79C7 /* ShellScript */,
+				AE5C2BF1AED159EE99DA3F01 /* Embed ONNX Runtime */,
 			);
 			buildRules = (
 			);
@@ -401,6 +416,48 @@
 			shellPath = /bin/sh;
 			shellScript = "\"$FLUTTER_ROOT\"/packages/flutter_tools/bin/macos_assemble.sh && touch Flutter/ephemeral/tripwire";
 		};
+		54AF13C5433F1C6AA0EAD403 /* Fetch ONNX Runtime */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(PROJECT_DIR)/onnxruntime/onnxruntime.sh",
+			);
+			name = "Fetch ONNX Runtime";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(PROJECT_DIR)/Flutter/ephemeral/onnxruntime/include/onnxruntime_cxx_api.h",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$PROJECT_DIR/onnxruntime/onnxruntime.sh\" fetch\n";
+		};
+		AE5C2BF1AED159EE99DA3F01 /* Embed ONNX Runtime */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(PROJECT_DIR)/onnxruntime/onnxruntime.sh",
+				"$(PROJECT_DIR)/onnxruntime/NOTICE.txt",
+			);
+			name = "Embed ONNX Runtime";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(FRAMEWORKS_FOLDER_PATH)/libonnxruntime.dylib",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$PROJECT_DIR/onnxruntime/onnxruntime.sh\" embed\n";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -417,6 +474,7 @@
 				F1397311A6AAC73BB50F6C3A /* OverlayRendererTests.swift in Sources */,
 				370F405256C656A04D47EDAD /* AudioTests.swift in Sources */,
 				2E70DEC0BF321C371221AE99 /* ControlTests.swift in Sources */,
+				3F0BAFBAA61454693FB7E397 /* NaturalVoiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -443,6 +501,8 @@
 				88F53F169C8AA9B1FAA23195 /* ControlWindowHandler.swift in Sources */,
 				B609CABB546428908C9D929A /* HotkeyHandler.swift in Sources */,
 				239C5BEE2BA8AF61C7A35E9F /* SpeechHandler.swift in Sources */,
+				32D1AA7E05BE8A3B3091CB08 /* NaturalVoice.swift in Sources */,
+				314FF379CA0FD817C9BD1BC2 /* SpeechSynthesizer.mm in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -570,6 +630,7 @@
 			baseConfigurationReference = 33E5194F232828860026EE4D /* AppInfo.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++17";
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/DebugProfile.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -580,7 +641,12 @@
 					"@executable_path/../Frameworks",
 				);
 				PROVISIONING_PROFILE_SPECIFIER = "";
+				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
+				SYSTEM_HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Flutter/ephemeral/onnxruntime/include",
+				);
 			};
 			name = Profile;
 		};
@@ -702,6 +768,7 @@
 			baseConfigurationReference = 33E5194F232828860026EE4D /* AppInfo.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++17";
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/DebugProfile.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -712,8 +779,13 @@
 					"@executable_path/../Frameworks",
 				);
 				PROVISIONING_PROFILE_SPECIFIER = "";
+				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
+				SYSTEM_HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Flutter/ephemeral/onnxruntime/include",
+				);
 			};
 			name = Debug;
 		};
@@ -722,6 +794,7 @@
 			baseConfigurationReference = 33E5194F232828860026EE4D /* AppInfo.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++17";
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/Release.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -732,7 +805,12 @@
 					"@executable_path/../Frameworks",
 				);
 				PROVISIONING_PROFILE_SPECIFIER = "";
+				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
+				SYSTEM_HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Flutter/ephemeral/onnxruntime/include",
+				);
 			};
 			name = Release;
 		};

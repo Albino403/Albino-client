@@ -32,7 +32,7 @@ cd macos && xcodebuild test -workspace Runner.xcworkspace -scheme Runner -destin
 | 오버레이 | `OverlayHandler.swift`, `OverlayRenderer.swift`, `ClickThroughPanel.swift` | 아래 오버레이 |
 | 영상 자막 | `CaptionHandler.swift`, `ClickThroughPanel.swift` | 크기와 위치 계산을 포인트로 함 |
 | 소리 캡처 | `AudioHandler.swift`, `AudioSession.swift` | 아래 소리 |
-| 음성 읽기 | `SpeechHandler.swift` | 아래 소리 |
+| 음성 읽기 | `SpeechHandler.swift`, `NaturalVoice.swift`, `SpeechSynthesizer.mm` | 아래 소리 |
 | 전역 단축키 | `HotkeyHandler.swift` | Alt는 Option, Ctrl은 Control, Win은 Command로 등록 |
 | 제어 창 | `ControlWindowHandler.swift` | 초점을 받지 않는 `NSPanel`에서 `controlMain`을 실행 |
 
@@ -72,6 +72,12 @@ ScreenCaptureKit을 쓴다. 메서드와 결과는 `docs/CAPTURE.md`와 같고 �
 - 소리 자막은 ScreenCaptureKit으로 다른 프로그램의 소리를 받는다. 화면 녹화 권한이 함께 필요하며 없으면
   `capture_access_denied`로 끝난다. 알비노가 읽어 주는 음성은 자막에 들어가지 않는다.
 - 번역 음성은 macOS에 설치된 한국어 음성으로 읽는다. 사용자가 고음질 음성을 추가했으면 그것을 쓴다.
+- AI 음성은 `docs/SPEECH.md`의 모델 폴더를 `SPEECH_MODEL_DIR`로 넘기면 쓴다. 모델이 없거나 동작하지 않으면
+  읽지 못한 부분부터 macOS 음성으로 읽는다.
+- `macos/onnxruntime/onnxruntime.sh`가 빌드할 때 ONNX Runtime 공식 배포본(43MB)을 한 번 받아 해시를 확인하고
+  앱에 넣는다. 처음 빌드에는 인터넷이 필요하다. Windows의 1.32.0에는 Intel Mac용이 없어, Intel을 지원하는
+  마지막 버전인 1.23.2를 쓴다. 이 버전은 macOS 13.4 이상을 대상으로 하므로 그 전 버전에서는 macOS 음성만
+  동작할 수 있다. 앱 크기는 약 75MB 늘어난다.
 - 5초 안에 재생이 시작되지 않으면 `speech_failed`로 끝난다.
 
 ## 앱 설정
