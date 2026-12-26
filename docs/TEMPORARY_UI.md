@@ -33,8 +33,9 @@
 ## 교체 및 연동 경계
 
 CompactPopup과 DesktopWorkspace는 표시와 사용자 명령 전달을 담당한다.
-CompactTranslator가 임시 설정과 세션을 소유한다. 기존 NativeChannel과
-네이티브 오버레이 구현을 재사용한다.
+TranslatorController가 세션, 캡처, 번역, 자막, 저장한 설정과 기록을 소유한다.
+CompactTranslator는 그 상태를 표시하고, 동의·대상·영역처럼 사용자에게 물어야 하는
+대화상자를 연다. 기존 NativeChannel과 네이티브 오버레이 구현을 재사용한다.
 
 main.dart의 controlMain 진입점은 ControlPopupApp만 실행한다.
 작은 창은 TranslationSession을 생성하지 않는다. FloatingControls가
