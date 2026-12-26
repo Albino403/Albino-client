@@ -1,3 +1,5 @@
+import 'package:albino_client/core/platform/platform_text.dart';
+
 /// Where a broadcast is. Failures explain what the user can do. (#48)
 enum BroadcastPhase {
   connecting('연결 중', '방송 플랫폼에 연결하고 있어요', '연결되면 선택한 화면이 시청자에게 보이기 시작해요.'),
@@ -28,7 +30,7 @@ enum BroadcastPhase {
   ),
   failed('오류', '방송 중 문제가 생겨 멈췄어요', '잠시 후 다시 시작해 주세요. 계속되면 앱을 다시 켜 주세요.');
 
-  const BroadcastPhase(this.label, this.title, this.detail);
+  const BroadcastPhase(this.label, this.title, this._detail);
 
   /// Explains a native error code.
   factory BroadcastPhase.fromError(String code) => switch (code) {
@@ -43,7 +45,12 @@ enum BroadcastPhase {
 
   final String label;
   final String title;
-  final String detail;
+  final String _detail;
+
+  String get detail => this == noEncoder && PlatformText.isMacOS
+      // Drivers are a part of macOS.
+      ? '방송에 필요한 그래픽 카드 기능을 찾지 못했어요. macOS를 업데이트해 주세요.'
+      : _detail;
 
   bool get isFailure => index >= invalidKey.index;
 

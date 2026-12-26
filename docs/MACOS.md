@@ -31,7 +31,7 @@ cd macos && xcodebuild test -workspace Runner.xcworkspace -scheme Runner -destin
 | 화면 캡처 | `CaptureHandler.swift`, `CaptureSession.swift`, `CapturedPixels.swift`, `ScreenGeometry.swift` | 아래 화면 캡처 |
 | 오버레이 | `OverlayHandler.swift`, `OverlayRenderer.swift`, `ClickThroughPanel.swift` | 아래 오버레이 |
 | 영상 자막 | `CaptionHandler.swift`, `ClickThroughPanel.swift` | 크기와 위치 계산을 포인트로 함 |
-| 소리 캡처 | `AudioHandler.swift`, `AudioSession.swift` | 아래 소리 |
+| 소리 캡처 | `AudioHandler.swift`, `AudioSession.swift`, `SoundRecorder.swift` | 아래 소리 |
 | 음성 읽기 | `SpeechHandler.swift`, `NaturalVoice.swift`, `SpeechSynthesizer.mm` | 아래 소리 |
 | 전역 단축키 | `HotkeyHandler.swift` | Alt는 Option, Ctrl은 Control, Win은 Command로 등록 |
 | 제어 창 | `ControlWindowHandler.swift` | 초점을 받지 않는 `NSPanel`에서 `controlMain`을 실행 |
@@ -79,6 +79,44 @@ ScreenCaptureKit을 쓴다. 메서드와 결과는 `docs/CAPTURE.md`와 같고 �
   마지막 버전인 1.23.2를 쓴다. 이 버전은 macOS 13.4 이상을 대상으로 하므로 그 전 버전에서는 macOS 음성만
   동작할 수 있다. 앱 크기는 약 75MB 늘어난다.
 - 5초 안에 재생이 시작되지 않으면 `speech_failed`로 끝난다.
+
+## 방송
+
+메서드, 오류 코드, 재연결 규칙은 `docs/BROADCAST.md`와 같다. FFmpeg 대신 macOS 기본 기능만 쓴다.
+
+| 파일 | 책임 |
+| --- | --- |
+| `StreamHandler.swift` | `stream.*` 메서드, 인자 검사, 세션 소유 |
+| `StreamSession.swift` | 화면·소리 장치를 열고 대상이 닫히거나 바뀌는지 확인 |
+| `StreamPipeline.swift` | 정해진 fps로 합성, 인코딩, 전송. 화면과 소리의 출처는 모름 |
+| `StreamCompositor.swift` | Core Image로 송출 해상도에 맞추고 자막을 그림 |
+| `StreamAudio.swift` | 컴퓨터 소리와 마이크를 48kHz 스테레오 시간축에 놓음 |
+| `StreamEncoder.swift` | VideoToolbox H.264와 AudioToolbox AAC |
+| `StreamOutput.swift` | 전송 순서, 재연결, 통계 |
+| `RtmpClient.swift`, `RtmpMessages.swift` | RTMP(S) 연결 하나와 메시지 형식 |
+
+- 외부 라이브러리를 피하려고 RTMP를 직접 구현했다. 송출에 필요한 명령만 있고 받기(재생)는 없다.
+  RTMPS는 Network.framework의 TLS와 기본 인증서 검사를 쓴다.
+- 창은 제목 표시줄을 포함해 보낸다. 창의 크기가 바뀌면 새 크기의 첫 화면이 올 때까지 마지막 화면을 보낸다.
+- 마이크는 한 채널로 받아 양쪽에 넣는다. 처음 켤 때 macOS가 권한을 묻고, 허용하지 않으면 목소리 없이 방송한다.
+- 방송하는 동안 컴퓨터가 잠들지 않게 한다. 모니터 절전은 막지 않는다.
+- `stream.info`와 `stream_unavailable`은 FFmpeg에 관한 것이라 없다.
+- 화면 녹화 권한이 없으면 `capture_access_denied`로 끝난다.
+- 주소와 스트림 키는 로그에 남기지 않는다.
+
+Core i7-4770HQ(macOS 26)에서 로컬 모의 서버로 15초씩 보냈다. 화면은 만들어 낸 그림이라 실제 화면
+캡처의 부담은 들어 있지 않다. CPU는 1코어를 1.0으로 적는다.
+
+| 조건 | fps | 놓친 화면 | CPU |
+| --- | --- | --- | --- |
+| 1080p30 | 30 | 0 | 0.10 |
+| 1080p60 | 60 | 0 | 0.17 |
+
+유튜브·치지직 실제 송출, RTMPS, 마이크, Apple Silicon은 아직 확인하지 않았다.
+
+## 수동 확인
+
+자동 테스트는 화면 녹화 권한 없이 돈다. 권한이 필요한 것은 `docs/HARNESS.md`의 macOS 목록으로 확인한다.
 
 ## 앱 설정
 

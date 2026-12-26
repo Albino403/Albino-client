@@ -3,6 +3,8 @@
 앱이 직접 창이나 모니터를 캡처해 유튜브·치지직으로 송출한다. 사용자가 붙여 넣은 송출 주소와
 스트림 키만 쓰며 플랫폼 로그인이나 API 연동은 없다.
 
+아래 구성은 Windows 기준이다. 메서드와 오류 코드는 같고, macOS의 차이는 `docs/MACOS.md`의 방송을 따른다.
+
 ## FFmpeg 선정 이유
 
 Flutter/Dart SDK와 Windows 기본 API에는 RTMP(FLV) 송출이 없다.
