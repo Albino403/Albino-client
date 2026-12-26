@@ -50,6 +50,7 @@ Windows Graphics Capture를 사용한다. 세션은 동시에 하나만 열린�
 | 오류 코드 | 의미 |
 | --- | --- |
 | `capture_unsupported` | 이 Windows에서 캡처를 지원하지 않음 |
+| `capture_access_denied` | macOS 전용. 화면 녹화 권한이 없음 |
 | `capture_target_protected` | 대상 창이 화면 캡처를 막아 둠. 세션은 이미 종료됨 |
 | `capture_target_closed` | 대상 창이 닫혔거나 모니터 연결이 끊김. 세션은 이미 종료됨 |
 | `capture_region_outside` | 창 크기가 바뀌어 지정 영역이 프레임 밖에 있음 |
@@ -76,3 +77,5 @@ Windows Graphics Capture를 사용한다. 세션은 동시에 하나만 열린�
 - 브라우저처럼 영상 부분만 검은 창은 감지하지 못한다. 영상만 번역 영역으로 지정하면 감지한다.
 - 보호되지 않은 화면도 5초 이상 검으면 안내가 나온다.
 - Windows가 전체 화면을 최적화한 게임은 번역이 보여도 독점 전체 화면으로 보고될 수 있다.
+
+macOS의 차이는 `docs/MACOS.md`의 화면 캡처를 따른다.
