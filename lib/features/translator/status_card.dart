@@ -1,4 +1,5 @@
 import 'package:albino_client/core/network/api_exception.dart';
+import 'package:albino_client/core/platform/platform_text.dart';
 import 'package:albino_client/core/theme/app_radius.dart';
 import 'package:albino_client/features/capture/data/capture_session.dart';
 import 'package:albino_client/features/overlay/unsupported_screen.dart';
@@ -37,6 +38,15 @@ abstract final class StatusInfos {
     title: '화면 캡처가 허용되지 않았어요',
     first: '선택한 창의 화면에 접근하지 못했어요.',
     second: '창 선택 창을 다시 열어 대상을 선택해 주세요.',
+    label: '창 선택 다시 열기',
+    action: StatusAction.chooseTarget,
+  );
+  static const StatusInfo recordingDenied = (
+    badge: '권한 필요',
+    tone: StatusTone.warning,
+    title: '화면 녹화를 허용해 주세요',
+    first: '화면의 글자를 읽으려면 macOS의 화면 녹화 권한이 필요해요.',
+    second: PlatformText.macCapturePermission,
     label: '창 선택 다시 열기',
     action: StatusAction.chooseTarget,
   );
@@ -114,20 +124,20 @@ abstract final class StatusInfos {
     label: '영역 다시 지정',
     action: StatusAction.chooseRegion,
   );
-  static const StatusInfo captureUnsupported = (
+  static StatusInfo get captureUnsupported => (
     badge: '지원 제한',
     tone: StatusTone.warning,
     title: '이 PC에서는 화면을 캡처할 수 없어요',
-    first: '이 Windows 버전은 화면 캡처를 지원하지 않아요.',
-    second: 'Windows를 업데이트한 뒤 다시 실행해 주세요.',
+    first: '이 ${PlatformText.system} 버전은 화면 캡처를 지원하지 않아요.',
+    second: '운영체제를 업데이트한 뒤 다시 실행해 주세요.',
     label: '확인',
     action: StatusAction.none,
   );
-  static const StatusInfo monitorUnsupported = (
+  static StatusInfo get monitorUnsupported => (
     badge: '지원 제한',
     tone: StatusTone.warning,
     title: '모니터 전체는 번역할 수 없어요',
-    first: '이 Windows에서는 알비노 창을 캡처에서 뺄 수 없어요.',
+    first: '이 ${PlatformText.system}에서는 알비노 창을 캡처에서 뺄 수 없어요.',
     second: '모니터 대신 번역할 창을 선택해 주세요.',
     label: '창 선택',
     action: StatusAction.chooseTarget,
@@ -194,15 +204,14 @@ abstract final class StatusInfos {
         CaptureErrorCode.regionOutside => regionOutside,
         CaptureErrorCode.unsupported => captureUnsupported,
         CaptureErrorCode.exclusionFailed => monitorUnsupported,
-        'access_denied' ||
-        'capture_access_denied' ||
-        'capture_failed' => accessDenied,
+        CaptureErrorCode.accessDenied => recordingDenied,
+        'access_denied' || 'capture_failed' => accessDenied,
         CaptureErrorCode.targetProtected || 'invalid_target' => unsupported,
         _ => (
           badge: '연결 오류',
           tone: StatusTone.error,
           title: '오버레이를 연결하지 못했어요',
-          first: 'Windows 연결 상태를 확인한 뒤 다시 시도하세요.',
+          first: '${PlatformText.system} 연결 상태를 확인한 뒤 다시 시도하세요.',
           second: '오류 코드 ${code ?? '알 수 없음'}',
           label: '다시 시도',
           action: StatusAction.retry,

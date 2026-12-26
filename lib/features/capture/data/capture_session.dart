@@ -5,6 +5,8 @@ import 'package:albino_client/features/capture/domain/captured_frame.dart';
 import 'package:albino_client/features/capture/domain/gray_image.dart';
 
 abstract final class CaptureErrorCode {
+  /// macOS에서 화면 녹화 권한이 없다.
+  static const accessDenied = 'capture_access_denied';
   static const targetClosed = 'capture_target_closed';
   static const targetProtected = 'capture_target_protected';
   static const unsupported = 'capture_unsupported';
