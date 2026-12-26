@@ -143,7 +143,7 @@ final class CaptureHandler: NativeHandler {
       return window.isProtected
         ? error("capture_target_protected", "The window does not allow screen capture.") : nil
     case .monitor(let id):
-      return CGDisplayIsActive(id) != 0
+      return DisplayInfo.isConnected(id)
         ? nil : error("capture_target_closed", "The monitor no longer exists.")
     }
   }
