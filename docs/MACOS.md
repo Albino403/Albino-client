@@ -1,0 +1,71 @@
+# macOS
+
+## 실행
+
+macOS 13 이상과 Xcode가 필요하다. Dart 패키지나 CocoaPods는 쓰지 않는다.
+
+```bash
+fvm flutter run -d macos --dart-define=API_BASE_URL=http://127.0.0.1:8000
+```
+
+네이티브 코드의 단위 테스트는 앱을 한 번 빌드한 뒤 실행한다.
+
+```bash
+fvm flutter build macos --debug
+cd macos && xcodebuild test -workspace Runner.xcworkspace -scheme Runner -destination platform=macOS
+```
+
+## 구조
+
+- 채널은 Windows와 같은 `albino/native`다. 메서드 이름, 인자, 오류 코드도 같으므로 Dart 코드는
+  운영체제를 구분하지 않는다. 문구처럼 달라야 하는 것은 `PlatformText`만 쓴다.
+- `NativeChannel.swift`는 메서드 이름의 앞부분으로 기능을 고르기만 한다.
+- 기능은 `NativeHandler`를 구현한 `*Handler.swift`가 맡는다. 응답은 메인 스레드에서 한 번만 하고,
+  앱이 끝날 때 `close()`에서 자원을 해제한다.
+- 새 Swift 파일은 Xcode 프로젝트의 `Runner` 대상에 추가해야 빌드된다.
+
+| 기능 | 파일 | Windows와의 차이 |
+| --- | --- | --- |
+| 앱 정보 | `PlatformHandler.swift` | `operatingSystem`이 `macos` |
+| 서버 토큰 | `ServerTokenHandler.swift` | 로그인 키체인에 서버마다 따로 저장 |
+| 화면 캡처 | `CaptureHandler.swift`, `CaptureSession.swift`, `CapturedPixels.swift`, `ScreenGeometry.swift` | 아래 화면 캡처 |
+| 오버레이 | `OverlayHandler.swift`, `OverlayRenderer.swift`, `ClickThroughPanel.swift` | 아래 오버레이 |
+| 영상 자막 | `CaptionHandler.swift`, `ClickThroughPanel.swift` | 크기와 위치 계산을 포인트로 함 |
+
+## 저장 위치
+
+설정, 기록, 용어 사전은 `~/Library/Application Support/Albino`에 둔다.
+
+## 화면 캡처
+
+ScreenCaptureKit을 쓴다. 메서드와 결과는 `docs/CAPTURE.md`와 같고 다음이 다르다.
+
+- 화면 녹화 권한이 필요하다. 대상 목록을 처음 열 때 macOS가 묻는다. 권한이 없으면
+  `capture_access_denied`로 끝나고 설정 위치를 안내한다. 권한을 켠 뒤 앱을 다시 실행해야 적용된다.
+- 다른 프로그램의 클라이언트 영역을 알 방법이 없어 **제목 표시줄을 포함한 창 전체**를 캡처한다. 제목
+  표시줄의 글자를 번역하지 않으려면 번역 영역을 지정한다.
+- `handle`은 창 번호다. 모니터는 창 번호와 겹치지 않게 디스플레이 번호에 `2^32`를 더한다.
+- 좌표는 대상이 있는 화면의 물리 픽셀이다. 배율이 다른 모니터가 섞이면 모니터 원점에 가장 큰 배율을 곱해
+  서로 겹치지 않게 한다. 두 모니터에 걸친 창은 더 많이 걸친 쪽의 배율을 쓴다.
+- 모니터 캡처에서는 `SCContentFilter`로 알비노 앱 전체를 뺀다.
+- 다른 Space에 있거나 가린(⌘H) 창은 최소화한 창처럼 새 프레임이 없는 것으로 처리한다.
+- 창이 `sharingType`으로 캡처를 막으면 `capture_target_protected`로 알리고 우회하지 않는다.
+- 모니터가 절전에 들어가도 연결된 것으로 본다.
+
+## 오버레이
+
+클릭을 통과시키고 초점을 받지 않는 `NSPanel`에 그린다. 상태와 그리기 규칙은 Windows와 같고 다음이 다르다.
+
+- 250ms마다 창 목록으로 대상의 위치를 확인한다. 이 확인에는 화면 녹화 권한이 필요 없다.
+- 대상이 맨 앞 프로그램의 창이고, 같은 프로그램의 다른 창이 대상의 4분의 1 넘게 가리지 않을 때만
+  표시한다. 제목 표시줄까지 창 전체를 덮으며 캡처한 영역과 같다.
+- 최소화, 숨김(⌘H), 다른 Space로 이동을 구분할 방법이 없어 모두 최소화로 알린다.
+- 글자 크기 한도(8~32)는 포인트 기준이다. Retina 화면에서는 두 배의 픽셀로 그린다.
+- `exclusiveFullscreen`은 항상 `false`다. macOS는 전체 화면 프로그램 위에도 창을 표시할 수 있다.
+
+## 앱 설정
+
+- App Sandbox는 끈다. 다른 프로그램의 창을 찾아 따라가고, 사용자가 지정한 음성 모델 폴더를 읽어야
+  하기 때문이다. 그래서 Mac App Store에는 올릴 수 없고 서명과 공증을 거쳐 직접 배포해야 한다.
+- 지금은 서명하지 않은(ad-hoc) 빌드다. 다시 빌드하면 macOS가 다른 앱으로 보고 키체인 접근이나 화면
+  녹화 권한을 다시 물을 수 있다.

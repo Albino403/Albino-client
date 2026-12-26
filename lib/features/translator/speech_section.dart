@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:albino_client/core/platform/platform_text.dart';
 import 'package:albino_client/core/theme/app_buttons.dart';
 import 'package:albino_client/core/theme/app_colors.dart';
 import 'package:albino_client/core/theme/app_gradients.dart';
@@ -11,6 +12,8 @@ import 'package:flutter/material.dart';
 
 String? _errorMessage(SpeechReader speech) => switch (speech.errorCode) {
   null => null,
+  SpeechReader.voiceMissing when PlatformText.isMacOS =>
+    '한국어 음성이 없어요. 시스템 설정의 손쉬운 사용 > 콘텐츠 말하기에서 한국어 음성을 추가해 주세요.',
   SpeechReader.voiceMissing => '한국어 음성이 없어요. Windows 설정의 음성에서 한국어 음성을 추가해 주세요.',
   _ => '음성을 재생할 수 없어요. 소리 출력 장치를 확인해 주세요.',
 };
