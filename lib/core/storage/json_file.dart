@@ -8,12 +8,19 @@ final class JsonFile {
   final File _file;
   Future<void> _lastWrite = Future.value();
 
-  /// 앱 데이터를 둘 폴더. Windows가 아니면 null이다.
-  static Directory? appDirectory() {
-    final roaming = Platform.environment['APPDATA'];
-    return roaming == null || roaming.isEmpty
-        ? null
-        : Directory('$roaming${Platform.pathSeparator}Albino');
+  /// 앱 데이터를 둘 폴더. 폴더를 알 수 없으면 null이다.
+  static Directory? appDirectory({
+    String? operatingSystem,
+    Map<String, String>? environment,
+  }) {
+    final variables = environment ?? Platform.environment;
+    final (root, folder) = switch (operatingSystem ??
+        Platform.operatingSystem) {
+      'windows' => (variables['APPDATA'], r'\Albino'),
+      'macos' => (variables['HOME'], '/Library/Application Support/Albino'),
+      _ => (null, ''),
+    };
+    return root == null || root.isEmpty ? null : Directory('$root$folder');
   }
 
   /// 파일이 없거나 읽을 수 없으면 null을 반환해 기본값을 쓰게 한다.
