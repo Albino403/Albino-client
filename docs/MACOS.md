@@ -1,0 +1,41 @@
+# macOS
+
+## 실행
+
+macOS 13 이상과 Xcode가 필요하다. Dart 패키지나 CocoaPods는 쓰지 않는다.
+
+```bash
+fvm flutter run -d macos --dart-define=API_BASE_URL=http://127.0.0.1:8000
+```
+
+네이티브 코드의 단위 테스트는 앱을 한 번 빌드한 뒤 실행한다.
+
+```bash
+fvm flutter build macos --debug
+cd macos && xcodebuild test -workspace Runner.xcworkspace -scheme Runner -destination platform=macOS
+```
+
+## 구조
+
+- 채널은 Windows와 같은 `albino/native`다. 메서드 이름, 인자, 오류 코드도 같으므로 Dart 코드는
+  운영체제를 구분하지 않는다. 문구처럼 달라야 하는 것은 `PlatformText`만 쓴다.
+- `NativeChannel.swift`는 메서드 이름의 앞부분으로 기능을 고르기만 한다.
+- 기능은 `NativeHandler`를 구현한 `*Handler.swift`가 맡는다. 응답은 메인 스레드에서 한 번만 하고,
+  앱이 끝날 때 `close()`에서 자원을 해제한다.
+- 새 Swift 파일은 Xcode 프로젝트의 `Runner` 대상에 추가해야 빌드된다.
+
+| 기능 | 파일 | Windows와의 차이 |
+| --- | --- | --- |
+| 앱 정보 | `PlatformHandler.swift` | `operatingSystem`이 `macos` |
+| 서버 토큰 | `ServerTokenHandler.swift` | 로그인 키체인에 서버마다 따로 저장 |
+
+## 저장 위치
+
+설정, 기록, 용어 사전은 `~/Library/Application Support/Albino`에 둔다.
+
+## 앱 설정
+
+- App Sandbox는 끈다. 다른 프로그램의 창을 찾아 따라가고, 사용자가 지정한 음성 모델 폴더를 읽어야
+  하기 때문이다. 그래서 Mac App Store에는 올릴 수 없고 서명과 공증을 거쳐 직접 배포해야 한다.
+- 지금은 서명하지 않은(ad-hoc) 빌드다. 다시 빌드하면 macOS가 다른 앱으로 보고 키체인 접근이나 화면
+  녹화 권한을 다시 물을 수 있다.

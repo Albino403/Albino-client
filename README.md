@@ -102,6 +102,9 @@ lib/
 windows/
 ├── flutter/
 └── runner/                   # C++ runner, 채널 router와 기능 handler
+macos/
+├── Runner/                   # Swift runner, 채널 router와 기능 handler
+└── RunnerTests/              # Swift 단위 테스트
 test/
 docs/
 └── CONVENTIONS.md
@@ -123,6 +126,8 @@ docs/
 - Windows API 책임: 기능별 `*_handler.cpp`
 
 C++ 오류는 MethodChannel 오류로 반환하고 Dart에서는 `NativePlatformException`으로 변환합니다. 오버레이 PoC는 `overlay.create/show/hide/close`를 사용합니다.
+
+macOS는 같은 채널을 `macos/Runner`의 Swift로 구현합니다. 실행 방법과 차이는 `docs/MACOS.md`를 따릅니다.
 
 ## 협업 방식
 

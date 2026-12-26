@@ -2,7 +2,7 @@
 
 ## 우선 원칙
 
-- 이 저장소는 Flutter 기반 Windows 데스크톱 앱이다.
+- 이 저장소는 Flutter 기반 Windows·macOS 데스크톱 앱이다.
 - 기존 코드, 사용자 변경, 문서와 Git 이력을 임의로 삭제하거나 덮어쓰지 않는다.
 - 요청 범위 밖의 기능과 리팩터링을 추가하지 않는다.
 - 사용 사례가 없는 클래스, Repository, UseCase, DTO, 추상 계층을 미리 만들지 않는다.
@@ -62,6 +62,8 @@
 - 기능별 Windows API와 자원 수명주기는 `*_handler.cpp`로 분리한다.
 - C++ 예외가 Flutter 엔진 경계를 넘어가지 않도록 안정적인 오류 코드로 변환한다.
 - 취소, 앱 종료, 대상 소멸 시 네이티브 자원을 해제한다.
+- macOS는 `macos/Runner`에서 Swift로 같은 채널, 메서드, 오류 코드를 구현한다. `NativeChannel.swift`는
+  라우팅만 하고 기능은 `*Handler.swift`로 나눈다. 자세한 규칙은 `docs/MACOS.md`를 따른다.
 
 ## 테마
 
