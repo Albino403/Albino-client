@@ -137,7 +137,7 @@ abstract final class StatusInfos {
     tone: StatusTone.error,
     title: '서버 주소가 설정되지 않았어요',
     first: '번역 서버 주소 없이 실행했어요.',
-    second: 'API_BASE_URL을 지정해 다시 실행해 주세요.',
+    second: '앱 폴더의 server.txt에 주소를 적고 다시 실행해 주세요.',
     label: '확인',
     action: StatusAction.none,
   );

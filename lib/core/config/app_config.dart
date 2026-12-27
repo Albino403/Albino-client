@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:albino_client/core/errors/app_configuration_exception.dart';
 
 enum AppEnvironment {
@@ -29,7 +31,7 @@ final class AppConfig {
 
     return AppConfig.fromValues(
       environment: environment,
-      apiBaseUrl: apiBaseUrl,
+      apiBaseUrl: apiBaseUrl.isEmpty ? _serverFromFile() : apiBaseUrl,
     );
   }
 
@@ -46,6 +48,39 @@ final class AppConfig {
 
   final AppEnvironment environment;
   final Uri? apiBaseUrl;
+
+  /// 배포한 앱은 다시 빌드하지 않고 실행 파일 옆의 `server.txt`로 주소를 바꾼다.
+  static String _serverFromFile() {
+    final folder = File(Platform.resolvedExecutable).parent.path;
+    try {
+      return serverAddressIn(
+        File('$folder${Platform.pathSeparator}server.txt').readAsStringSync(),
+      );
+    } on FileSystemException {
+      return '';
+    }
+  }
+
+  static final _host = RegExp(r'^[A-Za-z0-9.:-]+$');
+
+  /// `server.txt`의 첫 주소. `#`으로 시작하는 줄은 설명이며 `http://`는 생략할 수
+  /// 있다. 주소가 잘못돼도 앱이 켜져서 안내할 수 있도록 빈 문자열을 반환한다.
+  static String serverAddressIn(String text) {
+    final line = text
+        .replaceFirst('\uFEFF', '')
+        .split('\n')
+        .map((line) => line.trim())
+        .where((line) => line.isNotEmpty && !line.startsWith('#'))
+        .firstOrNull;
+    if (line == null) return '';
+    final address = line.contains('://') ? line : 'http://$line';
+    try {
+      final uri = _parseApiBaseUrl(address);
+      return uri != null && _host.hasMatch(uri.host) ? address : '';
+    } on AppConfigurationException {
+      return '';
+    }
+  }
 
   static Uri? _parseApiBaseUrl(String value) {
     if (value.isEmpty) {
