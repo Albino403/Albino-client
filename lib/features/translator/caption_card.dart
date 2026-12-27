@@ -1,3 +1,4 @@
+import 'package:albino_client/core/platform/platform_text.dart';
 import 'package:albino_client/features/captions/presentation/caption_controller.dart';
 import 'package:albino_client/features/captions/presentation/video_captions.dart';
 import 'package:albino_client/features/capture/presentation/error_message.dart';
@@ -74,9 +75,11 @@ class CaptionCard extends StatelessWidget {
               const _Note('소리를 듣고 있어요.'),
             if (active && !paused && error == null)
               if (!video.visible)
-                const Padding(
-                  padding: EdgeInsets.only(top: 4),
-                  child: _Note('영상 위 자막을 숨겼어요. Ctrl + Alt + H로 다시 볼 수 있어요.'),
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: _Note(
+                    '영상 위 자막을 숨겼어요. ${PlatformText.shortcut('H')}로 다시 볼 수 있어요.',
+                  ),
                 )
               else if (video.errorCode != null)
                 const Padding(

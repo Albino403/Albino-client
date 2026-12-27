@@ -60,7 +60,7 @@ jobs:
   check-platforms:
     name: Analyze and test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 40
 
     strategy:
       fail-fast: false
@@ -91,3 +91,16 @@ jobs:
 
       - name: Test
         run: flutter test
+
+      - name: Build macOS app
+        if: runner.os == 'macOS'
+        run: flutter build macos
+
+      - name: Test macOS runner
+        if: runner.os == 'macOS'
+        working-directory: macos
+        run: >-
+          xcodebuild test -quiet
+          -workspace Runner.xcworkspace
+          -scheme Runner
+          -destination platform=macOS

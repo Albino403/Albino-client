@@ -13,6 +13,25 @@ void main() {
   });
   tearDown(() => directory.delete(recursive: true));
 
+  test('finds the data folder of each system', () {
+    Directory? find(String system, Map<String, String> environment) =>
+        JsonFile.appDirectory(
+          operatingSystem: system,
+          environment: environment,
+        );
+    expect(
+      find('windows', {'APPDATA': r'C:\Roaming'})!.path,
+      r'C:\Roaming\Albino',
+    );
+    expect(
+      find('macos', {'HOME': '/Users/me'})!.path,
+      '/Users/me/Library/Application Support/Albino',
+    );
+    expect(find('windows', {}), isNull);
+    expect(find('macos', {'HOME': ''}), isNull);
+    expect(find('linux', {'HOME': '/home/me'}), isNull);
+  });
+
   test('keeps the last of several overlapping writes', () async {
     final json = JsonFile(file);
     await Future.wait([

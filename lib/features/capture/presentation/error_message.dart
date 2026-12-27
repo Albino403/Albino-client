@@ -1,5 +1,6 @@
 import 'package:albino_client/core/errors/app_exception.dart';
 import 'package:albino_client/core/network/api_exception.dart';
+import 'package:albino_client/core/platform/platform_text.dart';
 import 'package:albino_client/features/captions/data/system_audio_source.dart';
 import 'package:albino_client/features/capture/data/capture_session.dart';
 
@@ -7,7 +8,8 @@ import 'package:albino_client/features/capture/data/capture_session.dart';
 String errorMessageFor(AppException error) {
   return switch (error.code) {
     CaptureErrorCode.targetClosed => '선택한 창이 닫혔어요. 번역할 화면을 다시 선택해 주세요.',
-    CaptureErrorCode.unsupported => '이 Windows 버전에서는 화면을 캡처할 수 없어요.',
+    CaptureErrorCode.unsupported =>
+      '이 ${PlatformText.system} 버전에서는 화면을 캡처할 수 없어요.',
     CaptureErrorCode.regionOutside =>
       '창 크기가 바뀌어 지정한 영역을 벗어났어요. 영역을 다시 지정해 주세요.',
     CaptureErrorCode.exclusionFailed =>

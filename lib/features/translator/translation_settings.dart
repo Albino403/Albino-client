@@ -1,3 +1,4 @@
+import 'package:albino_client/core/platform/platform_text.dart';
 import 'package:albino_client/core/theme/app_buttons.dart';
 import 'package:albino_client/core/theme/app_colors.dart';
 import 'package:albino_client/core/theme/app_gradients.dart';
@@ -426,11 +427,11 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                     style: TextStyle(fontSize: 12, color: _muted),
                   ),
                   const SizedBox(height: 8),
-                  for (final item in const [
-                    ('일시정지 / 재개', 'Ctrl + Alt + P'),
-                    ('원본 보기', 'Ctrl + Alt + O'),
-                    ('오버레이 표시 / 숨김', 'Ctrl + Alt + H'),
-                    ('번역 종료', 'Ctrl + Alt + Q'),
+                  for (final item in [
+                    ('일시정지 / 재개', PlatformText.shortcut('P')),
+                    ('원본 보기', PlatformText.shortcut('O')),
+                    ('오버레이 표시 / 숨김', PlatformText.shortcut('H')),
+                    ('번역 종료', PlatformText.shortcut('Q')),
                   ])
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4),
