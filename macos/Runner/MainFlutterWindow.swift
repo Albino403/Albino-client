@@ -12,7 +12,8 @@ class MainFlutterWindow: NSWindow {
     center()
 
     RegisterGeneratedPlugins(registry: controller)
-    nativeChannel = NativeChannel(messenger: controller.engine.binaryMessenger)
+    nativeChannel = NativeChannel(
+      messenger: controller.engine.binaryMessenger, window: self)
 
     super.awakeFromNib()
   }

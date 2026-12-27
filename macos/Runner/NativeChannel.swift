@@ -1,3 +1,4 @@
+import Cocoa
 import FlutterMacOS
 
 /// One feature of the channel. Every method of it starts with the same prefix.
@@ -18,14 +19,22 @@ final class NativeChannel {
   private let channel: FlutterMethodChannel
   private let handlers: [String: NativeHandler]
 
-  init(messenger: FlutterBinaryMessenger) {
-    channel = FlutterMethodChannel(name: NativeChannel.name, binaryMessenger: messenger)
+  init(messenger: FlutterBinaryMessenger, window: NSWindow) {
+    let channel = FlutterMethodChannel(name: NativeChannel.name, binaryMessenger: messenger)
+    let send = { (command: String) in
+      channel.invokeMethod("control.command", arguments: command)
+    }
+    self.channel = channel
     handlers = [
+      "audio": AudioHandler(),
       "caption": CaptionHandler(),
       "capture": CaptureHandler(),
+      "controlWindow": ControlWindowHandler(owner: window, send: send),
+      "hotkey": HotkeyHandler(send: send),
       "overlay": OverlayHandler(),
       "platform": PlatformHandler(),
       "serverToken": ServerTokenHandler(),
+      "speech": SpeechHandler(),
     ]
     channel.setMethodCallHandler { [weak self] call, result in
       self?.route(call, result: result) ?? result(FlutterMethodNotImplemented)
