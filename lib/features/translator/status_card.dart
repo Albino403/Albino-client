@@ -41,6 +41,15 @@ abstract final class StatusInfos {
     label: '창 선택 다시 열기',
     action: StatusAction.chooseTarget,
   );
+  static const StatusInfo recordingDenied = (
+    badge: '권한 필요',
+    tone: StatusTone.warning,
+    title: '화면 녹화를 허용해 주세요',
+    first: '화면의 글자를 읽으려면 macOS의 화면 녹화 권한이 필요해요.',
+    second: PlatformText.macCapturePermission,
+    label: '창 선택 다시 열기',
+    action: StatusAction.chooseTarget,
+  );
   static const StatusInfo unsupported = (
     badge: '지원 제한',
     tone: StatusTone.warning,
@@ -195,9 +204,8 @@ abstract final class StatusInfos {
         CaptureErrorCode.regionOutside => regionOutside,
         CaptureErrorCode.unsupported => captureUnsupported,
         CaptureErrorCode.exclusionFailed => monitorUnsupported,
-        'access_denied' ||
-        'capture_access_denied' ||
-        'capture_failed' => accessDenied,
+        CaptureErrorCode.accessDenied => recordingDenied,
+        'access_denied' || 'capture_failed' => accessDenied,
         CaptureErrorCode.targetProtected || 'invalid_target' => unsupported,
         _ => (
           badge: '연결 오류',

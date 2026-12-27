@@ -1,7 +1,9 @@
 import 'package:albino_client/core/errors/app_exception.dart';
+import 'package:albino_client/core/platform/platform_text.dart';
 import 'package:albino_client/core/theme/app_colors.dart';
 import 'package:albino_client/core/theme/app_gradients.dart';
 import 'package:albino_client/core/theme/app_radius.dart';
+import 'package:albino_client/features/capture/data/capture_session.dart';
 import 'package:albino_client/features/capture/domain/capture_target.dart';
 import 'package:albino_client/features/translator/overlay_examples.dart';
 import 'package:albino_client/features/translator/windows_panels.dart';
@@ -50,6 +52,9 @@ class _TargetDialogState extends State<TargetDialog> {
   late _ListState _state = _isExample ? _ListState.items : _ListState.loading;
   List<CaptureTarget> _targets = const [];
   bool _failed = false;
+
+  /// Whether macOS does not allow this app to record the screen.
+  bool _denied = false;
   String _query = '';
 
   bool get _isExample => widget.loadTargets == null;
@@ -82,15 +87,18 @@ class _TargetDialogState extends State<TargetDialog> {
   Future<void> _load() async {
     var targets = const <CaptureTarget>[];
     var failed = false;
+    var denied = false;
     try {
       targets = _named(await widget.loadTargets!());
-    } on AppException {
+    } on AppException catch (error) {
       failed = true;
+      denied = error.code == CaptureErrorCode.accessDenied;
     }
     if (!mounted) return;
     setState(() {
       _targets = targets;
       _failed = failed;
+      _denied = denied;
       _state = targets.isEmpty ? _ListState.empty : _ListState.items;
       // A window that closed meanwhile must not stay selected.
       _selected = targets
@@ -389,15 +397,21 @@ class _TargetDialogState extends State<TargetDialog> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          _failed ? '창 목록을 불러오지 못했어요' : '선택할 수 있는 창이 없어요',
+          _denied
+              ? '화면 녹화를 허용해 주세요'
+              : _failed
+              ? '창 목록을 불러오지 못했어요'
+              : '선택할 수 있는 창이 없어요',
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 20),
         ),
         const SizedBox(height: 8),
-        const Text(
-          '번역할 프로그램을 실행하고 최소화를 해제한 뒤 다시 확인하세요.',
+        Text(
+          _denied
+              ? PlatformText.macCapturePermission
+              : '번역할 프로그램을 실행하고 최소화를 해제한 뒤 다시 확인하세요.',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 13, color: WindowsColors.muted),
+          style: const TextStyle(fontSize: 13, color: WindowsColors.muted),
         ),
         const SizedBox(height: 22),
         WindowsButton('목록 새로고침', width: 140, onPressed: _refresh),
