@@ -42,6 +42,7 @@ void main() {
   var minimized = false;
   var exclusiveFullscreen = false;
   var black = false;
+  Map<String, Object?> stream = const {};
   String? language;
   late List<StreamController<Caption>> audio;
   ApiException? audioError;
@@ -70,6 +71,7 @@ void main() {
     minimized = false;
     exclusiveFullscreen = false;
     black = false;
+    stream = const {};
     language = 'en';
     audio = [];
     audioError = null;
@@ -106,6 +108,8 @@ void main() {
           };
         case 'overlay.setFrame':
           return true;
+        case 'stream.status':
+          return stream;
         case 'overlay.getStatus':
           return {
             'state': 'suspended',
@@ -496,6 +500,64 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('a narrow window keeps the broadcast and its stop button', (
+    tester,
+  ) async {
+    const streamKey = ValueKey('broadcast-key');
+    await pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('nav-broadcast')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(streamKey), 'abc');
+    for (final width in [800.0, 600.0, 400.0, 1280.0]) {
+      tester.view.physicalSize = Size(width, 700);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(find.byKey(streamKey)).controller!.text,
+        'abc',
+      );
+      expect(tester.takeException(), isNull);
+    }
+
+    final source = find.byKey(const ValueKey('broadcast-source'));
+    await tester.ensureVisible(source);
+    await tester.tap(source);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Game').last);
+    await tester.pumpAndSettle();
+    stream = {
+      'state': 'live',
+      'fps': 30.0,
+      'bitrateKbps': 6000.0,
+      'droppedFrames': 0,
+      'reconnects': 0,
+      'sound': true,
+      'microphone': false,
+      'minimized': false,
+    };
+    final primary = find.byKey(const ValueKey('broadcast-primary'));
+    await tester.ensureVisible(primary);
+    await tester.tap(primary);
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump();
+
+    // The other pages keep the sidebar, which leads back to the broadcast.
+    for (final section in ['personal', 'home', 'broadcast']) {
+      await tester.tap(find.byKey(ValueKey('nav-$section')));
+      for (final width in [800.0, 600.0, 400.0]) {
+        tester.view.physicalSize = Size(width, 700);
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.byKey(const ValueKey('nav-broadcast')), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: '$section $width');
+      }
+    }
+    await tester.ensureVisible(find.text('방송 중지'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('방송 중지'));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(methods(), contains('stream.stop'));
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('a window that forbids capture is explained before it starts', (
     tester,

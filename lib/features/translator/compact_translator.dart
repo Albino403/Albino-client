@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:albino_client/features/captions/presentation/caption_controller.dart';
 import 'package:albino_client/features/capture/domain/capture_target.dart';
@@ -25,6 +26,9 @@ import 'package:albino_client/features/translator/translation_preview.dart';
 import 'package:albino_client/features/translator/translation_settings.dart';
 import 'package:albino_client/features/translator/translator_controller.dart';
 import 'package:flutter/material.dart';
+
+/// The sidebar and the narrowest page that fits next to it.
+const _minWorkspaceWidth = 600.0;
 
 /// Compact desktop workspace based on the popup design.
 ///
@@ -62,6 +66,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   late final TranslatorController _controller;
   TranslationSettings _translationSettings = const TranslationSettings();
   DesktopSection _section = DesktopSection.home;
+  final _sideways = ScrollController();
 
   @override
   void initState() {
@@ -80,6 +85,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   @override
   void dispose() {
     _controller.dispose();
+    _sideways.dispose();
     super.dispose();
   }
 
@@ -252,9 +258,32 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) =>
-        constraints.maxWidth >= 850 ? _desktop() : _compact(),
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _controller.broadcast,
+    builder: (context, _) => LayoutBuilder(
+      builder: (context, constraints) {
+        // Only the workspace shows the broadcast and its stop button.
+        final wide =
+            constraints.maxWidth >= 850 ||
+            _section == DesktopSection.broadcast ||
+            _controller.broadcast.phase != null;
+        return wide ? _workspace(constraints) : _compact();
+      },
+    ),
+  );
+
+  /// Scrolls sideways in a window that is too narrow for it.
+  Widget _workspace(BoxConstraints constraints) => Scrollbar(
+    controller: _sideways,
+    child: SingleChildScrollView(
+      controller: _sideways,
+      scrollDirection: Axis.horizontal,
+      child: SizedBox(
+        width: math.max(constraints.maxWidth, _minWorkspaceWidth),
+        height: constraints.maxHeight,
+        child: _desktop(),
+      ),
+    ),
   );
 
   Widget _desktop() => ListenableBuilder(
