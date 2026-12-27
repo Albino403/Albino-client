@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 class FloatingControlPanel extends StatelessWidget {
   const FloatingControlPanel({
     required this.paused,
-    this.waiting = false,
+    this.waiting,
     required this.original,
     required this.note,
     required this.target,
@@ -34,7 +34,7 @@ class FloatingControlPanel extends StatelessWidget {
   });
 
   final bool paused;
-  final bool waiting;
+  final String? waiting;
   final bool original;
 
   /// Marks an example. Null for a real translation.
@@ -352,13 +352,13 @@ class FloatingControlPanel extends StatelessWidget {
 class FloatingStatusBadge extends StatelessWidget {
   const FloatingStatusBadge({
     required this.paused,
-    this.waiting = false,
+    this.waiting,
     required this.note,
     super.key,
   });
 
   final bool paused;
-  final bool waiting;
+  final String? waiting;
   final String? note;
 
   @override
@@ -366,8 +366,8 @@ class FloatingStatusBadge extends StatelessWidget {
     final suffix = note == null ? '' : ' · $note';
     return paused
         ? WindowsBadge.warning('일시정지$suffix')
-        : waiting
-        ? WindowsBadge.warning('표시 대기$suffix')
+        : waiting != null
+        ? WindowsBadge.warning('$waiting$suffix')
         : WindowsBadge.running('번역 중$suffix');
   }
 }
@@ -376,7 +376,7 @@ class FloatingStatusBadge extends StatelessWidget {
 class FloatingControlBar extends StatelessWidget {
   const FloatingControlBar({
     required this.paused,
-    this.waiting = false,
+    this.waiting,
     required this.original,
     required this.note,
     required this.target,
@@ -388,7 +388,7 @@ class FloatingControlBar extends StatelessWidget {
   });
 
   final bool paused;
-  final bool waiting;
+  final String? waiting;
   final bool original;
   final String? note;
   final String target;

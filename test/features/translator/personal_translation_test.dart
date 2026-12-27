@@ -501,6 +501,33 @@ void main() {
     });
   }
 
+  for (final size in [const Size(1280, 800), const Size(360, 640)]) {
+    testWidgets('a repeated request is explained at $size', (tester) async {
+      await pumpApp(tester, size: size);
+      serverError = const ApiException(
+        code: 'TIMEOUT',
+        message: 'timeout',
+        statusCode: 504,
+      );
+      await start(tester);
+      Object? synced() =>
+          (calls.lastWhere((c) => c.method == 'controlWindow.sync').arguments
+              as Map)['retrying'];
+      expect(find.text('번역을 다시 요청하고 있어요'), findsOneWidget);
+      expect(find.textContaining('재시도 중'), findsWidgets);
+      expect(find.textContaining('번역 중'), findsNothing);
+      expect(synced(), true);
+
+      serverError = null;
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump();
+      expect(find.text('번역을 다시 요청하고 있어요'), findsNothing);
+      expect(find.textContaining('번역 중'), findsOneWidget);
+      expect(synced(), false);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('a narrow window keeps the broadcast and its stop button', (
     tester,
   ) async {

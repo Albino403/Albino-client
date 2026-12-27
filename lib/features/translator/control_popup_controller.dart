@@ -23,6 +23,7 @@ final class ControlPopupController extends ChangeNotifier {
   String? target;
   bool minimized = false;
   UnsupportedScreen? unsupported;
+  bool retrying = false;
   bool speech = false;
   bool sending = false;
   String? errorCode;
@@ -38,6 +39,7 @@ final class ControlPopupController extends ChangeNotifier {
         value['target'] is! String? ||
         value['minimized'] is! bool? ||
         value['unsupported'] is! String? ||
+        value['retrying'] is! bool? ||
         value['speech'] is! bool?) {
       errorCode = 'invalid_control_state';
       notifyListeners();
@@ -61,6 +63,7 @@ final class ControlPopupController extends ChangeNotifier {
     minimized = value['minimized'] as bool? ?? false;
     unsupported = UnsupportedScreen.values
         .asNameMap()[value['unsupported'] as String?];
+    retrying = value['retrying'] as bool? ?? false;
     speech = value['speech'] as bool? ?? false;
     ready = true;
     errorCode = null;

@@ -16,7 +16,7 @@ import 'package:flutter/material.dart';
 class CompactPopup extends StatelessWidget {
   const CompactPopup({
     required this.state,
-    this.waiting = false,
+    this.waiting,
     required this.busy,
     required this.original,
     required this.onPause,
@@ -50,8 +50,8 @@ class CompactPopup extends StatelessWidget {
 
   final TranslationState state;
 
-  /// Whether translation runs but its result cannot be seen now.
-  final bool waiting;
+  /// The badge while translation runs but its result is not up to date.
+  final String? waiting;
   final bool busy, original;
   final VoidCallback onPause, onResume, onStop, onOriginal;
 

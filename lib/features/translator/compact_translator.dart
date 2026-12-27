@@ -89,10 +89,11 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     super.dispose();
   }
 
-  /// What keeps a running translation from being seen, or null.
+  /// What keeps a running translation from being seen or updated, or null.
   StatusInfo? get _runningInfo => StatusInfos.forRunning(
     minimized: _controller.minimized,
     unsupported: _controller.unsupported,
+    retrying: _controller.retrying,
   );
 
   Future<void> _showError(String? code, {required bool fromServer}) async {
@@ -308,7 +309,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       captureTarget: _controller.targetLabel,
       frame: _controller.shownFrame,
       result: _controller.translation.result,
-      waiting: _runningInfo != null,
+      waiting: StatusInfos.waitingLabel(_runningInfo),
       onSettings: _settings,
       onSelectRegion: _translateRegion,
       onChooseTarget: _chooseTarget,
@@ -338,7 +339,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       final mode = _controller.mode;
       return CompactPopup(
         state: session.state,
-        waiting: _runningInfo != null,
+        waiting: StatusInfos.waitingLabel(_runningInfo),
         busy: session.busy,
         original: session.original,
         onPause: session.pause,

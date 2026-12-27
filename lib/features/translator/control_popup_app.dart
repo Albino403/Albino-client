@@ -53,6 +53,7 @@ class _ControlPopupAppState extends State<ControlPopupApp> {
         final notice = StatusInfos.forRunning(
           minimized: _controller.minimized,
           unsupported: _controller.unsupported,
+          retrying: _controller.retrying,
         );
         final locked = _controller.busy || _controller.sending;
         if (_controller.collapsed) {
@@ -61,7 +62,7 @@ class _ControlPopupAppState extends State<ControlPopupApp> {
               backgroundColor: AppColors.night,
               body: FloatingControlBar(
                 paused: _controller.state == TranslationState.paused,
-                waiting: notice != null,
+                waiting: StatusInfos.waitingLabel(notice),
                 original: _controller.original,
                 note: null,
                 target: _controller.errorCode == null
@@ -83,7 +84,7 @@ class _ControlPopupAppState extends State<ControlPopupApp> {
           target: _controller.target,
           onCollapse: () => _controller.setCollapsed(true),
           state: _controller.state,
-          waiting: notice != null,
+          waiting: StatusInfos.waitingLabel(notice),
           original: _controller.original,
           busy: locked,
           onPause: () => _controller.command('pauseToggle'),

@@ -169,16 +169,25 @@ abstract final class StatusInfos {
     action: StatusAction.retry,
   );
 
-  /// The notice for a running translation that may show nothing, or null.
+  /// The notice for a running translation that may show nothing or is out of
+  /// date, or null.
   static StatusInfo? forRunning({
     required bool minimized,
     required UnsupportedScreen? unsupported,
+    required bool retrying,
   }) => switch (unsupported) {
     // Leaving an exclusive full screen also minimizes the window.
     UnsupportedScreen.exclusiveFullscreen => exclusiveFullscreen,
     _ when minimized => StatusInfos.minimized,
     UnsupportedScreen.black => blackScreen,
+    null => retrying ? StatusInfos.retrying : null,
+  };
+
+  /// The badge that replaces "번역 중" while [info] of [forRunning] is shown.
+  static String? waitingLabel(StatusInfo? info) => switch (info) {
     null => null,
+    StatusInfos.retrying => StatusInfos.retrying.label,
+    _ => '표시 대기',
   };
 
   /// The notice for an error code that stopped the session. [fromServer] is
