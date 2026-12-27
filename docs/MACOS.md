@@ -29,6 +29,8 @@ cd macos && xcodebuild test -workspace Runner.xcworkspace -scheme Runner -destin
 | 앱 정보 | `PlatformHandler.swift` | `operatingSystem`이 `macos` |
 | 서버 토큰 | `ServerTokenHandler.swift` | 로그인 키체인에 서버마다 따로 저장 |
 | 화면 캡처 | `CaptureHandler.swift`, `CaptureSession.swift`, `CapturedPixels.swift`, `ScreenGeometry.swift` | 아래 화면 캡처 |
+| 오버레이 | `OverlayHandler.swift`, `OverlayRenderer.swift`, `ClickThroughPanel.swift` | 아래 오버레이 |
+| 영상 자막 | `CaptionHandler.swift`, `ClickThroughPanel.swift` | 크기와 위치 계산을 포인트로 함 |
 
 ## 저장 위치
 
@@ -48,6 +50,18 @@ ScreenCaptureKit을 쓴다. 메서드와 결과는 `docs/CAPTURE.md`와 같고 �
 - 모니터 캡처에서는 `SCContentFilter`로 알비노 앱 전체를 뺀다.
 - 다른 Space에 있거나 가린(⌘H) 창은 최소화한 창처럼 새 프레임이 없는 것으로 처리한다.
 - 창이 `sharingType`으로 캡처를 막으면 `capture_target_protected`로 알리고 우회하지 않는다.
+- 모니터가 절전에 들어가도 연결된 것으로 본다.
+
+## 오버레이
+
+클릭을 통과시키고 초점을 받지 않는 `NSPanel`에 그린다. 상태와 그리기 규칙은 Windows와 같고 다음이 다르다.
+
+- 250ms마다 창 목록으로 대상의 위치를 확인한다. 이 확인에는 화면 녹화 권한이 필요 없다.
+- 대상이 맨 앞 프로그램의 창이고, 같은 프로그램의 다른 창이 대상의 4분의 1 넘게 가리지 않을 때만
+  표시한다. 제목 표시줄까지 창 전체를 덮으며 캡처한 영역과 같다.
+- 최소화, 숨김(⌘H), 다른 Space로 이동을 구분할 방법이 없어 모두 최소화로 알린다.
+- 글자 크기 한도(8~32)는 포인트 기준이다. Retina 화면에서는 두 배의 픽셀로 그린다.
+- `exclusiveFullscreen`은 항상 `false`다. macOS는 전체 화면 프로그램 위에도 창을 표시할 수 있다.
 
 ## 앱 설정
 

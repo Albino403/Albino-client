@@ -62,12 +62,18 @@ struct DisplayInfo {
   static func all() -> [DisplayInfo] {
     var ids = [CGDirectDisplayID](repeating: 0, count: 32)
     var count: UInt32 = 0
-    guard CGGetActiveDisplayList(32, &ids, &count) == .success else { return [] }
-    return ids.prefix(Int(count)).map { id in
+    // Also contains displays that sleep, which are not active.
+    guard CGGetOnlineDisplayList(32, &ids, &count) == .success else { return [] }
+    return ids.prefix(Int(count)).filter(isConnected).map { id in
       let mode = CGDisplayCopyDisplayMode(id)
       let scale = mode.map { CGFloat($0.pixelWidth) / CGFloat(max($0.width, 1)) } ?? 1
       return DisplayInfo(id: id, bounds: CGDisplayBounds(id), scale: max(scale, 1))
     }
+  }
+
+  /// Stays true while the display sleeps. Mirrors show what another one shows.
+  static func isConnected(_ id: CGDirectDisplayID) -> Bool {
+    CGDisplayIsOnline(id) != 0 && CGDisplayMirrorsDisplay(id) == kCGNullDirectDisplay
   }
 
   /// The display that shows most of `rect`.
