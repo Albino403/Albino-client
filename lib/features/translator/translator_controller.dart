@@ -41,7 +41,8 @@ import 'package:flutter/foundation.dart';
 
 /// Languages the server can tell apart. Other codes are not shown.
 const _languageNames = {
-  'en': '영어',
+  // The server tells scripts apart, so French or German lines also come as en.
+  'en': '영어 등',
   'ja': '일본어',
   'zh': '중국어',
   'ko': '한국어',
