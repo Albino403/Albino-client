@@ -164,7 +164,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   }
 
   static SourceLanguage _sourceFrom(String label) =>
-      label == '영어' ? SourceLanguage.english : SourceLanguage.automatic;
+      SourceLanguage.values.firstWhere((language) => language.label == label);
 
   void _changeRegion(bool enabled) {
     if (enabled) {

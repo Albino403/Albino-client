@@ -175,16 +175,15 @@ final class TranslatorController extends ChangeNotifier {
       session.state == TranslationState.paused;
 
   /// The chosen language option.
-  String get source =>
-      _settings.source == SourceLanguage.english ? '영어' : '자동 감지 · 영어';
+  String get source => _settings.source.label;
 
   /// While translating, automatic detection shows what was found, not the option.
   String get sourceLabel {
     // The server recognizes English speech only.
     if (!mode.usesScreen) return '영어';
-    if (!active || _settings.source == SourceLanguage.english) return source;
+    if (!active || _settings.source != SourceLanguage.automatic) return source;
     final name = _languageNames[translation.result?.detectedLanguage];
-    return name == null ? '자동 감지' : '자동 감지 · $name';
+    return name == null ? source : '$source · $name';
   }
 
   String? get targetTitle => mode.usesScreen ? _target?.title : _soundTarget;

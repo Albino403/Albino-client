@@ -47,6 +47,14 @@ void main() {
     });
   });
 
+  test('restores Japanese as the source language', () async {
+    await SettingsStore(
+      directory,
+    ).save(const AppSettings(source: SourceLanguage.japanese));
+    final settings = await SettingsStore(directory).load();
+    expect(settings.source, SourceLanguage.japanese);
+  });
+
   test('uses defaults for missing or unknown values', () async {
     expect((await SettingsStore(directory).load()).saveHistory, isFalse);
     await File('${directory.path}/settings.json').writeAsString(

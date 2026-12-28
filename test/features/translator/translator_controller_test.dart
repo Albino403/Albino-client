@@ -126,7 +126,7 @@ void main() {
     final controller = create()
       ..chooseTarget(_window(42, 'Game'))
       ..giveConsent(TranslationMode.screen);
-    expect(controller.sourceLabel, '자동 감지 · 영어');
+    expect(controller.sourceLabel, '자동 감지');
     await controller.start();
     await pumpEventQueue();
     expect(controller.active, isTrue);
@@ -134,10 +134,12 @@ void main() {
     expect(controller.shownFrame, isNotNull);
 
     await controller.session.stop();
-    expect(controller.sourceLabel, '자동 감지 · 영어');
+    expect(controller.sourceLabel, '자동 감지');
     expect(controller.shownFrame, isNull);
     controller.setSource(SourceLanguage.english);
     expect(controller.sourceLabel, '영어');
+    controller.setSource(SourceLanguage.japanese);
+    expect(controller.sourceLabel, '일본어');
   });
 
   test('reports a failed session once, and again after a retry', () async {

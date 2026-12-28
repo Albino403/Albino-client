@@ -55,15 +55,12 @@ class HomeScreen extends StatelessWidget {
                       onSettingsChanged(settings.copyWith(source: value));
                     }
                   },
-                  items: const [
-                    DropdownMenuItem(
-                      value: SourceLanguage.automatic,
-                      child: Text('자동 감지'),
-                    ),
-                    DropdownMenuItem(
-                      value: SourceLanguage.english,
-                      child: Text('영어'),
-                    ),
+                  items: [
+                    for (final language in SourceLanguage.values)
+                      DropdownMenuItem(
+                        value: language,
+                        child: Text(language.label),
+                      ),
                   ],
                 ),
               ),
