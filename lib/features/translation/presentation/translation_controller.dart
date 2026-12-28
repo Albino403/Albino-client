@@ -90,6 +90,9 @@ final class TranslationController extends ChangeNotifier {
   /// [TranslationStatus.failed]일 때의 원인.
   AppException? get error => _error;
 
+  /// 서버 요청이 실패해 다시 보내는 중인지 여부. 다음 요청이 성공하면 풀린다.
+  bool get retrying => _status == TranslationStatus.running && _retries > 0;
+
   /// 번역하는 동안 검은 화면만 계속 캡처되는지 여부.
   bool get blackScreen => _blackScreen;
 
@@ -190,7 +193,13 @@ final class TranslationController extends ChangeNotifier {
       Duration delay;
       try {
         await _translateLatestFrame(generation, startedAt);
-        _retries = 0;
+        if (generation != _generation) {
+          return;
+        }
+        if (_retries > 0) {
+          _retries = 0;
+          notifyListeners();
+        }
         delay = interval - (_clock.elapsed - startedAt);
       } on AppException catch (error) {
         if (generation != _generation) {
@@ -206,6 +215,7 @@ final class TranslationController extends ChangeNotifier {
         _retries++;
         // 화면이 멈춰 있어도 같은 프레임을 다시 읽어 보낸다.
         _lastFrameId = 0;
+        notifyListeners();
       }
       if (generation != _generation) {
         return;
