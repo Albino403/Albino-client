@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ALBINO 다운로드</title>
+<meta name="description" content="화면 속 영어를 원래 자리에서 한국어로 보여 주는 Windows·Mac 앱, ALBINO를 내려받으세요.">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#140a35);--ink:light-dark(#1b1233,#f4f0ff);--soft:light-dark(#584f70,#c3b9e2);--line:light-dark(#ddd5f5,#392a6e);--brand:#5a2ff0;--deep:light-dark(#1c0f47,#0d0626);--star:#ffd84d;--tint:light-dark(#efeaff,#22134f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3,.btn,.logo,summary{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
+h1,h2,h3,p{margin:0}h2{font-size:clamp(30px,4.4vw,46px);line-height:1.15;text-wrap:balance}h3{font-size:24px;line-height:1.25}
+img{display:block;max-width:100%;height:auto}a{color:inherit}
+.band{padding:clamp(56px,8vw,104px) max(5vw,18px)}.in{max-width:1160px;margin:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:10px 26px;border:0;border-radius:18px;font-size:20px;line-height:1.2;text-decoration:none;cursor:pointer;transition:transform .15s}
+.btn:hover{transform:translateY(-2px)}.btn svg{width:22px;height:22px;flex:none;fill:currentColor}
+.main{background:var(--star);color:#1c0f47}.ghost{background:#ffffff24;color:#fff}
+.btn[aria-disabled=true]{cursor:default;transform:none}
+:focus-visible{outline:3px solid var(--star);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:9;background:var(--brand);color:#fff}
+header .in{display:flex;align-items:center;gap:26px;padding:12px max(5vw,18px);max-width:calc(1160px + 10vw)}
+.logo{display:flex;align-items:center;gap:10px;font-size:25px;text-decoration:none;margin-right:auto}.logo img{width:38px;height:38px}
+nav{display:flex;gap:4px}nav a{padding:10px 12px;text-decoration:none;font-weight:500;border-radius:12px}nav a:hover{background:#ffffff1f}
+header .btn{min-height:44px;font-size:17px;padding:6px 18px;border-radius:14px}
+@media(max-width:760px){nav{display:none}}
+</style>
+<header><div class="in">
+  <a class="logo" href="#top"><img src="logo.png" alt="">ALBINO</a>
+  <nav aria-label="메뉴"><a href="#features">기능</a><a href="#install">설치 방법</a><a href="#faq">질문</a></nav>
+  <a class="btn main" href="#download">다운로드</a>
+</div></header>
+
+<style>
+.hero{background:var(--brand);color:#fff;padding-top:clamp(28px,4vw,56px)}
+.hero .in{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(64px,9vw,90px)}
+.hero h1{font-size:clamp(38px,5.6vw,60px);line-height:1.12;text-wrap:balance}
+.hero p{font-size:clamp(16px,1.6vw,19px);margin-top:18px;max-width:34em}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}.hero small{display:block;margin-top:14px;font-size:14px;opacity:.9}
+.demo{position:relative;margin:0;container-type:inline-size}
+.game{position:relative;border-radius:22px;overflow:hidden;box-shadow:0 26px 60px #1c0f4780;aspect-ratio:16/10.4;background:#2a2036}
+.game>img{width:100%;height:100%;object-fit:cover;object-position:60% 40%}
+.dlg{position:absolute;left:4%;right:4%;bottom:5%;height:36%}
+.dlg>div{position:absolute;inset:0;border-radius:14px;padding:3.6cqw 5cqw;font:500 clamp(15px,4.3cqw,27px)/1.55 "Noto Sans KR",sans-serif;display:flex;flex-direction:column;justify-content:center}
+.dlg b{font-size:.78em;font-weight:700;margin-bottom:.15em}
+.en{background:#0b0a10e0;border:2px solid #d6c496;color:#f3efe3}.en b{color:#f0d68c}
+.ko{background:#120c2b;border:2px solid #c9bcff;color:#fff;clip-path:inset(0 calc(100% - var(--k)*100%) 0 0)}.ko b{color:#8fc9ff}
+.bar{position:absolute;top:0;bottom:0;left:calc(var(--k)*100%);width:34px;margin-left:-32px;background:linear-gradient(90deg,#b9a6ff00,#d9ceff);border-right:3px solid #fff}
+.ch{position:absolute;width:25cqw;max-width:190px;left:calc(4% + var(--k)*92%);bottom:40.8%;transform:translateX(calc(-22% - var(--k)*56%));pointer-events:none;filter:drop-shadow(0 8px 14px #0006)}
+.demo input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.demo:focus-within .game{outline:3px solid var(--star);outline-offset:4px}.demo:not(:has(:focus-visible)) .game{outline:0}
+.demo figcaption{margin-top:14px;font-size:14px;text-align:center}
+@media(min-width:900px){.hero .in{grid-template-columns:minmax(0,.86fr) minmax(0,1fr);gap:52px;align-items:center}}
+</style>
+<main id="top">
+<section class="band hero"><div class="in">
+  <div>
+    <h1>영어로 된 화면, 알비노가 읽어 드려요</h1>
+    <p>영상, 웹, 프로그램 속 영어를 찾아서 원래 있던 자리에 한국어로 보여 주는 데스크톱 앱이에요. 복사하거나 창을 옮겨 다닐 필요가 없어요.</p>
+    <div class="cta" id="cta"></div>
+    <small>Windows 10·11, macOS 13 이상에서 쓸 수 있어요.</small>
+  </div>
+  <figure class="demo" id="demo" style="--k:.5">
+    <div class="game"><img src="scene.jpg" alt="숲속 오두막 앞에서 노인이 말을 거는 장면" width="1280" height="720">
+      <div class="dlg">
+        <div class="en" lang="en"><b>Old Man</b><span>It's dangerous to travel alone.<br>Take this map with you.</span></div>
+        <div class="ko"><b>노인</b><span>혼자 다니면 위험하단다.<br>이 지도를 가져가렴.</span></div>
+        <i class="bar"></i>
+      </div>
+    </div>
+    <img class="ch" id="ch" src="read.webp" alt="" width="420" height="348">
+    <input type="range" id="pass" min="0" max="100" value="50" aria-label="알비노를 움직여 번역 보기">
+    <figcaption>알비노를 옆으로 끌어 보세요. 지나간 자리가 한국어로 바뀌어요. (예시 화면)</figcaption>
+  </figure>
+</div></section>
+
+<style>
+.feat .in{display:grid;gap:clamp(48px,6vw,80px)}
+.row{display:grid;gap:26px;align-items:center}.row img{width:100%;border-radius:20px}
+.row p,.trio p{color:var(--soft);margin-top:12px;font-size:17px}
+@media(min-width:800px){.row{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:56px}.row:nth-of-type(even)>img{order:2}}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:32px;border-top:2px solid var(--line);padding-top:40px}
+.tag{display:inline-block;font-size:13px;font-weight:700;color:light-dark(#4a1fe0,#cfc2ff);background:var(--tint);border-radius:8px;padding:2px 9px;margin-left:6px;vertical-align:3px;font-family:"Noto Sans KR",sans-serif}
+.note{font-size:14px;color:var(--soft)}
+</style>
+<section class="band feat" id="features"><div class="in">
+  <h2>읽던 화면 그대로, 한국어로</h2>
+  <div class="row"><img src="f_screen.webp" alt="마을 화면의 간판과 대화가 한국어로 바뀐 모습" width="684" height="460" loading="lazy"><div><h3>글자가 있던 자리에 번역이 떠요</h3><p>간판, 메뉴, 대화창을 찾아 원래 위치에 한국어를 얹어요. 마우스와 키보드는 아래 프로그램에 그대로 전달돼서 하던 일을 멈추지 않아도 돼요.</p></div></div>
+  <div class="row"><img src="f_region.webp" alt="화면의 일부를 드래그해 번역할 영역을 고르는 모습" width="532" height="362" loading="lazy"><div><h3>필요한 곳만 드래그해서 골라요</h3><p>창 하나, 모니터 전체, 드래그한 영역 중에서 고를 수 있어요. 대사창만 고르면 나머지 화면은 건드리지 않아요.</p></div></div>
+  <div class="row"><img src="f_video.webp" alt="영상 아래에 한국어 자막이 표시된 모습" width="908" height="446" loading="lazy"><div><h3>영상 속 영어도 자막으로 봐요</h3><p>컴퓨터에서 나는 영어 소리를 듣고 한국어 자막을 영상 위에 띄워요. 영어와 한국어를 함께 볼 수도 있어요.</p></div></div>
+  <div class="trio">
+    <div><h3>소리로 듣기</h3><p>눈으로 읽기 바쁠 때는 번역문을 한국어 음성으로 읽어 줘요.</p></div>
+    <div><h3>방송하기 <span class="tag">Windows</span></h3><p>번역 자막을 넣은 화면을 유튜브와 치지직으로 바로 내보내요.</p></div>
+    <div><h3>용어 사전</h3><p>캐릭터 이름이나 기술 용어를 등록하면 원하는 말로 번역해요.</p></div>
+  </div>
+  <p class="note">기능 그림은 앱 디자인 화면이에요. 이 사이트의 캐릭터는 소개용 연출이고, 앱에서는 번역문이 바로 표시돼요.</p>
+</div></section>
+
+<style>
+.dl{background:var(--brand);color:#fff;text-align:center}.dl .duo{width:min(860px,100%);margin:34px auto 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;max-width:860px;margin:30px auto 0}
+.card{background:#fff;color:#1b1233;border-radius:24px;padding:28px 24px;display:grid;gap:12px;justify-items:center}
+.card p{color:#584f70;font-size:15px}.card .btn{width:100%}.card .btn.main{background:#5a2ff0;color:#fff}
+.card .btn[aria-disabled=true]{background:#ebe5ff;color:#4a3a86}
+.dl .state{margin:20px auto 0;max-width:40em;font-size:16px}
+</style>
+<section class="band dl" id="download"><div class="in">
+  <h2>내 컴퓨터에 맞는 걸로 받으세요</h2>
+  <img class="duo" src="duo.webp" alt="알비노가 켜진 Windows 노트북과 맥 노트북" width="1500" height="720" loading="lazy">
+  <div class="cards" id="cards"></div>
+  <p class="state" id="state" aria-live="polite"></p>
+</div></section>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:48px;margin-top:38px}
+.two ol{margin:18px 0 0;padding:0;list-style:none;counter-reset:s;display:grid;gap:18px}
+.two li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px}
+.two li::before{content:counter(s);font:400 22px/44px Jua,sans-serif;width:44px;height:44px;border-radius:14px;text-align:center;background:var(--brand);color:#fff}
+.two li b{display:block}.two li span{color:var(--soft)}
+.warn{margin-top:38px;background:var(--tint);border-radius:18px;padding:18px 22px}
+</style>
+<section class="band" id="install"><div class="in">
+  <h2>이렇게 설치해요</h2>
+  <div class="two">
+    <div><h3>Windows</h3><ol>
+      <li><div><b>압축을 풀어요</b><span>받은 파일을 오른쪽 클릭하고 ‘압축 풀기’를 눌러요.</span></div></li>
+      <li><div><b>albino_client.exe를 열어요</b><span>폴더 안의 다른 파일은 지우거나 옮기지 마세요. 앱이 함께 써요.</span></div></li>
+      <li><div><b>파란 경고창이 뜨면</b><span>‘추가 정보’를 누르고 ‘실행’을 눌러요. 아직 인증서로 서명하지 않은 앱이라 나오는 안내예요.</span></div></li>
+      <li><div><b>번역할 창을 골라요</b><span>화면 전송에 동의하고 ‘번역 시작’을 누르면 끝이에요.</span></div></li></ol></div>
+    <div><h3>Mac</h3><ol>
+      <li><div><b>앱을 옮겨요</b><span>압축을 풀고 알비노를 ‘응용 프로그램’ 폴더로 끌어 놓아요.</span></div></li>
+      <li><div><b>열리지 않으면</b><span>시스템 설정 → 개인정보 보호 및 보안에서 ‘그래도 열기’를 눌러요. 아직 서명하지 않은 앱이라 필요한 단계예요.</span></div></li>
+      <li><div><b>화면 녹화를 허용해요</b><span>글자를 읽으려면 필요한 권한이에요. 켠 뒤에 앱을 껐다가 다시 열어 주세요.</span></div></li>
+      <li><div><b>번역할 창을 골라요</b><span>화면 전송에 동의하고 ‘번역 시작’을 누르면 끝이에요.</span></div></li></ol></div>
+  </div>
+  <p class="warn">경고를 넘기는 방법은 이 사이트에서 직접 받은 파일에만 쓰세요. 다른 곳에서 받은 파일이라면 열지 말고 지우는 게 안전해요.</p>
+</div></section>
+
+<style>
+.faq{background:var(--tint)}.faq details{border-top:2px solid var(--line);padding:6px 0}.faq details:last-of-type{border-bottom:2px solid var(--line)}
+summary{font-size:21px;padding:14px 40px 14px 0;cursor:pointer;list-style:none;position:relative}summary::-webkit-details-marker{display:none}
+summary::after{content:"";position:absolute;right:8px;top:50%;width:11px;height:11px;border:solid var(--brand);border-color:light-dark(#5a2ff0,#c9bcff);border-width:0 3px 3px 0;transform:translateY(-70%) rotate(45deg)}
+details[open] summary::after{transform:translateY(-20%) rotate(225deg)}
+.faq details p{padding:0 0 18px;max-width:46em;color:var(--soft);font-size:17px}.faq h2{margin-bottom:28px}
+footer{background:var(--deep);color:#cfc5ee}footer .in{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;font-size:15px}footer .logo{color:#fff}
+footer.band{padding-block:36px}footer a:not(.logo){display:inline-block;padding:10px 0}
+</style>
+<section class="band faq" id="faq"><div class="in">
+  <h2>자주 묻는 질문</h2>
+  <details open><summary>어떤 언어를 번역할 수 있나요?</summary><p>지금은 영어를 한국어로 번역해요. 화면에 이미 있는 한국어는 그대로 둬요.</p></details>
+  <details><summary>제 화면이 어딘가에 저장되나요?</summary><p>동의하기 전에는 화면을 캡처하지 않아요. 번역할 때는 화면 이미지를 번역 서버로 보내 글자만 읽고, 이미지는 저장하지 않아요. 읽은 문장은 번역을 위해 번역 업체로 전달돼요. 번역 기록 저장은 기본으로 꺼져 있고, 켜면 내 컴퓨터에만 남아요.</p></details>
+  <details><summary>인터넷이 없어도 되나요?</summary><p>아니요. 글자를 읽고 번역하는 일을 서버가 하기 때문에 인터넷 연결이 필요해요.</p></details>
+  <details><summary>번역이 안 되는 화면도 있나요?</summary><p>캡처를 막아 둔 창은 번역할 수 없어요. Windows에서 프로그램이 전체 화면이라 번역이 보이지 않으면, 그 프로그램의 설정에서 ‘창 모드’나 ‘테두리 없는 창 모드’로 바꿔 보세요.</p></details>
+  <details><summary>휴대폰에서도 쓸 수 있나요?</summary><p>지금은 Windows와 Mac 컴퓨터에서만 쓸 수 있어요.</p></details>
+</div></section>
+</main>
+<footer class="band"><div class="in">
+  <a class="logo" href="#top"><img src="logo.png" alt="">ALBINO</a>
+  <span style="margin-right:auto">2026 아이디어 페스티벌 출품작</span>
+  <a href="https://github.com/Albino403">GitHub</a>
+</div></footer>
+
+<script>
+{
+  /* ────────── 설치 파일 주소는 여기만 바꾸면 됩니다 ──────────
+     url 이 비어 있으면 버튼이 '준비 중'으로 보이고, 주소를 넣으면 바로 다운로드 버튼이 됩니다.
+     예) url: 'https://github.com/Albino403/Albino-client/releases/latest/download/ALBINO-windows.zip' */
+  const RELEASE = {
+    version: '0.1.0',
+    win: { name: 'Windows', need: 'Windows 10 또는 11', url: '' },
+    mac: { name: 'Mac', need: 'macOS 13 이상', url: '' }
+  };
+  /* ─────────────────────────────────────────────────────── */
+  const $ = id => document.getElementById(id);
+  const icon = {
+    win: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h9v8H2zM13 3h9v8h-9zM2 13h9v8H2zM13 13h9v8h-9z"/></svg>',
+    mac: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a1 1 0 0 1 1 1v11H3V5a1 1 0 0 1 1-1zm1 2v8h14V6zM1 17h22v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z"/></svg>'
+  };
+  const ua = navigator.userAgent, phone = /Android|iPhone|iPad/i.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1);
+  const mine = phone ? '' : /Windows/.test(ua) ? 'win' : /Mac/.test(ua) ? 'mac' : '';
+  const order = mine === 'mac' ? ['mac', 'win'] : ['win', 'mac'];
+  const ready = order.filter(k => RELEASE[k].url);
+  const link = (k, cls) => RELEASE[k].url
+    ? `<a class="btn ${cls}" href="${RELEASE[k].url}">${icon[k]}${RELEASE[k].name}용 받기</a>`
+    : `<span class="btn ${cls}" aria-disabled="true">${icon[k]}${RELEASE[k].name}용 준비 중</span>`;
+  $('cta').innerHTML = ready.length
+    ? order.map((k, i) => link(k, i ? 'ghost' : 'main')).join('')
+    : '<a class="btn main" href="#download">다운로드 안내</a><a class="btn ghost" href="#features">기능 보기</a>';
+  $('cards').innerHTML = order.map(k => `<div class="card"><h3>${RELEASE[k].name}</h3><p>${RELEASE[k].need}<br>버전 ${RELEASE.version}${k === mine ? ', 지금 쓰는 컴퓨터예요' : ''}</p>${link(k, 'main')}</div>`).join('');
+  $('state').textContent = phone && ready.length ? '휴대폰에는 설치할 수 없어요. 컴퓨터에서 이 페이지를 열어 주세요.'
+    : ready.length === 2 ? '' : '설치 파일을 준비하고 있어요. 올라오는 대로 여기에서 바로 받을 수 있어요.';
+
+  // 알비노가 지나가면 한국어로 바뀌는 체험
+  const demo = $('demo'), ch = $('ch'), pass = $('pass'), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  ['read2.webp', 'happy.webp'].forEach(s => { new Image().src = s; });
+  let auto = !still, t0 = 0, shown = '';
+  const show = (k, now) => {
+    demo.style.setProperty('--k', k);
+    const src = k > .985 ? 'happy.webp' : Math.floor(now / 170) % 2 ? 'read2.webp' : 'read.webp';
+    if (src !== shown) ch.src = shown = src;
+  };
+  const step = now => {
+    if (!auto) return;
+    t0 ||= now;
+    const t = (now - t0) % 7200, k = t < 600 ? 0 : t < 4800 ? (t - 600) / 4200 : 1;
+    show(k, t < 600 ? 0 : now); pass.value = k * 100;
+    requestAnimationFrame(step);
+  };
+  pass.addEventListener('input', () => { auto = false; show(pass.value / 100, performance.now()); });
+  if (auto) requestAnimationFrame(step);
+}
+</script>
+</body>
+</html>
