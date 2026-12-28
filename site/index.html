@@ -8,30 +8,32 @@
 <link rel="icon" href="logo.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#140a35);--ink:light-dark(#1b1233,#f4f0ff);--soft:light-dark(#584f70,#c3b9e2);--line:light-dark(#ddd5f5,#392a6e);--brand:#5a2ff0;--deep:light-dark(#1c0f47,#0d0626);--star:#ffd84d;--tint:light-dark(#efeaff,#22134f)}
+:root{color-scheme:light dark;--bg:light-dark(#fffafd,#120833);--ink:light-dark(#1f1240,#f6f1ff);--soft:light-dark(#5a4d78,#c9bee6);--panel:light-dark(#fff,#21104f);--line:light-dark(#eadff8,#3d2879);--star:#ffd84d;--vivid:linear-gradient(135deg,#5a2ff0,#a24bf0 55%,#f0709f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:76px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
 h1,h2,h3,.btn,.logo,summary{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
-h1,h2,h3,p{margin:0}h2{font-size:clamp(30px,4.4vw,46px);line-height:1.15;text-wrap:balance}h3{font-size:24px;line-height:1.25}
+h1,h2,h3,p{margin:0}h2{font-size:clamp(32px,4.8vw,52px);line-height:1.15;text-wrap:balance}h3{font-size:26px;line-height:1.25}
 img{display:block;max-width:100%;height:auto}a{color:inherit}
-.band{padding:clamp(56px,8vw,104px) max(5vw,18px)}.in{max-width:1160px;margin:auto}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:10px 26px;border:0;border-radius:18px;font-size:20px;line-height:1.2;text-decoration:none;cursor:pointer;transition:transform .15s}
-.btn:hover{transform:translateY(-2px)}.btn svg{width:22px;height:22px;flex:none;fill:currentColor}
-.main{background:var(--star);color:#1c0f47}.ghost{background:#ffffff24;color:#fff}
-.btn[aria-disabled=true]{cursor:default;transform:none}
-:focus-visible{outline:3px solid var(--star);outline-offset:3px}
+.band{position:relative;padding:clamp(64px,8vw,112px) max(5vw,18px)}.in{position:relative;max-width:1180px;margin:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:10px 28px;border-radius:20px;font-size:20px;line-height:1.2;text-decoration:none;transition:transform .15s,box-shadow .15s}
+.btn svg{width:22px;height:22px;flex:none;fill:currentColor}
+.main{background:linear-gradient(180deg,#ffe98f,#ffc531);color:#2a1260;box-shadow:0 10px 26px #ffb52e59,inset 0 1px 0 #fff9}
+.ghost{background:#ffffff26;color:#fff;box-shadow:inset 0 0 0 1.5px #ffffff59}
+a.btn:hover{transform:translateY(-3px)}
+:focus-visible{outline:3px solid #ff9d2e;outline-offset:3px}
+@keyframes float{50%{transform:translateY(-12px)}}@keyframes twinkle{50%{opacity:.25;transform:scale(.7)}}@keyframes bars{50%{transform:scaleY(.35)}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-header{position:sticky;top:0;z-index:9;background:var(--brand);color:#fff}
-header .in{display:flex;align-items:center;gap:26px;padding:12px max(5vw,18px);max-width:calc(1160px + 10vw)}
-.logo{display:flex;align-items:center;gap:10px;font-size:25px;text-decoration:none;margin-right:auto}.logo img{width:38px;height:38px}
-nav{display:flex;gap:4px}nav a{padding:10px 12px;text-decoration:none;font-weight:500;border-radius:12px}nav a:hover{background:#ffffff1f}
-header .btn{min-height:44px;font-size:17px;padding:6px 18px;border-radius:14px}
+header{position:sticky;top:0;z-index:9;color:#fff;margin-bottom:-68px;background:linear-gradient(90deg,#1c0a5ce6,#3a17a8e6);backdrop-filter:blur(14px)}
+header .in{display:flex;align-items:center;gap:26px;height:68px;padding:0 max(5vw,18px);max-width:calc(1180px + 10vw)}
+.logo{display:flex;align-items:center;gap:10px;font-size:26px;text-decoration:none;margin-right:auto}.logo img{width:40px;height:40px}
+nav{display:flex;gap:4px}nav a{padding:10px 13px;text-decoration:none;font-weight:500;font-size:16px;border-radius:12px}nav a:hover{background:#ffffff1f}
+header .btn{min-height:44px;font-size:17px;padding:6px 20px;border-radius:15px;box-shadow:none}
 @media(max-width:760px){nav{display:none}}
 </style>
 <header><div class="in">
@@ -41,125 +43,146 @@ header .btn{min-height:44px;font-size:17px;padding:6px 18px;border-radius:14px}
 </div></header>
 
 <style>
-.hero{background:var(--brand);color:#fff;padding-top:clamp(28px,4vw,56px)}
-.hero .in{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(64px,9vw,90px)}
-.hero h1{font-size:clamp(38px,5.6vw,60px);line-height:1.12;text-wrap:balance}
-.hero p{font-size:clamp(16px,1.6vw,19px);margin-top:18px;max-width:34em}
-.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}.hero small{display:block;margin-top:14px;font-size:14px;opacity:.9}
+.hero{color:#fff;overflow:hidden;padding-top:clamp(116px,12vw,164px);padding-bottom:clamp(260px,25vw,330px);background:radial-gradient(720px 520px at 78% 330px,#ff8fd070,#ff8fd000 70%),radial-gradient(620px 460px at 8% 60px,#3f7bff66,#3f7bff00 70%),linear-gradient(180deg,#190850 0,#3d18bd 34%,#6a32e6 calc(100% - 380px),#b257e2 calc(100% - 230px),#f58fbd calc(100% - 130px),#ffc79c 100%)}
+.hero .in{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(84px,11vw,100px)}
+.hero h1{font-size:clamp(34px,9vw,58px);line-height:1.15;text-shadow:0 4px 30px #1a085066}
+.hero p{font-size:clamp(17px,1.7vw,20px);margin-top:20px;max-width:32em}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}.hero small{display:block;margin-top:16px;font-size:15px}
+.sky i{position:absolute;fill:#fff;animation:twinkle 4s ease-in-out infinite}.sky svg{display:block;width:100%}
+.hills{position:absolute;left:0;bottom:-1px;width:100%;height:clamp(200px,20vw,300px);display:block}.ground{fill:var(--bg)}
 .demo{position:relative;margin:0;container-type:inline-size}
-.game{position:relative;border-radius:22px;overflow:hidden;box-shadow:0 26px 60px #1c0f4780;aspect-ratio:16/10.4;background:#2a2036}
+.win{position:relative;border-radius:24px;padding:0 9px 9px;background:linear-gradient(160deg,#ffffff8c,#ffffff2e);box-shadow:0 34px 80px #14053f99,inset 0 1px 0 #fffc}
+.win::before{content:"";display:block;height:36px;background:radial-gradient(circle 6px at 18px 50%,#ff6b7d 92%,#0000),radial-gradient(circle 6px at 38px 50%,#ffcf4a 92%,#0000),radial-gradient(circle 6px at 58px 50%,#4fd694 92%,#0000)}
+.game{position:relative;border-radius:17px;overflow:hidden;aspect-ratio:16/10.4;background:#2a2036}
 .game>img{width:100%;height:100%;object-fit:cover;object-position:60% 40%}
 .dlg{position:absolute;left:4%;right:4%;bottom:5%;height:36%}
-.dlg>div{position:absolute;inset:0;border-radius:14px;padding:3.6cqw 5cqw;font:500 clamp(15px,4.3cqw,27px)/1.55 "Noto Sans KR",sans-serif;display:flex;flex-direction:column;justify-content:center}
+.dlg>div{position:absolute;inset:0;border-radius:14px;padding:3.6cqw 5cqw;font:500 clamp(15px,4.2cqw,27px)/1.55 "Noto Sans KR",sans-serif;display:flex;flex-direction:column;justify-content:center}
 .dlg b{font-size:.78em;font-weight:700;margin-bottom:.15em}
 .en{background:#0b0a10e0;border:2px solid #d6c496;color:#f3efe3}.en b{color:#f0d68c}
-.ko{background:#120c2b;border:2px solid #c9bcff;color:#fff;clip-path:inset(0 calc(100% - var(--k)*100%) 0 0)}.ko b{color:#8fc9ff}
-.bar{position:absolute;top:0;bottom:0;left:calc(var(--k)*100%);width:34px;margin-left:-32px;background:linear-gradient(90deg,#b9a6ff00,#d9ceff);border-right:3px solid #fff}
-.ch{position:absolute;width:25cqw;max-width:190px;left:calc(4% + var(--k)*92%);bottom:40.8%;transform:translateX(calc(-22% - var(--k)*56%));pointer-events:none;filter:drop-shadow(0 8px 14px #0006)}
+.ko{background:linear-gradient(120deg,#160c3d,#3a1a86);border:2px solid #d3c5ff;color:#fff;clip-path:inset(0 calc(100% - var(--k)*100%) 0 0)}.ko b{color:#ffc4e3}
+.bar{position:absolute;top:0;bottom:0;left:calc(var(--k)*100%);width:44px;margin-left:-42px;background:linear-gradient(90deg,#ff9ed800,#ffd1ef);border-right:3px solid #fff}
+.ch{position:absolute;width:28cqw;max-width:210px;left:calc(5% + var(--k)*90%);bottom:39.5%;transform:translateX(calc(-22% - var(--k)*56%));pointer-events:none;filter:drop-shadow(0 10px 14px #0006)}
 .demo input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
-.demo:focus-within .game{outline:3px solid var(--star);outline-offset:4px}.demo:not(:has(:focus-visible)) .game{outline:0}
-.demo figcaption{margin-top:14px;font-size:14px;text-align:center}
-@media(min-width:900px){.hero .in{grid-template-columns:minmax(0,.86fr) minmax(0,1fr);gap:52px;align-items:center}}
+.demo:has(:focus-visible) .win{outline:3px solid var(--star);outline-offset:4px}
+.demo figcaption{position:relative;margin-top:16px;font-size:15px;text-align:center}
+@media(max-width:899px){.sky i:nth-child(n+4):not(:nth-child(7)),.sky i:nth-child(2){display:none}}
+@media(min-width:900px){.hero .in{grid-template-columns:minmax(0,.86fr) minmax(0,1fr);gap:56px;align-items:center}.hero h1{font-size:clamp(40px,4.7vw,60px)}}
 </style>
 <main id="top">
-<section class="band hero"><div class="in">
+<section class="band hero"><div class="sky" aria-hidden="true"><i style="left:4%;top:120px;width:14px;animation-delay:0s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:13%;top:330px;width:9px;animation-delay:-1s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:29%;top:96px;width:10px;animation-delay:-2s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:43%;top:250px;width:16px;animation-delay:-3s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:50%;top:110px;width:9px;animation-delay:-1.5s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:71%;top:86px;width:12px;animation-delay:-0.6s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:88%;top:104px;width:18px;animation-delay:-2.4s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:96%;top:300px;width:11px;animation-delay:-1.1s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:37%;top:470px;width:8px;animation-delay:-2.9s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i></div><svg class="hills" viewBox="0 0 1600 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="h1" x2="0" y2="1"><stop stop-color="#b768d6"/><stop offset="1" stop-color="#f3a3bd"/></linearGradient><linearGradient id="h2" x2="0" y2="1"><stop stop-color="#7436c9"/><stop offset="1" stop-color="#c266c9"/></linearGradient><linearGradient id="h3" x2="0" y2="1"><stop stop-color="#33137f"/><stop offset="1" stop-color="#6a2fbd"/></linearGradient></defs><path fill="url(#h1)" d="M0 240L0 108L73 94L145 104L218 83L291 102L364 63L436 142L509 61L582 126L655 72L727 118L800 74L873 106L945 89L1018 102L1091 62L1164 99L1236 64L1309 116L1382 92L1455 115L1527 57L1600 109L1600 240Z"/><path fill="url(#h2)" d="M0 240L0 137C67 137 67 130 133 130C200 130 200 148 267 148C333 148 333 163 400 163C467 163 467 144 533 144C600 144 600 127 667 127C733 127 733 140 800 140C867 140 867 145 933 145C1000 145 1000 119 1067 119C1133 119 1133 124 1200 124C1267 124 1267 154 1333 154C1400 154 1400 147 1467 147C1533 147 1533 138 1600 138V240ZM1587 117l3 10h-1l3 8h-1l3 9h-13l3 -9h-1l3 -8h-1zM992 105l4 13h-2l4 11h-1l4 12h-17l4 -12h-1l4 -11h-2zM1057 91l4 13h-2l3 10h-1l3 12h-16l3 -12h-1l3 -10h-2zM1106 88l5 14h-2l4 11h-2l4 13h-18l4 -13h-2l4 -11h-2zM1040 80l6 18h-2l5 14h-2l5 16h-22l5 -16h-2l5 -14h-2zM930 121l4 11h-1l3 9h-1l3 10h-14l3 -10h-1l3 -9h-1zM103 89l6 19h-2l5 15h-2l5 17h-23l5 -17h-2l5 -15h-2zM782 115l4 12h-1l3 9h-1l3 10h-14l3 -10h-1l3 -9h-1zM1514 110l5 15h-2l4 12h-2l4 14h-19l4 -14h-2l4 -12h-2zM1166 82l6 18h-2l5 14h-2l5 16h-22l5 -16h-2l5 -14h-2zM457 127l4 13h-2l3 10h-1l3 12h-16l3 -12h-1l3 -10h-2zM1405 127l4 11h-1l3 9h-1l3 10h-14l3 -10h-1l3 -9h-1zM1223 104l3 11h-1l3 9h-1l3 10h-13l3 -10h-1l3 -9h-1zM1104 83l5 16h-2l4 13h-2l4 15h-20l4 -15h-2l4 -13h-2zM1520 103l6 18h-2l5 14h-2l5 16h-22l5 -16h-2l5 -14h-2zM806 115l4 12h-1l3 9h-1l3 10h-15l3 -10h-1l3 -9h-1zM240 113l5 15h-2l4 12h-2l4 13h-18l4 -13h-2l4 -12h-2zM816 119l3 11h-1l3 8h-1l3 9h-13l3 -9h-1l3 -8h-1zM1445 115l5 15h-2l4 11h-2l4 13h-18l4 -13h-2l4 -11h-2zM1122 95l4 12h-1l3 9h-1l3 11h-15l3 -11h-1l3 -9h-1zM390 142l3 10h-1l3 8h-1l3 9h-12l3 -9h-1l3 -8h-1zM549 116l4 12h-1l3 10h-1l3 11h-15l3 -11h-1l3 -10h-1zM677 98l4 13h-2l4 11h-1l4 12h-17l4 -12h-1l4 -11h-2zM1335 113l6 18h-2l5 14h-2l5 16h-22l5 -16h-2l5 -14h-2zM280 119l4 13h-2l4 11h-1l4 12h-17l4 -12h-1l4 -11h-2zM266 112l5 16h-2l4 13h-2l4 14h-20l4 -14h-2l4 -13h-2zM1560 115l4 12h-1l3 9h-1l3 10h-15l3 -10h-1l3 -9h-1zM1226 100l4 13h-1l3 10h-1l3 11h-16l3 -11h-1l3 -10h-1zM21 98l5 17h-2l4 13h-2l4 15h-21l4 -15h-2l4 -13h-2zM547 119l4 11h-1l3 9h-1l3 10h-14l3 -10h-1l3 -9h-1zM697 103l4 12h-1l3 9h-1l3 11h-15l3 -11h-1l3 -9h-1zM656 97l4 14h-2l4 11h-1l4 12h-17l4 -12h-1l4 -11h-2zM669 93l5 15h-2l4 12h-2l4 14h-19l4 -14h-2l4 -12h-2zM462 132l3 11h-1l3 8h-1l3 10h-13l3 -10h-1l3 -8h-1zM136 108l3 11h-1l3 9h-1l3 10h-13l3 -10h-1l3 -9h-1zM834 112l4 13h-2l3 10h-1l3 12h-16l3 -12h-1l3 -10h-2zM1292 115l5 14h-2l4 11h-2l4 13h-18l4 -13h-2l4 -11h-2zM1133 78l6 19h-2l5 15h-2l5 17h-23l5 -17h-2l5 -15h-2zM101 111l3 10h-1l3 8h-1l3 9h-12l3 -9h-1l3 -8h-1zM225 115l4 13h-2l4 11h-1l4 12h-17l4 -12h-1l4 -11h-2zM918 107l5 17h-2l4 13h-2l4 15h-21l4 -15h-2l4 -13h-2zM562 98l6 19h-2l5 15h-2l5 17h-23l5 -17h-2l5 -15h-2zM5 97l6 18h-2l5 14h-2l5 16h-22l5 -16h-2l5 -14h-2zM336 115l6 18h-2l5 14h-2l5 16h-22l5 -16h-2l5 -14h-2zM53 92l6 19h-2l5 15h-2l5 17h-23l5 -17h-2l5 -15h-2zM1215 81l6 19h-2l5 15h-2l5 17h-23l5 -17h-2l5 -15h-2z"/><path fill="url(#h3)" d="M0 240L0 165C80 165 80 177 160 177C240 177 240 182 320 182C400 182 400 170 480 170C560 170 560 172 640 172C720 172 720 193 800 193C880 193 880 186 960 186C1040 186 1040 175 1120 175C1200 175 1200 183 1280 183C1360 183 1360 189 1440 189C1520 189 1520 177 1600 177V240ZM928 140l6 20h-2l5 16h-2l5 18h-25l5 -18h-2l5 -16h-2zM1552 120l8 25h-3l7 20h-3l7 22h-31l7 -22h-3l7 -20h-3zM133 109l9 28h-3l7 22h-3l7 25h-34l7 -25h-3l7 -22h-3zM796 132l8 25h-3l7 20h-3l7 23h-31l7 -23h-3l7 -20h-3zM247 136l6 19h-2l5 15h-2l5 17h-24l5 -17h-2l5 -15h-2zM929 127l8 25h-3l7 20h-3l7 22h-31l7 -22h-3l7 -20h-3zM202 119l8 25h-3l7 20h-3l7 22h-31l7 -22h-3l7 -20h-3zM1161 104l9 30h-3l8 24h-3l8 27h-37l8 -27h-3l8 -24h-3zM754 132l8 24h-3l6 19h-3l6 21h-30l6 -21h-3l6 -19h-3zM577 123l7 21h-2l5 16h-2l5 19h-26l5 -19h-2l5 -16h-2zM316 122l8 25h-3l7 20h-3l7 22h-31l7 -22h-3l7 -20h-3zM173 104l9 30h-3l8 24h-3l8 27h-37l8 -27h-3l8 -24h-3zM1133 108l9 28h-3l7 22h-3l7 25h-35l7 -25h-3l7 -22h-3zM36 112l7 23h-3l6 18h-2l6 21h-29l6 -21h-2l6 -18h-3zM692 135l6 18h-2l5 15h-2l5 16h-23l5 -16h-2l5 -15h-2zM1548 106l10 31h-4l8 24h-3l8 27h-38l8 -27h-3l8 -24h-4zM804 121l9 30h-3l8 23h-3l8 26h-37l8 -26h-3l8 -23h-3zM321 133l7 21h-2l6 17h-2l6 19h-26l6 -19h-2l6 -17h-2zM841 118l10 30h-4l8 24h-3l8 27h-38l8 -27h-3l8 -24h-4zM1036 143l5 17h-2l4 13h-2l4 15h-21l4 -15h-2l4 -13h-2zM981 104l11 33h-4l9 26h-4l9 30h-41l9 -30h-4l9 -26h-4zM1189 96l11 34h-4l9 27h-4l9 30h-42l9 -30h-4l9 -27h-4zM1571 129l7 21h-2l5 16h-2l5 19h-26l5 -19h-2l5 -16h-2zM474 106l8 27h-3l7 21h-3l7 24h-33l7 -24h-3l7 -21h-3zM1563 123l7 23h-3l6 19h-2l6 21h-29l6 -21h-2l6 -19h-3zM1506 106l10 32h-4l8 25h-3l8 29h-40l8 -29h-3l8 -25h-4zM826 124l9 28h-3l7 22h-3l7 25h-35l7 -25h-3l7 -22h-3zM1531 106l10 31h-4l8 24h-3l8 28h-39l8 -28h-3l8 -24h-4zM473 92l10 32h-4l8 25h-3l8 29h-40l8 -29h-3l8 -25h-4zM313 126l7 23h-3l6 19h-2l6 21h-29l6 -21h-2l6 -19h-3zM1534 103l10 32h-4l8 25h-3l8 29h-40l8 -29h-3l8 -25h-4zM499 119l7 22h-3l6 17h-2l6 20h-27l6 -20h-2l6 -17h-3zM981 107l10 32h-4l8 25h-3l8 29h-40l8 -29h-3l8 -25h-4zM1095 93l11 34h-4l9 27h-4l9 30h-42l9 -30h-4l9 -27h-4zM1165 99l10 32h-4l8 25h-3l8 28h-39l8 -28h-3l8 -25h-4zM968 131l7 23h-3l6 18h-2l6 21h-29l6 -21h-2l6 -18h-3zM684 115l8 26h-3l7 20h-3l7 23h-32l7 -23h-3l7 -20h-3zM846 113l10 32h-4l8 25h-3l8 29h-40l8 -29h-3l8 -25h-4zM430 132l6 18h-2l5 14h-2l5 16h-22l5 -16h-2l5 -14h-2zM1173 126l7 22h-3l6 17h-2l6 19h-27l6 -19h-2l6 -17h-3z"/><path class="ground" d="M0 240L0 215C57 215 57 206 114 206C171 206 171 215 229 215C286 215 286 231 343 231C400 231 400 218 457 218C514 218 514 212 571 212C629 212 629 222 686 222C743 222 743 218 800 218C857 218 857 207 914 207C971 207 971 205 1029 205C1086 205 1086 215 1143 215C1200 215 1200 219 1257 219C1314 219 1314 212 1371 212C1429 212 1429 218 1486 218C1543 218 1543 231 1600 231V240Z"/></svg><div class="in">
   <div>
-    <h1>영어로 된 화면, 알비노가 읽어 드려요</h1>
+    <h1>영어로 된 화면,<br>알비노가 읽어 드려요</h1>
     <p>영상, 웹, 프로그램 속 영어를 찾아서 원래 있던 자리에 한국어로 보여 주는 데스크톱 앱이에요. 복사하거나 창을 옮겨 다닐 필요가 없어요.</p>
     <div class="cta" id="cta"></div>
     <small>Windows 10·11, macOS 13 이상에서 쓸 수 있어요.</small>
   </div>
   <figure class="demo" id="demo" style="--k:.5">
-    <div class="game"><img src="scene.jpg" alt="숲속 오두막 앞에서 노인이 말을 거는 장면" width="1280" height="720">
+    <div class="win"><div class="game"><img src="scene.jpg" alt="숲속 오두막 앞에서 노인이 말을 거는 장면" width="1280" height="720">
       <div class="dlg">
         <div class="en" lang="en"><b>Old Man</b><span>It's dangerous to travel alone.<br>Take this map with you.</span></div>
         <div class="ko"><b>노인</b><span>혼자 다니면 위험하단다.<br>이 지도를 가져가렴.</span></div>
         <i class="bar"></i>
       </div>
-    </div>
-    <img class="ch" id="ch" src="read.webp" alt="" width="420" height="348">
+    </div><img class="ch" id="ch" src="read.webp" alt="" width="420" height="348"></div>
     <input type="range" id="pass" min="0" max="100" value="50" aria-label="알비노를 움직여 번역 보기">
     <figcaption>알비노를 옆으로 끌어 보세요. 지나간 자리가 한국어로 바뀌어요. (예시 화면)</figcaption>
   </figure>
 </div></section>
 
 <style>
-.feat .in{display:grid;gap:clamp(48px,6vw,80px)}
-.row{display:grid;gap:26px;align-items:center}.row img{width:100%;border-radius:20px}
-.row p,.trio p{color:var(--soft);margin-top:12px;font-size:17px}
-@media(min-width:800px){.row{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:56px}.row:nth-of-type(even)>img{order:2}}
-.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:32px;border-top:2px solid var(--line);padding-top:40px}
-.note{font-size:14px;color:var(--soft)}
+.feat{padding-top:clamp(36px,4vw,60px)}.feat .in{display:grid;gap:24px}.feat h2{margin-bottom:18px;text-align:center}
+.row{display:grid;gap:26px;align-items:center;border-radius:36px;padding:clamp(20px,3.4vw,44px);background:linear-gradient(120deg,var(--a),var(--b))}
+.row img{width:100%;border-radius:20px;box-shadow:0 22px 46px #2d0f7a47}
+.row h3{font-size:clamp(26px,3vw,34px)}.row p{margin-top:14px;font-size:18px;color:light-dark(#43355f,#d9cff2)}
+.r1{--a:light-dark(#dccfff,#2f1580);--b:light-dark(#ffd3e8,#6a2470)}
+.r2{--a:light-dark(#cfe2ff,#152f7c);--b:light-dark(#e3d2ff,#43208f)}
+.r3{--a:light-dark(#ffe0c4,#6b2f43);--b:light-dark(#ffcbe4,#591f73)}
+@media(min-width:800px){.row{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:52px}.r2>img{order:2}}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:24px}
+.trio>div{background:var(--panel);border-radius:30px;padding:14px 14px 28px;box-shadow:0 14px 40px light-dark(#5a2ff01f,#0005)}
+.trio h3,.trio p{padding-inline:14px}.trio p{color:var(--soft);margin-top:8px}
+.pic{height:150px;border-radius:20px;margin-bottom:22px;display:flex;align-items:center;justify-content:center;gap:8px;color:#fff;background:var(--vivid)}
+.pic i{width:9px;border-radius:9px;background:linear-gradient(#fff,#ffd3ea);animation:bars 1.4s ease-in-out infinite}
+.p2{background:linear-gradient(135deg,#ff8a5c,#f0569b 55%,#8b45ef)}.p3{background:linear-gradient(135deg,#2f6bff,#7a45f2 60%,#d267e8)}
+.tv{position:relative;width:176px;height:104px;border-radius:14px;background:#1d0c4d;box-shadow:0 12px 26px #0004;font-size:13px;font-weight:700}
+.tv b{position:absolute;left:10px;top:10px;background:#e0244f;border-radius:7px;padding:1px 8px}.tv span{position:absolute;left:10px;right:10px;bottom:10px;background:#fff;color:#2a1260;border-radius:8px;text-align:center;padding:3px}
+.p3 span{background:#ffffff30;border-radius:12px;padding:8px 14px;font-weight:700}.p3 span:last-child{background:#fff;color:#4a1fd6}
+.note{font-size:14px;color:var(--soft);text-align:center;margin-top:8px}
 </style>
 <section class="band feat" id="features"><div class="in">
   <h2>읽던 화면 그대로, 한국어로</h2>
-  <div class="row"><img src="f_screen.webp" alt="마을 화면의 간판과 대화가 한국어로 바뀐 모습" width="684" height="460" loading="lazy"><div><h3>글자가 있던 자리에 번역이 떠요</h3><p>간판, 메뉴, 대화창을 찾아 원래 위치에 한국어를 얹어요. 마우스와 키보드는 아래 프로그램에 그대로 전달돼서 하던 일을 멈추지 않아도 돼요.</p></div></div>
-  <div class="row"><img src="f_region.webp" alt="화면의 일부를 드래그해 번역할 영역을 고르는 모습" width="532" height="362" loading="lazy"><div><h3>필요한 곳만 드래그해서 골라요</h3><p>창 하나, 모니터 전체, 드래그한 영역 중에서 고를 수 있어요. 대사창만 고르면 나머지 화면은 건드리지 않아요.</p></div></div>
-  <div class="row"><img src="f_video.webp" alt="영상 아래에 한국어 자막이 표시된 모습" width="908" height="446" loading="lazy"><div><h3>영상 속 영어도 자막으로 봐요</h3><p>컴퓨터에서 나는 영어 소리를 듣고 한국어 자막을 영상 위에 띄워요. 영어와 한국어를 함께 볼 수도 있어요.</p></div></div>
+  <div class="row r1"><img src="f_screen.webp" alt="마을 화면의 간판과 대화가 한국어로 바뀐 모습" width="684" height="460" loading="lazy"><div><h3>글자가 있던 자리에 번역이 떠요</h3><p>간판, 메뉴, 대화창을 찾아 원래 위치에 한국어를 얹어요. 마우스와 키보드는 아래 프로그램에 그대로 전달돼서 하던 일을 멈추지 않아도 돼요.</p></div></div>
+  <div class="row r2"><img src="f_region.webp" alt="화면의 일부를 드래그해 번역할 영역을 고르는 모습" width="532" height="362" loading="lazy"><div><h3>필요한 곳만 드래그해서 골라요</h3><p>창 하나, 모니터 전체, 드래그한 영역 중에서 고를 수 있어요. 대사창만 고르면 나머지 화면은 건드리지 않아요.</p></div></div>
+  <div class="row r3"><img src="f_video.webp" alt="영상 아래에 한국어 자막이 표시된 모습" width="908" height="446" loading="lazy"><div><h3>영상 속 영어도 자막으로 봐요</h3><p>컴퓨터에서 나는 영어 소리를 듣고 한국어 자막을 영상 위에 띄워요. 영어와 한국어를 함께 볼 수도 있어요.</p></div></div>
   <div class="trio">
-    <div><h3>소리로 듣기</h3><p>눈으로 읽기 바쁠 때는 번역문을 한국어 음성으로 읽어 줘요.</p></div>
-    <div><h3>방송하기</h3><p>번역 자막을 넣은 화면을 유튜브와 치지직으로 바로 내보내요.</p></div>
-    <div><h3>용어 사전</h3><p>캐릭터 이름이나 기술 용어를 등록하면 원하는 말로 번역해요.</p></div>
+    <div><div class="pic" aria-hidden="true"><i style="height:28px;animation-delay:0.00s"></i><i style="height:52px;animation-delay:-0.17s"></i><i style="height:84px;animation-delay:-0.34s"></i><i style="height:60px;animation-delay:-0.51s"></i><i style="height:96px;animation-delay:-0.68s"></i><i style="height:70px;animation-delay:-0.85s"></i><i style="height:44px;animation-delay:-1.02s"></i><i style="height:80px;animation-delay:-1.19s"></i><i style="height:54px;animation-delay:-1.36s"></i><i style="height:30px;animation-delay:-1.53s"></i></div><h3>소리로 듣기</h3><p>눈으로 읽기 바쁠 때는 번역문을 한국어 음성으로 읽어 줘요.</p></div>
+    <div><div class="pic p2" aria-hidden="true"><div class="tv"><b>방송 중</b><span>번역 자막</span></div></div><h3>방송하기</h3><p>번역 자막을 넣은 화면을 유튜브와 치지직으로 바로 내보내요.</p></div>
+    <div><div class="pic p3" aria-hidden="true"><span>Old Man</span>→<span>노인</span></div><h3>용어 사전</h3><p>캐릭터 이름이나 기술 용어를 등록하면 원하는 말로 번역해요.</p></div>
   </div>
   <p class="note">기능 그림은 앱 디자인 화면이에요. 이 사이트의 캐릭터는 소개용 연출이고, 앱에서는 번역문이 바로 표시돼요.</p>
 </div></section>
 
 <style>
-.dl{background:var(--brand);color:#fff;text-align:center}.dl .duo{width:min(860px,100%);margin:34px auto 0}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;max-width:860px;margin:30px auto 0}
-.card{background:#fff;color:#1b1233;border-radius:24px;padding:28px 24px;display:grid;gap:12px;justify-items:center}
-.card p{color:#584f70;font-size:15px}.card .btn{width:100%}.card .btn.main{background:#5a2ff0;color:#fff}
-.card .btn[aria-disabled=true]{background:#ebe5ff;color:#4a3a86}
-.dl .state{margin:20px auto 0;max-width:40em;font-size:16px}
+.dl{color:#fff;text-align:center;overflow:hidden;background:radial-gradient(760px 380px at 50% 400px,#ff9ccb 0,#b45cf099 42%,#b45cf000 100%),radial-gradient(600px 420px at 0 100%,#2f6bff80,#2f6bff00),radial-gradient(600px 420px at 100% 100%,#f0569b80,#f0569b00),linear-gradient(180deg,#190850,#4a1fd0 55%,#2c1090)}
+.show{position:relative;width:min(900px,100%);margin:40px auto 0}.show .mas{position:absolute;width:19%;left:40.5%;bottom:-3%;animation:float 4s ease-in-out infinite}
+.cards{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;max-width:900px;margin:36px auto 0}
+.card{background:linear-gradient(180deg,#fff,#f6eeff);color:#1f1240;border-radius:30px;padding:30px 26px 26px;display:grid;gap:12px;justify-items:center;box-shadow:0 24px 50px #12053a80}
+.card h3{font-size:32px}.card p{color:#5a4d78;font-size:16px}.card .btn{width:100%}.card .btn.main{background:var(--vivid);color:#fff;box-shadow:0 12px 26px #7a35ef59}
+.card .btn[aria-disabled=true]{background:linear-gradient(90deg,#e4d9ff,#ffdcec);color:#4a2f86;box-shadow:none}
+.dl .state{margin:24px auto 0;max-width:40em}
 </style>
-<section class="band dl" id="download"><div class="in">
+<section class="band dl" id="download"><div class="sky" aria-hidden="true"><i style="left:4%;top:120px;width:14px;animation-delay:0s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:13%;top:330px;width:9px;animation-delay:-1s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:29%;top:96px;width:10px;animation-delay:-2s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:43%;top:250px;width:16px;animation-delay:-3s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:50%;top:110px;width:9px;animation-delay:-1.5s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:71%;top:86px;width:12px;animation-delay:-0.6s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:88%;top:104px;width:18px;animation-delay:-2.4s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:96%;top:300px;width:11px;animation-delay:-1.1s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:37%;top:470px;width:8px;animation-delay:-2.9s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i></div><div class="in">
   <h2>내 컴퓨터에 맞는 걸로 받으세요</h2>
-  <img class="duo" src="duo.webp" alt="알비노가 켜진 Windows 노트북과 맥 노트북" width="1500" height="720" loading="lazy">
+  <div class="show"><img src="duo.webp" alt="알비노가 켜진 Windows 노트북과 맥 노트북" width="1500" height="720" loading="lazy"><img class="mas" src="happy.webp" alt="" width="420" height="420" loading="lazy"></div>
   <div class="cards" id="cards"></div>
   <p class="state" id="state" aria-live="polite"></p>
 </div></section>
 
 <style>
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:48px;margin-top:38px}
-.two ol{margin:18px 0 0;padding:0;list-style:none;counter-reset:s;display:grid;gap:18px}
-.two li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px}
-.two li::before{content:counter(s);font:400 22px/44px Jua,sans-serif;width:44px;height:44px;border-radius:14px;text-align:center;background:var(--brand);color:#fff}
-.two li b{display:block}.two li span{color:var(--soft)}
-.warn{margin-top:38px;background:var(--tint);border-radius:18px;padding:18px 22px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px;margin-top:40px}
+.two>div{background:var(--panel);border-radius:34px;padding:clamp(24px,3vw,38px);box-shadow:0 16px 48px light-dark(#5a2ff01f,#0005)}
+.two h3{font-size:30px}
+.two ol{margin:24px 0 0;padding:0;list-style:none;counter-reset:s}
+.two li{position:relative;counter-increment:s;display:grid;grid-template-columns:46px minmax(0,1fr);gap:16px;padding-bottom:24px}.two li:last-child{padding-bottom:0}
+.two li:not(:last-child)::after{content:"";position:absolute;left:21px;top:46px;bottom:0;width:4px;background:linear-gradient(#c9a7f6,#f6c3dc);opacity:.6}
+.two li::before{content:counter(s);font:400 22px/46px Jua,sans-serif;width:46px;height:46px;border-radius:50%;text-align:center;background:var(--vivid);color:#fff}
+.two li b{display:block;font-size:18px}.two li span{color:var(--soft)}
+.warn{margin-top:24px;border-radius:26px;padding:20px 26px;background:linear-gradient(90deg,light-dark(#ffe9c9,#5b3320),light-dark(#ffd9e8,#5a1f52))}
 </style>
 <section class="band" id="install"><div class="in">
-  <h2>이렇게 설치해요</h2>
-  <div class="two">
-    <div><h3>Windows</h3><ol>
+  <h2 style="text-align:center">이렇게 설치해요</h2>
+  <div class="two"><div><h3>Windows</h3><ol>
       <li><div><b>압축을 풀어요</b><span>받은 파일을 오른쪽 클릭하고 ‘압축 풀기’를 눌러요.</span></div></li>
       <li><div><b>albino_client.exe를 열어요</b><span>폴더 안의 다른 파일은 지우거나 옮기지 마세요. 앱이 함께 써요.</span></div></li>
       <li><div><b>파란 경고창이 뜨면</b><span>‘추가 정보’를 누르고 ‘실행’을 눌러요. 아직 인증서로 서명하지 않은 앱이라 나오는 안내예요.</span></div></li>
-      <li><div><b>번역할 창을 골라요</b><span>화면 전송에 동의하고 ‘번역 시작’을 누르면 끝이에요.</span></div></li></ol></div>
-    <div><h3>Mac</h3><ol>
+      <li><div><b>번역할 창을 골라요</b><span>화면 전송에 동의하고 ‘번역 시작’을 누르면 끝이에요.</span></div></li></ol></div><div><h3>Mac</h3><ol>
       <li><div><b>앱을 옮겨요</b><span>압축을 풀고 알비노를 ‘응용 프로그램’ 폴더로 끌어 놓아요.</span></div></li>
       <li><div><b>열리지 않으면</b><span>시스템 설정 → 개인정보 보호 및 보안에서 ‘그래도 열기’를 눌러요. 아직 서명하지 않은 앱이라 필요한 단계예요.</span></div></li>
       <li><div><b>화면 녹화를 허용해요</b><span>글자를 읽으려면 필요한 권한이에요. 켠 뒤에 앱을 껐다가 다시 열어 주세요.</span></div></li>
-      <li><div><b>번역할 창을 골라요</b><span>화면 전송에 동의하고 ‘번역 시작’을 누르면 끝이에요.</span></div></li></ol></div>
-  </div>
+      <li><div><b>번역할 창을 골라요</b><span>화면 전송에 동의하고 ‘번역 시작’을 누르면 끝이에요.</span></div></li></ol></div></div>
   <p class="warn">경고를 넘기는 방법은 이 사이트에서 직접 받은 파일에만 쓰세요. 다른 곳에서 받은 파일이라면 열지 말고 지우는 게 안전해요.</p>
 </div></section>
 
 <style>
-.faq{background:var(--tint)}.faq details{border-top:2px solid var(--line);padding:6px 0}.faq details:last-of-type{border-bottom:2px solid var(--line)}
-summary{font-size:21px;padding:14px 40px 14px 0;cursor:pointer;list-style:none;position:relative}summary::-webkit-details-marker{display:none}
-summary::after{content:"";position:absolute;right:8px;top:50%;width:11px;height:11px;border:solid var(--brand);border-color:light-dark(#5a2ff0,#c9bcff);border-width:0 3px 3px 0;transform:translateY(-70%) rotate(45deg)}
-details[open] summary::after{transform:translateY(-20%) rotate(225deg)}
-.faq details p{padding:0 0 18px;max-width:46em;color:var(--soft);font-size:17px}.faq h2{margin-bottom:28px}
-footer{background:var(--deep);color:#cfc5ee}footer .in{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;font-size:15px}footer .logo{color:#fff}
-footer.band{padding-block:36px}footer a:not(.logo){display:inline-block;padding:10px 0}
+.faq{background:linear-gradient(180deg,var(--bg),light-dark(#efe2ff,#2a1266) 55%,light-dark(#ffdcea,#571f63))}
+.faq .in{display:grid;gap:34px}.faq .in>div:first-child img{width:190px;margin-top:22px;animation:float 5s ease-in-out infinite}
+.faq details{background:var(--panel);border-radius:24px;padding:4px 26px;margin-bottom:14px;box-shadow:0 10px 30px light-dark(#5a2ff01a,#0004)}
+summary{font-size:21px;padding:18px 40px 18px 0;cursor:pointer;list-style:none;position:relative}summary::-webkit-details-marker{display:none}
+summary::after{content:"";position:absolute;right:6px;top:50%;width:11px;height:11px;border:solid light-dark(#7a35ef,#ffb3d6);border-width:0 3px 3px 0;transform:translateY(-70%) rotate(45deg)}
+details[open] summary::after{transform:translateY(-20%) rotate(225deg)}.faq details p{padding:0 0 20px;color:var(--soft)}
+@media(min-width:900px){.faq .in{grid-template-columns:minmax(0,.55fr) minmax(0,1fr);gap:60px}.faq .in>div:first-child img{width:260px;margin-top:40px}}
+@media(max-width:899px){.faq .in>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:16px}.faq .in>div:first-child img{width:110px;margin:0}}
+footer{color:#e6dcff;background:linear-gradient(90deg,#190850,#3d18bd 60%,#7a35c9)}footer .in{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;font-size:15px}footer .logo{color:#fff}
+footer.band{padding-block:38px}footer a:not(.logo){padding:10px 0}
 </style>
 <section class="band faq" id="faq"><div class="in">
-  <h2>자주 묻는 질문</h2>
-  <details open><summary>어떤 언어를 번역할 수 있나요?</summary><p>지금은 영어를 한국어로 번역해요. 화면에 이미 있는 한국어는 그대로 둬요.</p></details>
+  <div><h2>자주 묻는 질문</h2><img src="read.webp" alt="" width="420" height="348" loading="lazy"></div>
+  <div><details open><summary>어떤 언어를 번역할 수 있나요?</summary><p>지금은 영어를 한국어로 번역해요. 화면에 이미 있는 한국어는 그대로 둬요.</p></details>
   <details><summary>제 화면이 어딘가에 저장되나요?</summary><p>동의하기 전에는 화면을 캡처하지 않아요. 번역할 때는 화면 이미지를 번역 서버로 보내 글자만 읽고, 이미지는 저장하지 않아요. 읽은 문장은 번역을 위해 번역 업체로 전달돼요. 번역 기록 저장은 기본으로 꺼져 있고, 켜면 내 컴퓨터에만 남아요.</p></details>
   <details><summary>인터넷이 없어도 되나요?</summary><p>아니요. 글자를 읽고 번역하는 일을 서버가 하기 때문에 인터넷 연결이 필요해요.</p></details>
   <details><summary>번역이 안 되는 화면도 있나요?</summary><p>캡처를 막아 둔 창은 번역할 수 없어요. Windows에서 프로그램이 전체 화면이라 번역이 보이지 않으면, 그 프로그램의 설정에서 ‘창 모드’나 ‘테두리 없는 창 모드’로 바꿔 보세요.</p></details>
   <details><summary>휴대폰에서도 쓸 수 있나요?</summary><p>지금은 Windows와 Mac 컴퓨터에서만 쓸 수 있어요.</p></details>
+</div>
 </div></section>
 </main>
 <footer class="band"><div class="in">
