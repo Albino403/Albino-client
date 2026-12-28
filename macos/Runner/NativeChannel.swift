@@ -35,6 +35,7 @@ final class NativeChannel {
       "platform": PlatformHandler(),
       "serverToken": ServerTokenHandler(),
       "speech": SpeechHandler(),
+      "stream": StreamHandler(),
     ]
     channel.setMethodCallHandler { [weak self] call, result in
       self?.route(call, result: result) ?? result(FlutterMethodNotImplemented)

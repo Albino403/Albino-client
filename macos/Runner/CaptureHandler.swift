@@ -134,7 +134,7 @@ final class CaptureHandler: NativeHandler {
   }
 
   /// Why the target cannot be captured, or nil when it can.
-  private static func problem(with target: CaptureTargetID) -> FlutterError? {
+  static func problem(with target: CaptureTargetID) -> FlutterError? {
     switch target {
     case .window(let id):
       guard let window = WindowInfo.find(id) else {

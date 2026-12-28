@@ -1,4 +1,6 @@
 import 'package:albino_client/core/platform/native_channel.dart';
+import 'package:albino_client/core/platform/native_platform_exception.dart';
+import 'package:albino_client/core/platform/platform_text.dart';
 import 'package:albino_client/features/broadcast/broadcast_controller.dart';
 import 'package:albino_client/features/broadcast/broadcast_screen.dart';
 import 'package:albino_client/features/broadcast/broadcast_status.dart';
@@ -47,6 +49,7 @@ void main() {
     WidgetTester tester, {
     bool states = false,
     Size size = const Size(1004, 900),
+    String? targetsError,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -65,7 +68,12 @@ void main() {
           body: SingleChildScrollView(
             child: BroadcastScreen(
               controller: controller,
-              loadTargets: () async => targets,
+              loadTargets: () async => targetsError == null
+                  ? targets
+                  : throw NativePlatformException(
+                      code: targetsError,
+                      message: '',
+                    ),
               showStateExamples: states,
             ),
           ),
@@ -204,4 +212,12 @@ void main() {
       controller.dispose();
     });
   }
+
+  testWidgets('explains how to allow screen recording on macOS', (
+    tester,
+  ) async {
+    await pump(tester, targetsError: 'capture_access_denied');
+    expect(find.text(PlatformText.macCapturePermission), findsOneWidget);
+    controller.dispose();
+  });
 }
