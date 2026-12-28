@@ -21,6 +21,25 @@ void main() {
       expect(config.apiBaseUrl, Uri.https('api.example.test'));
     });
 
+    test('reads the first address of server.txt', () {
+      for (final (text, address) in [
+        ('192.168.0.10:8000', 'http://192.168.0.10:8000'),
+        (
+          '\uFEFF# 설명\r\n\r\n http://10.0.0.2:8000 \r\n',
+          'http://10.0.0.2:8000',
+        ),
+        ('https://api.example.test', 'https://api.example.test'),
+        ('localhost:8000', 'http://localhost:8000'),
+        ('# 설명만 있음', ''),
+        ('', ''),
+        ('ftp://10.0.0.2', ''),
+        ('http://주소 를 적으세요', ''),
+        ('10.0.0.2:포트', ''),
+      ]) {
+        expect(AppConfig.serverAddressIn(text), address, reason: text);
+      }
+    });
+
     test('rejects an unknown environment', () {
       expect(
         () => AppConfig.fromValues(environment: 'staging'),

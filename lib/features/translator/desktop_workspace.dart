@@ -43,7 +43,7 @@ class DesktopWorkspace extends StatelessWidget {
     required this.captureTarget,
     required this.frame,
     required this.result,
-    this.waiting = false,
+    this.waiting,
     required this.onSettings,
     required this.onSelectRegion,
     required this.onChooseTarget,
@@ -80,8 +80,8 @@ class DesktopWorkspace extends StatelessWidget {
   final CapturedFrame? frame;
   final TranslationResult? result;
 
-  /// Whether translation runs but its result cannot be seen now.
-  final bool waiting;
+  /// The badge while translation runs but its result is not up to date.
+  final String? waiting;
   final VoidCallback onSettings;
   final VoidCallback onSelectRegion;
   final VoidCallback onChooseTarget;
@@ -277,8 +277,8 @@ class DesktopWorkspace extends StatelessWidget {
                   dot: DesktopColors.danger,
                   foreground: DesktopColors.dangerDark,
                 ),
-              TranslationState.running when waiting => const DesktopBadge(
-                '표시 대기',
+              TranslationState.running when waiting != null => DesktopBadge(
+                waiting!,
               ),
               TranslationState.running
                   when mode.usesScreen && !session.overlayVisible =>
