@@ -27,6 +27,10 @@ a.btn:hover{transform:translateY(-3px)}
 </style>
 </head>
 <body>
+<script>
+/* 움직임 줄이기를 켰거나 오래된 브라우저면 film을 붙이지 않아요. 그러면 멈춘 화면과 설명이 나와요. */
+if (!matchMedia('(prefers-reduced-motion:reduce)').matches && 'IntersectionObserver' in window && CSS.supports('height', '1svh') && CSS.supports('translate', '1px')) document.documentElement.className = 'film';
+</script>
 
 <style>
 header{position:sticky;top:0;z-index:9;color:#fff;margin-bottom:-68px;background:linear-gradient(90deg,#1c0a5ce6,#3a17a8e6);backdrop-filter:blur(14px)}
@@ -38,88 +42,134 @@ header .btn{min-height:44px;font-size:17px;padding:6px 20px;border-radius:15px;b
 </style>
 <header><div class="in">
   <a class="logo" href="#top"><img src="logo.png" alt="">ALBINO</a>
-  <nav aria-label="메뉴"><a href="#features">기능</a><a href="#install">설치 방법</a><a href="#faq">질문</a></nav>
+  <nav aria-label="메뉴"><a href="#features-still" id="tofeat">기능</a><a href="#install">설치 방법</a><a href="#faq">질문</a></nav>
   <a class="btn main" href="#download">다운로드</a>
 </div></header>
 
 <style>
-.hero{color:#fff;overflow:hidden;padding-top:clamp(116px,12vw,164px);padding-bottom:clamp(260px,25vw,330px);background:radial-gradient(720px 520px at 78% 330px,#ff8fd070,#ff8fd000 70%),radial-gradient(620px 460px at 8% 60px,#3f7bff66,#3f7bff00 70%),linear-gradient(180deg,#190850 0,#3d18bd 34%,#6a32e6 calc(100% - 380px),#b257e2 calc(100% - 230px),#f58fbd calc(100% - 130px),#ffc79c 100%)}
-.hero .in{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(84px,11vw,100px)}
-.hero h1{font-size:clamp(34px,9vw,58px);line-height:1.15;text-shadow:0 4px 30px #1a085066}
-.hero p{font-size:clamp(17px,1.7vw,20px);margin-top:20px;max-width:32em}
-.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}.hero small{display:block;margin-top:16px;font-size:15px}
-.sky i{position:absolute;fill:#fff;animation:twinkle 4s ease-in-out infinite}.sky svg{display:block;width:100%}
-.hills{position:absolute;left:0;bottom:-1px;width:100%;height:clamp(200px,20vw,300px);display:block}.ground{fill:var(--bg)}
-.demo{position:relative;margin:0;container-type:inline-size}
-.win{position:relative;border-radius:24px;padding:0 9px 9px;background:linear-gradient(160deg,#ffffff8c,#ffffff2e);box-shadow:0 34px 80px #14053f99,inset 0 1px 0 #fffc}
-.win::before{content:"";display:block;height:36px;background:radial-gradient(circle 6px at 18px 50%,#ff6b7d 92%,#0000),radial-gradient(circle 6px at 38px 50%,#ffcf4a 92%,#0000),radial-gradient(circle 6px at 58px 50%,#4fd694 92%,#0000)}
-.game{position:relative;border-radius:17px;overflow:hidden;aspect-ratio:16/10.4;background:#2a2036}
-.game>img{width:100%;height:100%;object-fit:cover;object-position:60% 40%}
-.dlg{position:absolute;left:4%;right:4%;bottom:5%;height:36%}
-.dlg>div{position:absolute;inset:0;border-radius:14px;padding:3.6cqw 5cqw;font:500 clamp(15px,4.2cqw,27px)/1.55 "Noto Sans KR",sans-serif;display:flex;flex-direction:column;justify-content:center}
-.dlg b{font-size:.78em;font-weight:700;margin-bottom:.15em}
-.en{background:#0b0a10e0;border:2px solid #d6c496;color:#f3efe3}.en b{color:#f0d68c}
-.ko{background:linear-gradient(120deg,#160c3d,#3a1a86);border:2px solid #d3c5ff;color:#fff;clip-path:inset(0 calc(100% - var(--k)*100%) 0 0)}.ko b{color:#ffc4e3}
-.bar{position:absolute;top:0;bottom:0;left:calc(var(--k)*100%);width:44px;margin-left:-42px;background:linear-gradient(90deg,#ff9ed800,#ffd1ef);border-right:3px solid #fff}
-.ch{position:absolute;width:28cqw;max-width:210px;left:calc(5% + var(--k)*90%);bottom:39.5%;transform:translateX(calc(-22% - var(--k)*56%));pointer-events:none;filter:drop-shadow(0 10px 14px #0006)}
-.demo input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
-.demo:has(:focus-visible) .win{outline:3px solid var(--star);outline-offset:4px}
-.demo figcaption{position:relative;margin-top:16px;font-size:15px;text-align:center}
-@media(max-width:899px){.sky i:nth-child(n+4):not(:nth-child(7)),.sky i:nth-child(2){display:none}}
-@media(min-width:900px){.hero .in{grid-template-columns:minmax(0,.86fr) minmax(0,1fr);gap:56px;align-items:center}.hero h1{font-size:clamp(40px,4.7vw,60px)}}
+/* ── 스크롤로 재생되는 첫 장면 ── */
+.reel{position:relative;color:#fff;background:#190850}
+.film .reel{height:760svh}
+.stage{position:relative;overflow:hidden;min-height:100svh;background:linear-gradient(180deg,#190850 0,#3d18bd 38%,#6a32e6 60%,#b257e2 78%,#f58fbd 91%,#ffc79c 100%)}
+.film .stage{position:sticky;top:0;height:100svh;min-height:0;contain:paint}
+.stage>*{position:absolute}
+.glow{inset:0;background:radial-gradient(60vw 60vh at 50% 62%,#ff8fd08c,#ff8fd000 70%)}
+.night{inset:0;background:radial-gradient(90vw 80vh at 50% 50%,#3b1c9e,#12053a 75%);opacity:0}
+.sky i{position:absolute;fill:#fff;animation:twinkle 4s ease-in-out infinite}.sky svg{display:block;width:100%}.stage .sky{inset:0}
+.hills{left:0;bottom:-1px;width:100%;height:clamp(150px,20vw,300px)}.ground{fill:#1c0a5c}
+.words{inset:0;display:none;flex-direction:column;justify-content:space-evenly;opacity:0;font:400 clamp(52px,11vw,150px)/1 Jua,sans-serif;color:#fff;white-space:nowrap}
+.film .words{display:flex}.words div{opacity:.13;will-change:transform}.words div:nth-child(even){color:#ffb6de;opacity:.17}
+.intro{z-index:3;left:0;right:0;top:0;padding:clamp(96px,14svh,150px) max(5vw,18px) 0;text-align:center;display:grid;justify-items:center}
+.intro h1{font-size:clamp(38px,5.4vw,76px);line-height:1.13;text-wrap:balance;text-shadow:0 4px 30px #1a085088}
+.intro p{font-size:clamp(16px,1.5vw,20px);margin-top:16px;max-width:36em;text-wrap:balance}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px;justify-content:center}.intro small{margin-top:12px;font-size:15px}
+#lap{left:50%;top:50%;transform-origin:0 0;z-index:2;display:none;will-change:transform}.film #lap{display:block}
+.film .fb{display:none!important}
+.stage .fb{position:relative;z-index:2;display:block;width:min(900px,130vw);max-width:none;margin:0 50% -4vw;translate:-50% 0}
+html:not(.film) .intro{position:relative}
+.world,.cap,.dlg,.sel,.sign,.bars,.subs,#alb,.hint{visibility:hidden}
+.world{left:0;top:0;width:1600px;height:1000px;transform-origin:0 0;overflow:hidden;z-index:2;background:#4a3a72;will-change:transform}
+.world img{position:absolute;inset:0;width:100%;height:100%;max-width:none;transform-origin:52% 42%;will-change:transform}
+.shade{inset:0;z-index:3;pointer-events:none;opacity:0;background:linear-gradient(180deg,#12053ad9 0,#12053a73 24%,#12053a00 46%,#12053a00 60%,#12053a80 100%)}
+.cap{z-index:6;left:0;right:0;top:clamp(88px,12.5svh,130px);padding:0 max(5vw,18px);text-align:center;will-change:transform,opacity}
+.cap h2{font-size:clamp(31px,5vw,66px);text-shadow:0 4px 26px #0f0433b3}.cap p{margin:14px auto 0;max-width:33em;font-size:clamp(16px,1.5vw,20px);text-wrap:balance;text-shadow:0 1px 12px #0f0433}
+.dlg,.sel{--w:min(920px,calc(100vw - 48px));left:50%;bottom:clamp(40px,8svh,84px);width:var(--w);margin-left:calc(var(--w)/-2);height:clamp(132px,23svh,200px)}
+.dlg{z-index:5}.dlg>div{position:absolute;inset:0;border-radius:20px;padding:0 clamp(20px,4vw,52px);display:flex;flex-direction:column;justify-content:center;font:500 clamp(18px,2.7vw,33px)/1.45 "Noto Sans KR",sans-serif}
+.dlg b{font-size:.74em;margin-bottom:.2em}.dlg .l2{opacity:0}
+.dlg .l1,.dlg .l2{grid-area:1/1}.dlg span{display:grid}
+.en{background:#0b0a10eb;box-shadow:inset 0 0 0 2px #d6c496,0 24px 60px #0008;color:#f3efe3}.en b{color:#f0d68c}
+.ko{background:linear-gradient(120deg,#1c0f4d,#5225c4);box-shadow:inset 0 0 0 2px #d9ccff;color:#fff}.ko b{color:#ffc4e3}
+.beam{position:absolute;top:-10px;bottom:-10px;width:90px;margin-left:-86px;border-right:4px solid #fff;border-radius:6px;background:linear-gradient(90deg,#ff9ed800,#ffd1efb3);opacity:0}
+#alb{z-index:7;left:0;top:0;will-change:transform}
+.sel{z-index:5;pointer-events:none}.sel i{position:absolute;left:-14px;top:-14px;border:3px dashed #ffd84d;border-radius:26px;box-shadow:0 0 0 200vmax #0c0329b3}
+.sel em{position:absolute;right:-10px;bottom:-16px;translate:0 100%;font:700 15px/1 "Noto Sans KR",sans-serif;background:#ffd84d;color:#2a1260;border-radius:9px;padding:8px 11px;white-space:nowrap}
+.sel svg{position:absolute;right:-26px;bottom:-34px;width:34px;fill:#fff;stroke:#1a0850;stroke-width:1.5}
+.sign{z-index:4;right:max(6vw,18px);top:46svh;background:#0b0a10d9;box-shadow:inset 0 0 0 2px #d6c496;color:#f0d68c;border-radius:12px;padding:9px 18px;font-weight:700;font-size:clamp(14px,1.6vw,20px)}
+.bars{inset:0;z-index:4;pointer-events:none}.bars i{position:absolute;left:0;right:0;height:calc(var(--h)*1%);background:#07021c}.bars i:last-child{bottom:0}
+.subs{z-index:6;left:0;right:0;bottom:clamp(26px,4svh,50px);text-align:center;padding:0 18px;font-weight:700}
+.subs p{line-height:1.35}.subs .se{font-size:clamp(16px,2vw,24px);color:#d8cdf5}.subs .sk{font-size:clamp(25px,4vw,50px);color:#ffe27a;font-family:Jua,sans-serif;font-weight:400;margin-top:6px}
+.subs span{display:inline-block;white-space:pre;will-change:transform}
+.wave{display:flex;gap:5px;justify-content:center;align-items:center;height:52px;margin-bottom:12px}.wave i{width:6px;height:100%;border-radius:6px;background:linear-gradient(#ffd84d,#ff6fae)}
+@media(max-width:899px){.stage .sky i:nth-child(n+4):not(:nth-child(7)),.stage .sky i:nth-child(2){display:none}}
+.hint{z-index:4;right:max(5vw,18px);bottom:26px;font-weight:700;font-size:15px;display:grid;justify-items:center;gap:6px;background:#190850d9;border-radius:16px;padding:9px 18px 12px}.hint::after{content:"";width:13px;height:13px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg);animation:nod 1.6s ease-in-out infinite}
+@keyframes nod{50%{transform:translateY(7px) rotate(45deg)}}
+.mark{position:absolute;left:0}
+@keyframes rise{from{opacity:0;translate:0 44px}}
+.film .intro>*{animation:rise .9s cubic-bezier(.2,.7,.2,1) both}.film .intro>:nth-child(n+2){animation-delay:.14s}
 </style>
 <main id="top">
-<section class="band hero"><div class="sky" aria-hidden="true"><i style="left:4%;top:120px;width:14px;animation-delay:0s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:13%;top:330px;width:9px;animation-delay:-1s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:29%;top:96px;width:10px;animation-delay:-2s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:43%;top:250px;width:16px;animation-delay:-3s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:50%;top:110px;width:9px;animation-delay:-1.5s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:71%;top:86px;width:12px;animation-delay:-0.6s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:88%;top:104px;width:18px;animation-delay:-2.4s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:96%;top:300px;width:11px;animation-delay:-1.1s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:37%;top:470px;width:8px;animation-delay:-2.9s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i></div><svg class="hills" viewBox="0 0 1600 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="h1" x2="0" y2="1"><stop stop-color="#b768d6"/><stop offset="1" stop-color="#f3a3bd"/></linearGradient><linearGradient id="h2" x2="0" y2="1"><stop stop-color="#7436c9"/><stop offset="1" stop-color="#c266c9"/></linearGradient><linearGradient id="h3" x2="0" y2="1"><stop stop-color="#33137f"/><stop offset="1" stop-color="#6a2fbd"/></linearGradient></defs><path fill="url(#h1)" d="M0 240L0 108L73 94L145 104L218 83L291 102L364 63L436 142L509 61L582 126L655 72L727 118L800 74L873 106L945 89L1018 102L1091 62L1164 99L1236 64L1309 116L1382 92L1455 115L1527 57L1600 109L1600 240Z"/><path fill="url(#h2)" d="M0 240L0 137C67 137 67 130 133 130C200 130 200 148 267 148C333 148 333 163 400 163C467 163 467 144 533 144C600 144 600 127 667 127C733 127 733 140 800 140C867 140 867 145 933 145C1000 145 1000 119 1067 119C1133 119 1133 124 1200 124C1267 124 1267 154 1333 154C1400 154 1400 147 1467 147C1533 147 1533 138 1600 138V240ZM1587 117l3 10h-1l3 8h-1l3 9h-13l3 -9h-1l3 -8h-1zM992 105l4 13h-2l4 11h-1l4 12h-17l4 -12h-1l4 -11h-2zM1057 91l4 13h-2l3 10h-1l3 12h-16l3 -12h-1l3 -10h-2zM1106 88l5 14h-2l4 11h-2l4 13h-18l4 -13h-2l4 -11h-2zM1040 80l6 18h-2l5 14h-2l5 16h-22l5 -16h-2l5 -14h-2zM930 121l4 11h-1l3 9h-1l3 10h-14l3 -10h-1l3 -9h-1zM103 89l6 19h-2l5 15h-2l5 17h-23l5 -17h-2l5 -15h-2zM782 115l4 12h-1l3 9h-1l3 10h-14l3 -10h-1l3 -9h-1zM1514 110l5 15h-2l4 12h-2l4 14h-19l4 -14h-2l4 -12h-2zM1166 82l6 18h-2l5 14h-2l5 16h-22l5 -16h-2l5 -14h-2zM457 127l4 13h-2l3 10h-1l3 12h-16l3 -12h-1l3 -10h-2zM1405 127l4 11h-1l3 9h-1l3 10h-14l3 -10h-1l3 -9h-1zM1223 104l3 11h-1l3 9h-1l3 10h-13l3 -10h-1l3 -9h-1zM1104 83l5 16h-2l4 13h-2l4 15h-20l4 -15h-2l4 -13h-2zM1520 103l6 18h-2l5 14h-2l5 16h-22l5 -16h-2l5 -14h-2zM806 115l4 12h-1l3 9h-1l3 10h-15l3 -10h-1l3 -9h-1zM240 113l5 15h-2l4 12h-2l4 13h-18l4 -13h-2l4 -12h-2zM816 119l3 11h-1l3 8h-1l3 9h-13l3 -9h-1l3 -8h-1zM1445 115l5 15h-2l4 11h-2l4 13h-18l4 -13h-2l4 -11h-2zM1122 95l4 12h-1l3 9h-1l3 11h-15l3 -11h-1l3 -9h-1zM390 142l3 10h-1l3 8h-1l3 9h-12l3 -9h-1l3 -8h-1zM549 116l4 12h-1l3 10h-1l3 11h-15l3 -11h-1l3 -10h-1zM677 98l4 13h-2l4 11h-1l4 12h-17l4 -12h-1l4 -11h-2zM1335 113l6 18h-2l5 14h-2l5 16h-22l5 -16h-2l5 -14h-2zM280 119l4 13h-2l4 11h-1l4 12h-17l4 -12h-1l4 -11h-2zM266 112l5 16h-2l4 13h-2l4 14h-20l4 -14h-2l4 -13h-2zM1560 115l4 12h-1l3 9h-1l3 10h-15l3 -10h-1l3 -9h-1zM1226 100l4 13h-1l3 10h-1l3 11h-16l3 -11h-1l3 -10h-1zM21 98l5 17h-2l4 13h-2l4 15h-21l4 -15h-2l4 -13h-2zM547 119l4 11h-1l3 9h-1l3 10h-14l3 -10h-1l3 -9h-1zM697 103l4 12h-1l3 9h-1l3 11h-15l3 -11h-1l3 -9h-1zM656 97l4 14h-2l4 11h-1l4 12h-17l4 -12h-1l4 -11h-2zM669 93l5 15h-2l4 12h-2l4 14h-19l4 -14h-2l4 -12h-2zM462 132l3 11h-1l3 8h-1l3 10h-13l3 -10h-1l3 -8h-1zM136 108l3 11h-1l3 9h-1l3 10h-13l3 -10h-1l3 -9h-1zM834 112l4 13h-2l3 10h-1l3 12h-16l3 -12h-1l3 -10h-2zM1292 115l5 14h-2l4 11h-2l4 13h-18l4 -13h-2l4 -11h-2zM1133 78l6 19h-2l5 15h-2l5 17h-23l5 -17h-2l5 -15h-2zM101 111l3 10h-1l3 8h-1l3 9h-12l3 -9h-1l3 -8h-1zM225 115l4 13h-2l4 11h-1l4 12h-17l4 -12h-1l4 -11h-2zM918 107l5 17h-2l4 13h-2l4 15h-21l4 -15h-2l4 -13h-2zM562 98l6 19h-2l5 15h-2l5 17h-23l5 -17h-2l5 -15h-2zM5 97l6 18h-2l5 14h-2l5 16h-22l5 -16h-2l5 -14h-2zM336 115l6 18h-2l5 14h-2l5 16h-22l5 -16h-2l5 -14h-2zM53 92l6 19h-2l5 15h-2l5 17h-23l5 -17h-2l5 -15h-2zM1215 81l6 19h-2l5 15h-2l5 17h-23l5 -17h-2l5 -15h-2z"/><path fill="url(#h3)" d="M0 240L0 165C80 165 80 177 160 177C240 177 240 182 320 182C400 182 400 170 480 170C560 170 560 172 640 172C720 172 720 193 800 193C880 193 880 186 960 186C1040 186 1040 175 1120 175C1200 175 1200 183 1280 183C1360 183 1360 189 1440 189C1520 189 1520 177 1600 177V240ZM928 140l6 20h-2l5 16h-2l5 18h-25l5 -18h-2l5 -16h-2zM1552 120l8 25h-3l7 20h-3l7 22h-31l7 -22h-3l7 -20h-3zM133 109l9 28h-3l7 22h-3l7 25h-34l7 -25h-3l7 -22h-3zM796 132l8 25h-3l7 20h-3l7 23h-31l7 -23h-3l7 -20h-3zM247 136l6 19h-2l5 15h-2l5 17h-24l5 -17h-2l5 -15h-2zM929 127l8 25h-3l7 20h-3l7 22h-31l7 -22h-3l7 -20h-3zM202 119l8 25h-3l7 20h-3l7 22h-31l7 -22h-3l7 -20h-3zM1161 104l9 30h-3l8 24h-3l8 27h-37l8 -27h-3l8 -24h-3zM754 132l8 24h-3l6 19h-3l6 21h-30l6 -21h-3l6 -19h-3zM577 123l7 21h-2l5 16h-2l5 19h-26l5 -19h-2l5 -16h-2zM316 122l8 25h-3l7 20h-3l7 22h-31l7 -22h-3l7 -20h-3zM173 104l9 30h-3l8 24h-3l8 27h-37l8 -27h-3l8 -24h-3zM1133 108l9 28h-3l7 22h-3l7 25h-35l7 -25h-3l7 -22h-3zM36 112l7 23h-3l6 18h-2l6 21h-29l6 -21h-2l6 -18h-3zM692 135l6 18h-2l5 15h-2l5 16h-23l5 -16h-2l5 -15h-2zM1548 106l10 31h-4l8 24h-3l8 27h-38l8 -27h-3l8 -24h-4zM804 121l9 30h-3l8 23h-3l8 26h-37l8 -26h-3l8 -23h-3zM321 133l7 21h-2l6 17h-2l6 19h-26l6 -19h-2l6 -17h-2zM841 118l10 30h-4l8 24h-3l8 27h-38l8 -27h-3l8 -24h-4zM1036 143l5 17h-2l4 13h-2l4 15h-21l4 -15h-2l4 -13h-2zM981 104l11 33h-4l9 26h-4l9 30h-41l9 -30h-4l9 -26h-4zM1189 96l11 34h-4l9 27h-4l9 30h-42l9 -30h-4l9 -27h-4zM1571 129l7 21h-2l5 16h-2l5 19h-26l5 -19h-2l5 -16h-2zM474 106l8 27h-3l7 21h-3l7 24h-33l7 -24h-3l7 -21h-3zM1563 123l7 23h-3l6 19h-2l6 21h-29l6 -21h-2l6 -19h-3zM1506 106l10 32h-4l8 25h-3l8 29h-40l8 -29h-3l8 -25h-4zM826 124l9 28h-3l7 22h-3l7 25h-35l7 -25h-3l7 -22h-3zM1531 106l10 31h-4l8 24h-3l8 28h-39l8 -28h-3l8 -24h-4zM473 92l10 32h-4l8 25h-3l8 29h-40l8 -29h-3l8 -25h-4zM313 126l7 23h-3l6 19h-2l6 21h-29l6 -21h-2l6 -19h-3zM1534 103l10 32h-4l8 25h-3l8 29h-40l8 -29h-3l8 -25h-4zM499 119l7 22h-3l6 17h-2l6 20h-27l6 -20h-2l6 -17h-3zM981 107l10 32h-4l8 25h-3l8 29h-40l8 -29h-3l8 -25h-4zM1095 93l11 34h-4l9 27h-4l9 30h-42l9 -30h-4l9 -27h-4zM1165 99l10 32h-4l8 25h-3l8 28h-39l8 -28h-3l8 -25h-4zM968 131l7 23h-3l6 18h-2l6 21h-29l6 -21h-2l6 -18h-3zM684 115l8 26h-3l7 20h-3l7 23h-32l7 -23h-3l7 -20h-3zM846 113l10 32h-4l8 25h-3l8 29h-40l8 -29h-3l8 -25h-4zM430 132l6 18h-2l5 14h-2l5 16h-22l5 -16h-2l5 -14h-2zM1173 126l7 22h-3l6 17h-2l6 19h-27l6 -19h-2l6 -17h-3z"/><path class="ground" d="M0 240L0 215C57 215 57 206 114 206C171 206 171 215 229 215C286 215 286 231 343 231C400 231 400 218 457 218C514 218 514 212 571 212C629 212 629 222 686 222C743 222 743 218 800 218C857 218 857 207 914 207C971 207 971 205 1029 205C1086 205 1086 215 1143 215C1200 215 1200 219 1257 219C1314 219 1314 212 1371 212C1429 212 1429 218 1486 218C1543 218 1543 231 1600 231V240Z"/></svg><div class="in">
-  <div>
+<section class="reel" id="reel"><i class="mark" id="scene"></i><div class="stage" id="stage">
+  <div class="glow" aria-hidden="true"></div>
+  <div class="sky" aria-hidden="true"><i style="left:4%;top:120px;width:14px;animation-delay:0s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:13%;top:330px;width:9px;animation-delay:-1s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:29%;top:96px;width:10px;animation-delay:-2s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:43%;top:250px;width:16px;animation-delay:-3s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:50%;top:110px;width:9px;animation-delay:-1.5s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:71%;top:86px;width:12px;animation-delay:-0.6s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:88%;top:104px;width:18px;animation-delay:-2.4s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:96%;top:300px;width:11px;animation-delay:-1.1s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:37%;top:470px;width:8px;animation-delay:-2.9s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i></div>
+  <svg class="hills" viewBox="0 0 1600 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="h1" x2="0" y2="1"><stop stop-color="#b768d6"/><stop offset="1" stop-color="#f3a3bd"/></linearGradient><linearGradient id="h2" x2="0" y2="1"><stop stop-color="#7436c9"/><stop offset="1" stop-color="#c266c9"/></linearGradient><linearGradient id="h3" x2="0" y2="1"><stop stop-color="#33137f"/><stop offset="1" stop-color="#6a2fbd"/></linearGradient></defs><path fill="url(#h1)" d="M0 240L0 108L73 94L145 104L218 83L291 102L364 63L436 142L509 61L582 126L655 72L727 118L800 74L873 106L945 89L1018 102L1091 62L1164 99L1236 64L1309 116L1382 92L1455 115L1527 57L1600 109L1600 240Z"/><path fill="url(#h2)" d="M0 240L0 137C67 137 67 130 133 130C200 130 200 148 267 148C333 148 333 163 400 163C467 163 467 144 533 144C600 144 600 127 667 127C733 127 733 140 800 140C867 140 867 145 933 145C1000 145 1000 119 1067 119C1133 119 1133 124 1200 124C1267 124 1267 154 1333 154C1400 154 1400 147 1467 147C1533 147 1533 138 1600 138V240ZM1587 117l3 10h-1l3 8h-1l3 9h-13l3 -9h-1l3 -8h-1zM992 105l4 13h-2l4 11h-1l4 12h-17l4 -12h-1l4 -11h-2zM1057 91l4 13h-2l3 10h-1l3 12h-16l3 -12h-1l3 -10h-2zM1106 88l5 14h-2l4 11h-2l4 13h-18l4 -13h-2l4 -11h-2zM1040 80l6 18h-2l5 14h-2l5 16h-22l5 -16h-2l5 -14h-2zM930 121l4 11h-1l3 9h-1l3 10h-14l3 -10h-1l3 -9h-1zM103 89l6 19h-2l5 15h-2l5 17h-23l5 -17h-2l5 -15h-2zM782 115l4 12h-1l3 9h-1l3 10h-14l3 -10h-1l3 -9h-1zM1514 110l5 15h-2l4 12h-2l4 14h-19l4 -14h-2l4 -12h-2zM1166 82l6 18h-2l5 14h-2l5 16h-22l5 -16h-2l5 -14h-2zM457 127l4 13h-2l3 10h-1l3 12h-16l3 -12h-1l3 -10h-2zM1405 127l4 11h-1l3 9h-1l3 10h-14l3 -10h-1l3 -9h-1zM1223 104l3 11h-1l3 9h-1l3 10h-13l3 -10h-1l3 -9h-1zM1104 83l5 16h-2l4 13h-2l4 15h-20l4 -15h-2l4 -13h-2zM1520 103l6 18h-2l5 14h-2l5 16h-22l5 -16h-2l5 -14h-2zM806 115l4 12h-1l3 9h-1l3 10h-15l3 -10h-1l3 -9h-1zM240 113l5 15h-2l4 12h-2l4 13h-18l4 -13h-2l4 -12h-2zM816 119l3 11h-1l3 8h-1l3 9h-13l3 -9h-1l3 -8h-1zM1445 115l5 15h-2l4 11h-2l4 13h-18l4 -13h-2l4 -11h-2zM1122 95l4 12h-1l3 9h-1l3 11h-15l3 -11h-1l3 -9h-1zM390 142l3 10h-1l3 8h-1l3 9h-12l3 -9h-1l3 -8h-1zM549 116l4 12h-1l3 10h-1l3 11h-15l3 -11h-1l3 -10h-1zM677 98l4 13h-2l4 11h-1l4 12h-17l4 -12h-1l4 -11h-2zM1335 113l6 18h-2l5 14h-2l5 16h-22l5 -16h-2l5 -14h-2zM280 119l4 13h-2l4 11h-1l4 12h-17l4 -12h-1l4 -11h-2zM266 112l5 16h-2l4 13h-2l4 14h-20l4 -14h-2l4 -13h-2zM1560 115l4 12h-1l3 9h-1l3 10h-15l3 -10h-1l3 -9h-1zM1226 100l4 13h-1l3 10h-1l3 11h-16l3 -11h-1l3 -10h-1zM21 98l5 17h-2l4 13h-2l4 15h-21l4 -15h-2l4 -13h-2zM547 119l4 11h-1l3 9h-1l3 10h-14l3 -10h-1l3 -9h-1zM697 103l4 12h-1l3 9h-1l3 11h-15l3 -11h-1l3 -9h-1zM656 97l4 14h-2l4 11h-1l4 12h-17l4 -12h-1l4 -11h-2zM669 93l5 15h-2l4 12h-2l4 14h-19l4 -14h-2l4 -12h-2zM462 132l3 11h-1l3 8h-1l3 10h-13l3 -10h-1l3 -8h-1zM136 108l3 11h-1l3 9h-1l3 10h-13l3 -10h-1l3 -9h-1zM834 112l4 13h-2l3 10h-1l3 12h-16l3 -12h-1l3 -10h-2zM1292 115l5 14h-2l4 11h-2l4 13h-18l4 -13h-2l4 -11h-2zM1133 78l6 19h-2l5 15h-2l5 17h-23l5 -17h-2l5 -15h-2zM101 111l3 10h-1l3 8h-1l3 9h-12l3 -9h-1l3 -8h-1zM225 115l4 13h-2l4 11h-1l4 12h-17l4 -12h-1l4 -11h-2zM918 107l5 17h-2l4 13h-2l4 15h-21l4 -15h-2l4 -13h-2zM562 98l6 19h-2l5 15h-2l5 17h-23l5 -17h-2l5 -15h-2zM5 97l6 18h-2l5 14h-2l5 16h-22l5 -16h-2l5 -14h-2zM336 115l6 18h-2l5 14h-2l5 16h-22l5 -16h-2l5 -14h-2zM53 92l6 19h-2l5 15h-2l5 17h-23l5 -17h-2l5 -15h-2zM1215 81l6 19h-2l5 15h-2l5 17h-23l5 -17h-2l5 -15h-2z"/><path fill="url(#h3)" d="M0 240L0 165C80 165 80 177 160 177C240 177 240 182 320 182C400 182 400 170 480 170C560 170 560 172 640 172C720 172 720 193 800 193C880 193 880 186 960 186C1040 186 1040 175 1120 175C1200 175 1200 183 1280 183C1360 183 1360 189 1440 189C1520 189 1520 177 1600 177V240ZM928 140l6 20h-2l5 16h-2l5 18h-25l5 -18h-2l5 -16h-2zM1552 120l8 25h-3l7 20h-3l7 22h-31l7 -22h-3l7 -20h-3zM133 109l9 28h-3l7 22h-3l7 25h-34l7 -25h-3l7 -22h-3zM796 132l8 25h-3l7 20h-3l7 23h-31l7 -23h-3l7 -20h-3zM247 136l6 19h-2l5 15h-2l5 17h-24l5 -17h-2l5 -15h-2zM929 127l8 25h-3l7 20h-3l7 22h-31l7 -22h-3l7 -20h-3zM202 119l8 25h-3l7 20h-3l7 22h-31l7 -22h-3l7 -20h-3zM1161 104l9 30h-3l8 24h-3l8 27h-37l8 -27h-3l8 -24h-3zM754 132l8 24h-3l6 19h-3l6 21h-30l6 -21h-3l6 -19h-3zM577 123l7 21h-2l5 16h-2l5 19h-26l5 -19h-2l5 -16h-2zM316 122l8 25h-3l7 20h-3l7 22h-31l7 -22h-3l7 -20h-3zM173 104l9 30h-3l8 24h-3l8 27h-37l8 -27h-3l8 -24h-3zM1133 108l9 28h-3l7 22h-3l7 25h-35l7 -25h-3l7 -22h-3zM36 112l7 23h-3l6 18h-2l6 21h-29l6 -21h-2l6 -18h-3zM692 135l6 18h-2l5 15h-2l5 16h-23l5 -16h-2l5 -15h-2zM1548 106l10 31h-4l8 24h-3l8 27h-38l8 -27h-3l8 -24h-4zM804 121l9 30h-3l8 23h-3l8 26h-37l8 -26h-3l8 -23h-3zM321 133l7 21h-2l6 17h-2l6 19h-26l6 -19h-2l6 -17h-2zM841 118l10 30h-4l8 24h-3l8 27h-38l8 -27h-3l8 -24h-4zM1036 143l5 17h-2l4 13h-2l4 15h-21l4 -15h-2l4 -13h-2zM981 104l11 33h-4l9 26h-4l9 30h-41l9 -30h-4l9 -26h-4zM1189 96l11 34h-4l9 27h-4l9 30h-42l9 -30h-4l9 -27h-4zM1571 129l7 21h-2l5 16h-2l5 19h-26l5 -19h-2l5 -16h-2zM474 106l8 27h-3l7 21h-3l7 24h-33l7 -24h-3l7 -21h-3zM1563 123l7 23h-3l6 19h-2l6 21h-29l6 -21h-2l6 -19h-3zM1506 106l10 32h-4l8 25h-3l8 29h-40l8 -29h-3l8 -25h-4zM826 124l9 28h-3l7 22h-3l7 25h-35l7 -25h-3l7 -22h-3zM1531 106l10 31h-4l8 24h-3l8 28h-39l8 -28h-3l8 -24h-4zM473 92l10 32h-4l8 25h-3l8 29h-40l8 -29h-3l8 -25h-4zM313 126l7 23h-3l6 19h-2l6 21h-29l6 -21h-2l6 -19h-3zM1534 103l10 32h-4l8 25h-3l8 29h-40l8 -29h-3l8 -25h-4zM499 119l7 22h-3l6 17h-2l6 20h-27l6 -20h-2l6 -17h-3zM981 107l10 32h-4l8 25h-3l8 29h-40l8 -29h-3l8 -25h-4zM1095 93l11 34h-4l9 27h-4l9 30h-42l9 -30h-4l9 -27h-4zM1165 99l10 32h-4l8 25h-3l8 28h-39l8 -28h-3l8 -25h-4zM968 131l7 23h-3l6 18h-2l6 21h-29l6 -21h-2l6 -18h-3zM684 115l8 26h-3l7 20h-3l7 23h-32l7 -23h-3l7 -20h-3zM846 113l10 32h-4l8 25h-3l8 29h-40l8 -29h-3l8 -25h-4zM430 132l6 18h-2l5 14h-2l5 16h-22l5 -16h-2l5 -14h-2zM1173 126l7 22h-3l6 17h-2l6 19h-27l6 -19h-2l6 -17h-3z"/><path class="ground" d="M0 240L0 215C57 215 57 206 114 206C171 206 171 215 229 215C286 215 286 231 343 231C400 231 400 218 457 218C514 218 514 212 571 212C629 212 629 222 686 222C743 222 743 218 800 218C857 218 857 207 914 207C971 207 971 205 1029 205C1086 205 1086 215 1143 215C1200 215 1200 219 1257 219C1314 219 1314 212 1371 212C1429 212 1429 218 1486 218C1543 218 1543 231 1600 231V240Z"/></svg>
+  <div class="night" aria-hidden="true"></div>
+  <div class="words" lang="en" aria-hidden="true"><div>It’s dangerous to travel alone &nbsp; Take this map with you &nbsp; The old bridge has fallen &nbsp; It’s dangerous to travel alone &nbsp; Take this map with you &nbsp; The old bridge has fallen &nbsp; It’s dangerous to travel alone &nbsp; Take this map with you &nbsp; The old bridge has fallen</div><div>Settings &nbsp; New message &nbsp; Are you sure you want to quit? &nbsp; Loading &nbsp; Settings &nbsp; New message &nbsp; Are you sure you want to quit? &nbsp; Loading &nbsp; Settings &nbsp; New message &nbsp; Are you sure you want to quit? &nbsp; Loading</div><div>Press any key to continue &nbsp; Subtitles &nbsp; Chapter One &nbsp; Sign in &nbsp; Press any key to continue &nbsp; Subtitles &nbsp; Chapter One &nbsp; Sign in &nbsp; Press any key to continue &nbsp; Subtitles &nbsp; Chapter One &nbsp; Sign in</div><div>The gate opens at midnight &nbsp; Update available &nbsp; Follow the river north &nbsp; The gate opens at midnight &nbsp; Update available &nbsp; Follow the river north &nbsp; The gate opens at midnight &nbsp; Update available &nbsp; Follow the river north</div></div>
+  <div class="intro">
     <h1>영어로 된 화면,<br>알비노가 읽어 드려요</h1>
-    <p>영상, 웹, 프로그램 속 영어를 찾아서 원래 있던 자리에 한국어로 보여 주는 데스크톱 앱이에요. 복사하거나 창을 옮겨 다닐 필요가 없어요.</p>
+    <p>영상, 웹, 프로그램 속 영어를 찾아서 원래 있던 자리에 한국어로 보여 주는 데스크톱 앱이에요.</p>
     <div class="cta" id="cta"></div>
     <small>Windows 10·11, macOS 13 이상에서 쓸 수 있어요.</small>
   </div>
-  <figure class="demo" id="demo" style="--k:.5">
-    <div class="win"><div class="game"><img src="scene.jpg" alt="숲속 오두막 앞에서 노인이 말을 거는 장면" width="1280" height="720">
-      <div class="dlg">
-        <div class="en" lang="en"><b>Old Man</b><span>It's dangerous to travel alone.<br>Take this map with you.</span></div>
-        <div class="ko"><b>노인</b><span>혼자 다니면 위험하단다.<br>이 지도를 가져가렴.</span></div>
-        <i class="bar"></i>
-      </div>
-    </div><img class="ch" id="ch" src="read.webp" alt="" width="420" height="348"></div>
-    <input type="range" id="pass" min="0" max="100" value="50" aria-label="알비노를 움직여 번역 보기">
-    <figcaption>알비노를 옆으로 끌어 보세요. 지나간 자리가 한국어로 바뀌어요. (예시 화면)</figcaption>
-  </figure>
+  <img class="fb" src="lap/71.webp" alt="숲속 장면이 켜진 노트북" width="1440" height="810">
+  <canvas id="lap" aria-hidden="true"></canvas>
+  <div class="world" aria-hidden="true"><img src="w_far.webp" alt=""><img src="w_near.webp" alt=""><img src="w_man.webp" alt=""><img src="w_hero.webp" alt=""></div>
+  <div class="shade" aria-hidden="true"></div>
+  <div class="cap"><h2>글자가 있던 자리에 번역이 떠요</h2><p>간판, 메뉴, 대화창을 찾아 원래 위치에 한국어를 얹어요. 하던 일을 멈추지 않아도 돼요.</p></div>
+  <div class="cap"><h2>필요한 곳만 드래그해서 골라요</h2><p>창 하나, 모니터 전체, 드래그한 영역 중에서 고를 수 있어요. 나머지 화면은 건드리지 않아요.</p></div>
+  <div class="cap"><h2>영상 속 영어도 자막으로 봐요</h2><p>컴퓨터에서 나는 영어 소리를 듣고 한국어 자막을 영상 위에 띄워요.</p></div>
+  <div class="sign" lang="en" aria-hidden="true">Whisperwood Village</div>
+  <div class="dlg" aria-hidden="true">
+    <div class="en" lang="en"><b>Old Man</b><span><span class="l1">It’s dangerous to travel alone.<br>Take this map with you.</span><span class="l2">The old bridge has fallen.<br>Go through the forest.</span></span></div>
+    <div class="ko"><b>노인</b><span><span class="l1">혼자 다니면 위험하단다.<br>이 지도를 가져가렴.</span><span class="l2">낡은 다리가 무너졌단다.<br>숲길로 가렴.</span></span></div>
+    <i class="beam"></i>
+  </div>
+  <div class="sel" aria-hidden="true"><i><em></em><svg viewBox="0 0 24 24"><path d="M4 2l15 11-7 1.2 4 7-3 1.7-4-7.2-5 5z"/></svg></i></div>
+  <div class="bars" aria-hidden="true"><i></i><i></i></div>
+  <div class="subs" aria-hidden="true"><div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><p class="se" lang="en">They say the bridge fell last night.</p><p class="sk">어젯밤에 다리가 무너졌대.</p></div>
+  <canvas id="alb" aria-hidden="true"></canvas>
+  <div class="hint" aria-hidden="true">아래로 내려 보세요</div>
 </div></section>
 
 <style>
-.feat{padding-top:clamp(36px,4vw,60px)}.feat .in{display:grid;gap:24px}.feat h2{margin-bottom:18px;text-align:center}
+.feat .in{display:grid;gap:24px}.feat h2{margin-bottom:18px;text-align:center}
 .row{display:grid;gap:26px;align-items:center;border-radius:36px;padding:clamp(20px,3.4vw,44px);background:linear-gradient(120deg,var(--a),var(--b))}
-.row img{width:100%;border-radius:20px;box-shadow:0 22px 46px #2d0f7a47}
-.row h3{font-size:clamp(26px,3vw,34px)}.row p{margin-top:14px;font-size:18px;color:light-dark(#43355f,#d9cff2)}
-.r1{--a:light-dark(#dccfff,#2f1580);--b:light-dark(#ffd3e8,#6a2470)}
-.r2{--a:light-dark(#cfe2ff,#152f7c);--b:light-dark(#e3d2ff,#43208f)}
-.r3{--a:light-dark(#ffe0c4,#6b2f43);--b:light-dark(#ffcbe4,#591f73)}
+.row img{width:100%;border-radius:20px}.row h3{font-size:clamp(26px,3vw,34px)}.row p{margin-top:14px;font-size:18px}
+.r1{--a:light-dark(#dccfff,#2f1580);--b:light-dark(#ffd3e8,#6a2470)}.r2{--a:light-dark(#cfe2ff,#152f7c);--b:light-dark(#e3d2ff,#43208f)}.r3{--a:light-dark(#ffe0c4,#6b2f43);--b:light-dark(#ffcbe4,#591f73)}
 @media(min-width:800px){.row{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:52px}.r2>img{order:2}}
-.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:24px}
-.trio>div{background:var(--panel);border-radius:30px;padding:14px 14px 28px;box-shadow:0 14px 40px light-dark(#5a2ff01f,#0005)}
-.trio h3,.trio p{padding-inline:14px}.trio p{color:var(--soft);margin-top:8px}
-.pic{height:150px;border-radius:20px;margin-bottom:22px;display:flex;align-items:center;justify-content:center;gap:8px;color:#fff;background:var(--vivid)}
-.pic i{width:9px;border-radius:9px;background:linear-gradient(#fff,#ffd3ea);animation:bars 1.4s ease-in-out infinite}
-.p2{background:linear-gradient(135deg,#ff8a5c,#f0569b 55%,#8b45ef)}.p3{background:linear-gradient(135deg,#2f6bff,#7a45f2 60%,#d267e8)}
-.tv{position:relative;width:176px;height:104px;border-radius:14px;background:#1d0c4d;box-shadow:0 12px 26px #0004;font-size:13px;font-weight:700}
-.tv b{position:absolute;left:10px;top:10px;background:#e0244f;border-radius:7px;padding:1px 8px}.tv span{position:absolute;left:10px;right:10px;bottom:10px;background:#fff;color:#2a1260;border-radius:8px;text-align:center;padding:3px}
-.p3 span{background:#ffffff30;border-radius:12px;padding:8px 14px;font-weight:700}.p3 span:last-child{background:#fff;color:#4a1fd6}
-.note{font-size:14px;color:var(--soft);text-align:center;margin-top:8px}
+/* 옆으로 지나가는 기능 카드 */
+.gal{position:relative;padding:clamp(56px,7vw,96px) 0 20px}
+.gal h2{text-align:center;padding:0 18px}
+.film .gal{height:330svh;padding:0}
+.film .hold{position:sticky;top:0;height:100svh;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:clamp(18px,3.5svh,38px);padding-top:68px}
+.track{display:grid;gap:26px;padding:34px max(5vw,18px)}
+.film .track{display:flex;width:max-content;padding:0 max(9vw,18px);will-change:transform}
+.pan{position:relative;overflow:hidden;color:#fff;border-radius:44px;padding:clamp(24px,3.6vw,54px);background:linear-gradient(135deg,#4320c9,#8b3cf0 55%,#f0709f);min-height:380px;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:22px}
+.film .pan{width:min(82vw,1060px);height:min(66svh,620px);min-height:0}
+.g2{background:linear-gradient(135deg,#ff8a5c,#e8418d 50%,#6b2be0)}.g3{background:linear-gradient(135deg,#1c4fe0,#6a35ea 55%,#d267e8)}
+.pan h3{font-size:clamp(30px,4.2vw,54px)}.pan p{font-size:clamp(16px,1.6vw,21px);margin-top:10px;max-width:27em}
+.art{display:flex;align-items:center;justify-content:center;perspective:1100px;min-height:0}
+.eq{gap:clamp(3px,.7vw,10px);height:100%}.eq i{flex:1;max-width:22px;height:100%;border-radius:30px;background:linear-gradient(#fff,#ffc9e6);transform:scaleY(.4)}
+.air{position:relative;width:min(100%,calc(36svh*16/9));aspect-ratio:16/9;border-radius:26px;background:url(scene.jpg) center/cover;box-shadow:0 34px 70px #1a033d80,0 0 0 8px #ffffff40}
+.air b{position:absolute;left:5%;top:7%;background:#e0244f;border-radius:10px;padding:4px 14px;font-size:clamp(14px,1.6vw,20px)}
+.air span{position:absolute;left:8%;right:8%;bottom:8%;background:#fff;color:#2a1260;border-radius:14px;text-align:center;padding:.5em;font:400 clamp(17px,2.4vw,31px)/1.2 Jua,sans-serif}
+.dic{display:grid;gap:clamp(10px,2svh,20px)}.dic div{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:clamp(10px,2vw,26px);font:400 clamp(19px,3vw,38px)/1.1 Jua,sans-serif}
+.dic span{border-radius:18px;padding:.5em .8em;background:#ffffff2b;text-align:center;white-space:nowrap}@media(max-width:700px){.hint{right:50%;bottom:22px;translate:50% 0}.dic div{font-size:17px}.dic span{padding:.6em .5em}}.dic span:last-child{background:#fff;color:#3a16b8;transform-origin:0 50%}
+.gal .note{font-size:14px;color:var(--soft);text-align:center;padding:0 18px}
 </style>
-<section class="band feat" id="features"><div class="in">
+<section class="band feat fb" id="features-still"><div class="in">
   <h2>읽던 화면 그대로, 한국어로</h2>
   <div class="row r1"><img src="f_screen.webp" alt="마을 화면의 간판과 대화가 한국어로 바뀐 모습" width="684" height="460" loading="lazy"><div><h3>글자가 있던 자리에 번역이 떠요</h3><p>간판, 메뉴, 대화창을 찾아 원래 위치에 한국어를 얹어요. 마우스와 키보드는 아래 프로그램에 그대로 전달돼서 하던 일을 멈추지 않아도 돼요.</p></div></div>
   <div class="row r2"><img src="f_region.webp" alt="화면의 일부를 드래그해 번역할 영역을 고르는 모습" width="532" height="362" loading="lazy"><div><h3>필요한 곳만 드래그해서 골라요</h3><p>창 하나, 모니터 전체, 드래그한 영역 중에서 고를 수 있어요. 대사창만 고르면 나머지 화면은 건드리지 않아요.</p></div></div>
   <div class="row r3"><img src="f_video.webp" alt="영상 아래에 한국어 자막이 표시된 모습" width="908" height="446" loading="lazy"><div><h3>영상 속 영어도 자막으로 봐요</h3><p>컴퓨터에서 나는 영어 소리를 듣고 한국어 자막을 영상 위에 띄워요. 영어와 한국어를 함께 볼 수도 있어요.</p></div></div>
-  <div class="trio">
-    <div><div class="pic" aria-hidden="true"><i style="height:28px;animation-delay:0.00s"></i><i style="height:52px;animation-delay:-0.17s"></i><i style="height:84px;animation-delay:-0.34s"></i><i style="height:60px;animation-delay:-0.51s"></i><i style="height:96px;animation-delay:-0.68s"></i><i style="height:70px;animation-delay:-0.85s"></i><i style="height:44px;animation-delay:-1.02s"></i><i style="height:80px;animation-delay:-1.19s"></i><i style="height:54px;animation-delay:-1.36s"></i><i style="height:30px;animation-delay:-1.53s"></i></div><h3>소리로 듣기</h3><p>눈으로 읽기 바쁠 때는 번역문을 한국어 음성으로 읽어 줘요.</p></div>
-    <div><div class="pic p2" aria-hidden="true"><div class="tv"><b>방송 중</b><span>번역 자막</span></div></div><h3>방송하기</h3><p>번역 자막을 넣은 화면을 유튜브와 치지직으로 바로 내보내요.</p></div>
-    <div><div class="pic p3" aria-hidden="true"><span>Old Man</span>→<span>노인</span></div><h3>용어 사전</h3><p>캐릭터 이름이나 기술 용어를 등록하면 원하는 말로 번역해요.</p></div>
+</div></section>
+<section class="gal" id="gal"><div class="hold">
+  <h2 class="tr"><span class="k">이런 것도 할 수 있어요</span><span class="e" lang="en" aria-hidden="true">And there’s more</span></h2>
+  <div class="track" id="track">
+    <div class="pan"><div class="art eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div><h3>소리로 듣기</h3><p>눈으로 읽기 바쁠 때는 번역문을 한국어 음성으로 읽어 줘요.</p></div></div>
+    <div class="pan g2"><div class="art" aria-hidden="true"><div class="air"><b>방송 중</b><span>이 지도를 가져가렴</span></div></div><div><h3>방송하기</h3><p>번역 자막을 넣은 화면을 유튜브와 치지직으로 바로 내보내요.</p></div></div>
+    <div class="pan g3"><div class="art" aria-hidden="true"><div class="dic"><div><span lang="en">Old Man</span>→<span>노인</span></div><div><span lang="en">Whisperwood</span>→<span>속삭임 숲</span></div><div><span lang="en">Bridge</span>→<span>다리</span></div></div></div><div><h3>용어 사전</h3><p>캐릭터 이름이나 기술 용어를 등록하면 원하는 말로 번역해요.</p></div></div>
   </div>
-  <p class="note">기능 그림은 앱 디자인 화면이에요. 이 사이트의 캐릭터는 소개용 연출이고, 앱에서는 번역문이 바로 표시돼요.</p>
+  <p class="note">화면 속 장면과 캐릭터는 소개용 연출이에요. 앱에서는 번역문이 바로 표시돼요.</p>
 </div></section>
 
 <style>
@@ -132,8 +182,8 @@ header .btn{min-height:44px;font-size:17px;padding:6px 20px;border-radius:15px;b
 .dl .state{margin:24px auto 0;max-width:40em}
 </style>
 <section class="band dl" id="download"><div class="sky" aria-hidden="true"><i style="left:4%;top:120px;width:14px;animation-delay:0s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:13%;top:330px;width:9px;animation-delay:-1s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:29%;top:96px;width:10px;animation-delay:-2s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:43%;top:250px;width:16px;animation-delay:-3s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:50%;top:110px;width:9px;animation-delay:-1.5s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:71%;top:86px;width:12px;animation-delay:-0.6s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:88%;top:104px;width:18px;animation-delay:-2.4s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:96%;top:300px;width:11px;animation-delay:-1.1s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i><i style="left:37%;top:470px;width:8px;animation-delay:-2.9s"><svg viewBox="0 0 24 24"><path d="M12 0c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12z"/></svg></i></div><div class="in">
-  <h2>내 컴퓨터에 맞는 걸로 받으세요</h2>
-  <div class="show"><img src="duo.webp" alt="알비노가 켜진 Windows 노트북과 맥 노트북" width="1500" height="720" loading="lazy"><img class="mas" src="happy.webp" alt="" width="420" height="420" loading="lazy"></div>
+  <h2 class="tr"><span class="k">내 컴퓨터에 맞는 걸로 받으세요</span><span class="e" lang="en" aria-hidden="true">Pick the one for your computer</span></h2>
+  <div class="show"><img src="duo.webp" alt="알비노가 켜진 Windows 노트북과 맥 노트북" width="1500" height="558" loading="lazy"><canvas id="duo" aria-hidden="true"></canvas><img class="mas" src="happy.webp" alt="" width="420" height="420" loading="lazy"></div>
   <div class="cards" id="cards"></div>
   <p class="state" id="state" aria-live="polite"></p>
 </div></section>
@@ -150,7 +200,7 @@ header .btn{min-height:44px;font-size:17px;padding:6px 20px;border-radius:15px;b
 .warn{margin-top:24px;border-radius:26px;padding:20px 26px;background:linear-gradient(90deg,light-dark(#ffe9c9,#5b3320),light-dark(#ffd9e8,#5a1f52))}
 </style>
 <section class="band" id="install"><div class="in">
-  <h2 style="text-align:center">이렇게 설치해요</h2>
+  <h2 class="tr" style="text-align:center"><span class="k">이렇게 설치해요</span><span class="e" lang="en" aria-hidden="true">How to install it</span></h2>
   <div class="two"><div><h3>Windows</h3><ol>
       <li><div><b>압축을 풀어요</b><span>받은 파일을 오른쪽 클릭하고 ‘압축 풀기’를 눌러요.</span></div></li>
       <li><div><b>albino_client.exe를 열어요</b><span>폴더 안의 다른 파일은 지우거나 옮기지 마세요. 앱이 함께 써요.</span></div></li>
@@ -176,7 +226,7 @@ footer{color:#e6dcff;background:linear-gradient(90deg,#190850,#3d18bd 60%,#7a35c
 footer.band{padding-block:38px}footer a:not(.logo){padding:10px 0}
 </style>
 <section class="band faq" id="faq"><div class="in">
-  <div><h2>자주 묻는 질문</h2><img src="read.webp" alt="" width="420" height="348" loading="lazy"></div>
+  <div><h2 class="tr"><span class="k">자주 묻는 질문</span><span class="e" lang="en" aria-hidden="true">FAQ</span></h2><img class="peek" src="read.webp" alt="" width="420" height="348" loading="lazy"></div>
   <div><details open><summary>어떤 언어를 번역할 수 있나요?</summary><p>지금은 영어를 한국어로 번역해요. 화면에 이미 있는 한국어는 그대로 둬요.</p></details>
   <details><summary>제 화면이 어딘가에 저장되나요?</summary><p>동의하기 전에는 화면을 캡처하지 않아요. 번역할 때는 화면 이미지를 번역 서버로 보내 글자만 읽고, 이미지는 저장하지 않아요. 읽은 문장은 번역을 위해 번역 업체로 전달돼요. 번역 기록 저장은 기본으로 꺼져 있고, 켜면 내 컴퓨터에만 남아요.</p></details>
   <details><summary>인터넷이 없어도 되나요?</summary><p>아니요. 글자를 읽고 번역하는 일을 서버가 하기 때문에 인터넷 연결이 필요해요.</p></details>
@@ -184,6 +234,21 @@ footer.band{padding-block:38px}footer a:not(.logo){padding:10px 0}
   <details><summary>휴대폰에서도 쓸 수 있나요?</summary><p>지금은 Windows와 Mac 컴퓨터에서만 쓸 수 있어요.</p></details>
 </div>
 </div></section>
+<style>
+#duo{display:none}.film #duo{display:block;width:100vw;margin-left:calc(50% - 50vw)}.film .show>img:first-child{position:absolute;width:1px;height:1px;opacity:0}
+.film .show{margin-top:10px}.film .show .mas{scale:0;transition:scale .7s cubic-bezier(.3,1.7,.5,1)}.film .show.met .mas{scale:1}
+.tr .e{display:none}
+.film .tr{position:relative;width:fit-content;max-width:100%}.film .gal .tr,.film .dl .tr,.film #install .tr{margin-inline:auto}
+.film .tr .k,.film .tr .e{display:block}
+.film .tr .k{clip-path:inset(-20% 100% -20% 0);transition:clip-path 1.1s .35s cubic-bezier(.6,0,.2,1)}.film .tr .e{position:absolute;inset:0;font-size:.86em;clip-path:inset(-20% 0 -20% 0);opacity:0;translate:0 30px;transition:clip-path 1.1s .35s cubic-bezier(.6,0,.2,1),opacity .35s,translate .5s}
+.film .tr::after{content:"";position:absolute;top:-6%;bottom:-6%;left:0;width:4px;border-radius:4px;background:linear-gradient(#ffd84d,#ff6fae);opacity:0}
+.film .tr.on .k{clip-path:inset(-20% -1% -20% 0)}.film .tr.on .e{clip-path:inset(-20% 0 -20% 101%);opacity:1;translate:0 0}
+@keyframes scan{0%{left:0;opacity:0}8%,90%{opacity:1}100%{left:100%;opacity:0}}.film .tr.on::after{animation:scan 1.1s .35s cubic-bezier(.6,0,.2,1) both}
+.film .rv{opacity:0;translate:0 60px;scale:.95;transition:opacity .8s var(--d,0s),translate .9s var(--d,0s) cubic-bezier(.2,.7,.2,1),scale .9s var(--d,0s) cubic-bezier(.2,.7,.2,1)}
+.film .rv.on{opacity:1;translate:0 0;scale:1}
+.film .two li::after{transform:scaleY(0);transform-origin:top;transition:transform .6s calc(var(--d,0s) + .35s)}.film .two li.on::after{transform:none}
+.film .faq{overflow-x:clip}.film .faq .peek{translate:-70vw 0;rotate:-200deg;transition:translate 1.2s cubic-bezier(.2,.8,.2,1),rotate 1.2s cubic-bezier(.2,.8,.2,1)}.film .faq .peek.on{translate:0 0;rotate:0deg}
+</style>
 </main>
 <footer class="band"><div class="in">
   <a class="logo" href="#top"><img src="logo.png" alt="">ALBINO</a>
@@ -216,29 +281,157 @@ footer.band{padding-block:38px}footer a:not(.logo){padding:10px 0}
     : `<span class="btn ${cls}" aria-disabled="true">${icon[k]}${RELEASE[k].name}용 준비 중</span>`;
   $('cta').innerHTML = ready.length
     ? order.map((k, i) => link(k, i ? 'ghost' : 'main')).join('')
-    : '<a class="btn main" href="#download">다운로드 안내</a><a class="btn ghost" href="#features">기능 보기</a>';
+    : `<a class="btn main" href="#download">다운로드 안내</a><a class="btn ghost" href="${document.documentElement.classList.contains('film') ? '#scene' : '#features-still'}">기능 보기</a>`;
   $('cards').innerHTML = order.map(k => `<div class="card"><h3>${RELEASE[k].name}</h3><p>${RELEASE[k].need}<br>버전 ${RELEASE.version}${k === mine ? ', 지금 쓰는 컴퓨터예요' : ''}</p>${link(k, 'main')}</div>`).join('');
   $('state').textContent = phone && ready.length ? '휴대폰에는 설치할 수 없어요. 컴퓨터에서 이 페이지를 열어 주세요.'
     : ready.length === 2 ? '' : '설치 파일을 준비하고 있어요. 올라오는 대로 여기에서 바로 받을 수 있어요.';
 
-  // 알비노가 지나가면 한국어로 바뀌는 체험
-  const demo = $('demo'), ch = $('ch'), pass = $('pass'), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  ['read2.webp', 'happy.webp'].forEach(s => { new Image().src = s; });
-  let auto = !still, t0 = 0, shown = '';
-  const show = (k, now) => {
-    demo.style.setProperty('--k', k);
-    const src = k > .985 ? 'happy.webp' : Math.floor(now / 170) % 2 ? 'read2.webp' : 'read.webp';
-    if (src !== shown) ch.src = shown = src;
-  };
-  const step = now => {
-    if (!auto) return;
-    t0 ||= now;
-    const t = (now - t0) % 7200, k = t < 600 ? 0 : t < 4800 ? (t - 600) / 4200 : 1;
-    show(k, t < 600 ? 0 : now); pass.value = k * 100;
-    requestAnimationFrame(step);
-  };
-  pass.addEventListener('input', () => { auto = false; show(pass.value / 100, performance.now()); });
-  if (auto) requestAnimationFrame(step);
+  // 스크롤이 곧 재생 버튼이에요. u는 내려온 정도(0~8), 아래 숫자는 장면이 나오는 때예요.
+  if (document.documentElement.classList.contains('film')) {
+    const all = (q, r = document) => [...r.querySelectorAll(q)], one = (q, r = document) => r.querySelector(q);
+    const cut = v => v < 0 ? 0 : v > 1 ? 1 : v, s = (u, a, b) => cut((u - a) / (b - a)), mix = (a, b, k) => a + (b - a) * k;
+    const io = k => k < .5 ? 4 * k * k * k : 1 - (2 - 2 * k) ** 3 / 2, out = k => 1 - (1 - k) ** 3, back = k => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2;
+    const LEN = 8, N = 72, ND = 40, RECT = [.26985,.09051,.73015,.60194], DUO = 0.34583, CELL = 380;
+    const reel = $('reel'), stage = $('stage'), lap = $('lap'), alb = $('alb'), duo = $('duo'), gal = $('gal'), track = $('track'), showBox = one('.show');
+    const intro = one('.intro'), world = one('.world'), lay = all('.world img'), caps = all('.cap'), dlg = one('.dlg'), en = one('.en', dlg), ko = one('.ko', dlg), beam = one('.beam');
+    const sel = one('.sel'), box = one('.sel i'), size = one('.sel em'), sign = one('.sign'), bars = one('.bars'), subs = one('.subs'), waves = all('.wave i'), hint = one('.hint');
+    const words = one('.words'), lines = all('.words div'), hills = all('.stage .hills path'), glow = one('.glow'), night = one('.night'), shade = one('.shade'), sky = one('.stage .sky');
+    const eq = all('.eq i'), air = one('.air'), dic = all('.dic div');
+    $('tofeat').href = '#scene';
+    all('.subs p').forEach(p => { p.innerHTML = p.textContent.split(' ').map(w => `<span>${w} </span>`).join(''); });
+    const se = all('.se span'), sk = all('.sk span');
+
+    // 장면 그림을 듬성듬성 먼저 받고, 사이사이를 나중에 채워요.
+    const film = (dir, n) => {
+      const f = Array(n).fill(null); let started = false;
+      const get = i => new Promise(ok => { const m = new Image(); m.onload = () => { (m.decode ? m.decode().catch(() => {}) : Promise.resolve()).then(() => { f[i] = m; dirty = true; ok(); }); }; m.onerror = ok; m.src = `${dir}/${String(i).padStart(2, '0')}.webp`; });
+      return {
+        at: i => { i = Math.round(i); for (let d = 0; d < n; d++) { if (f[i - d]) return f[i - d]; if (f[i + d]) return f[i + d]; } return null; },
+        async load() { if (started) return; started = true; await Promise.all([get(0), get(n - 1)]); for (const step of [8, 4, 2, 1]) { const q = []; for (let i = 0; i < n; i += step) if (!f[i]) q.push(i); while (q.length) await Promise.all(q.splice(0, 6).map(get)); } }
+      };
+    };
+    let dirty = true;
+    const A = film('lap', N), D = film('duo', ND); A.load();
+    const sheet = new Image(); sheet.onload = () => { dirty = true; }; sheet.src = 'albino.webp';
+    const lx = lap.getContext('2d'), ax = alb.getContext('2d'), dx = duo.getContext('2d');
+    let vw = 1, vh = 1, cw = 1, ch = 1, unit = 1, cs = 1, box0 = null, lastA, lastD, lastC;
+    const on = (e, o) => { e.style.visibility = o > .002 ? 'visible' : 'hidden'; e.style.opacity = o; };
+
+    const fit = () => {
+      vw = stage.clientWidth; vh = stage.clientHeight; const dpr = Math.min(devicePixelRatio || 1, 2);
+      cw = Math.max(Math.min(vh * 1.72, vw * 1.3), vw * .78); if (vw < 700) cw = Math.min(vw * 1.62, vh * 1.72); ch = cw * 9 / 16;
+      lap.width = Math.min(1440, cw * dpr); lap.height = lap.width * 9 / 16; lap.style.width = cw + 'px'; lap.style.height = ch + 'px';
+      cs = Math.min(290, vw * .43, vh * .33); alb.width = alb.height = Math.min(CELL, cs * dpr); alb.style.width = alb.style.height = cs + 'px';
+      const dw = Math.min(Math.max(vw, 1), 1700); duo.width = Math.min(1500, dw * dpr); duo.height = duo.width * DUO; duo.style.width = dw + 'px'; duo.style.marginLeft = `calc(50% - ${dw / 2}px)`;
+      unit = (reel.offsetHeight - vh) / LEN; $('scene').style.top = unit * 3.75 + 84 + 'px';
+      box0 = { x: dlg.offsetLeft, y: dlg.offsetTop, w: dlg.offsetWidth, h: dlg.offsetHeight };
+      lastA = lastD = lastC = null; dirty = true;
+    };
+
+    const paintLap = i => { const m = A.at(i); if (!m || m === lastA) return; lastA = m; lx.clearRect(0, 0, lap.width, lap.height); lx.drawImage(m, 0, 0, lap.width, lap.height); };
+    const paintAlb = i => { if (!sheet.naturalWidth || i === lastC) return; lastC = i; ax.clearRect(0, 0, alb.width, alb.height); ax.drawImage(sheet, i % 6 * CELL, Math.floor(i / 6) * CELL, CELL, CELL, 0, 0, alb.width, alb.height); };
+
+    const scene = (u, now) => {
+      // 1. 첫 화면: 닫힌 노트북이 돌면서 열려요
+      const go = s(u, .05, .75);
+      on(intro, 1 - s(u, .1, .6)); intro.style.transform = `translateY(${-go * vh * .22}px)`;
+      on(hint, 1 - s(u, .02, .2));
+      sky.style.transform = `translateY(${-u * vh * .06}px)`; glow.style.opacity = 1 - s(u, .6, 1.8);
+      hills.forEach((p, i) => { p.style.transform = `translateY(${Math.min(u, 2) * (i + 1) * 62}px)`; });
+      night.style.opacity = s(u, .7, 1.9);
+      on(words, s(u, .45, .9) * (1 - s(u, 2, 2.6)));
+      if (u < 2.7) lines.forEach((p, i) => { p.style.transform = `translate3d(${i % 2 ? -vw * 1.5 + u * vw * .42 : -u * vw * (.36 + i * .06)}px,0,0)`; });
+      const z = s(u, 2.35, 3.35), W0 = (RECT[2] - RECT[0]) * cw, small = mix(vw < 700 ? .86 : .8, 1, out(s(u, 0, 1.1)));
+      const lift = mix(vw < 700 ? .25 : .31, 0, io(s(u, .04, 1.15))) * vh + (u < .3 ? Math.sin(now / 900) * 6 * (1 - s(u, 0, .3)) : 0);
+      const c0 = [vw / 2 + ((RECT[0] + RECT[2]) / 2 - .5) * cw, vh / 2 + lift + ((RECT[1] + RECT[3]) / 2 - .5) * ch + 34], W1 = Math.max(vw, vh * 1.6) * 1.05;
+      const over = Math.max(0, W1 - vw) / 2, pan = vw / vh < 1.2 ? mix(-.16, -.02, s(u, 3.35, 8)) * W1 : 0;
+      const e = z * z * (3 - 2 * z), w = W0 * Math.pow(W1 / W0, e), k = W1 === W0 ? 1 : (W1 - w) / (W1 - W0);
+      const c1 = [vw / 2 + Math.max(-over, Math.min(over, pan)), vh / 2], cx = c1[0] + (c0[0] - c1[0]) * k, cy = c1[1] + (c0[1] - c1[1]) * k, sc = w / W0;
+      paintLap((N - 1) * s(u, .05, 2.2));
+      on(lap, z < 1 ? 1 : 0);
+      if (z < 1) {
+        const m = z > 0 ? sc : small, x = z > 0 ? cx - (RECT[0] + RECT[2]) / 2 * cw * sc - vw / 2 : -cw / 2 * small, y = z > 0 ? cy - (RECT[1] + RECT[3]) / 2 * ch * sc - vh / 2 : -ch / 2 * small + lift + 34;
+        lap.style.transform = `translate(${x}px,${y}px) scale(${m})`;
+      }
+
+      // 2. 화면 속으로 들어가면 층마다 다르게 가까워져요
+      on(world, s(u, 2.2, 2.4));
+      if (u > 2.15) {
+        world.style.transform = `translate(${cx - w / 2}px,${cy - w * .3125}px) scale(${w / 1600})`; world.style.borderRadius = `${(1 - e) * 14}px`;
+        const q = s(u, 3, 8);
+        [.05, .16, .34, .95].forEach((a, i) => { lay[i].style.transform = `translate(${-q * [0, 0, 2, 13][i]}%,${q * [0, 1, 3, 16][i]}%) scale(${1 + a * q})`; });
+      }
+      shade.style.opacity = s(u, 3, 3.4);
+      [[3.35, 3.65, 4.8, 5.0], [5.0, 5.25, 6.25, 6.45], [6.5, 6.8, 9, 10]].forEach(([a, b, c, d], i) => { const p = s(u, a, b), x = s(u, c, d); on(caps[i], p * (1 - x)); caps[i].style.transform = `translateY(${(1 - out(p)) * 60 - x * 60}px) scale(${mix(.92, 1, out(p))})`; });
+
+      // 3. 알비노가 날아와서 읽어요
+      const dIn = s(u, 3.35, 3.6), dOut = s(u, 6.3, 6.5), r = s(u, 4.15, 4.68), swap = s(u, 5, 5.12), turn = s(u, 5.86, 5.98);
+      on(dlg, dIn * (1 - dOut)); dlg.style.transform = `translateY(${(1 - back(dIn)) * 90 + dOut * 60}px)`;
+      const kk = u < 5.06 ? io(r) * .6 + r * .4 : turn;
+      if (u < 5.06) { ko.style.clipPath = `inset(0 ${(1 - kk) * 100}% 0 0 round 20px)`; ko.style.opacity = 1; } else { ko.style.clipPath = 'none'; ko.style.opacity = turn; }
+      if (u > 4.95 && u < 5.06) ko.style.opacity = 1 - s(u, 4.95, 5.04);
+      beam.style.left = kk * 100 + '%'; beam.style.opacity = r > 0 && r < 1 ? 1 : 0;
+      for (const b of [en, ko]) { one('.l1', b).style.opacity = 1 - swap; one('.l2', b).style.opacity = swap; }
+      const f = s(u, 3.6, 4.12), g = s(u, 4.82, 5.12);
+      on(alb, f > 0 && g < 1 ? 1 : 0);
+      if (f > 0 && g < 1) {
+        const x0 = vw + cs, x1 = box0.x - cs * .1, top = box0.y - cs * .8, b = io(f), hop = r > 0 && r < 1 ? Math.abs(Math.sin(r * Math.PI * 5)) * 16 : r >= 1 ? Math.abs(Math.sin(now / 260)) * 10 : 0;
+        const x = f < 1 ? mix(x0, x1, b) : mix(x1, box0.x + box0.w - cs * .92, kk), y = f < 1 ? mix(vh * .5, top, b) - Math.sin(b * Math.PI) * vh * .24 : top - hop;
+        alb.style.transform = `translate(${x + g * g * vw * .3}px,${y - g * g * vh}px) rotate(${f < 1 ? (1 - b) * 24 : g * 20}deg) scale(${mix(.55, 1, out(f))})`;
+        paintAlb(f < 1 ? Math.floor(f * 47.9) % 24 : r < 1 ? 24 + Math.floor(now / 90) % 8 : 32 + Math.floor(now / 130) % 4);
+      }
+
+      // 4. 영역을 드래그해요
+      const dr = io(s(u, 5.3, 5.82)), so = s(u, 6.2, 6.35);
+      on(sel, u > 5.28 ? 1 - so : 0); on(sign, s(u, 5.05, 5.25) * (1 - so));
+      if (u > 5.2 && u < 6.4) { const a = (box0.w + 28) * dr, b = (box0.h + 28) * dr; box.style.width = a + 'px'; box.style.height = b + 'px'; size.textContent = `${Math.round(a)} × ${Math.round(b)}`; one('svg', box).style.opacity = 1 - s(u, 5.9, 6); size.style.opacity = s(dr, .15, .3); }
+
+      // 5. 영화처럼 바뀌고 자막이 떠요
+      const c = io(s(u, 6.4, 6.8)), top = vw < 700 ? 33 : 32;
+      bars.style.visibility = c > 0 ? 'visible' : 'hidden'; bars.children[0].style.setProperty('--h', c * top); bars.children[1].style.setProperty('--h', c * (vw < 700 ? 27 : 30));
+      on(subs, s(u, 6.7, 6.85));
+      const say = (list, a, b) => list.forEach((t, i) => { const p = s(u, a + (b - a) * i / list.length, a + (b - a) * (i + 1.4) / list.length); t.style.opacity = p; t.style.transform = `translateY(${(1 - out(p)) * 24}px)`; });
+      if (u > 6.6) { say(se, 6.85, 7.35); say(sk, 7.05, 7.6); waves.forEach((t, i) => { t.style.transform = `scaleY(${.14 + .8 * Math.abs(Math.sin(now / 210 + i * .7) * Math.sin(now / 430 + i * .31)) * Math.sin((i + .5) / waves.length * Math.PI)})`; }); }
+    };
+
+    const side = now => {
+      const r = gal.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) return false;
+      const k = cut(-r.top / (gal.offsetHeight - vh)), kk = s(k, .06, .94), far = track.scrollWidth - vw;
+      const step = kk * 2, i = Math.min(1, Math.floor(step)), hold = i + io(step - i) * .55 + (step - i) * .45; // 카드마다 잠깐 머물러요
+      track.style.transform = `translate3d(${-far * hold / 2}px,0,0)`;
+      eq.forEach((e, j) => { e.style.transform = `scaleY(${.12 + .86 * Math.abs(Math.sin(k * 16 + j * .55 + now / 700) * Math.cos(j * .23 + now / 1100)) * Math.sin((j + .7) / eq.length * Math.PI)})`; });
+      const a = s(hold, .35, 1), b = s(hold, 1, 1.7); air.style.transform = `rotateY(${(1 - out(a)) * 58 - b * 30}deg) rotateX(${(1 - a) * 14}deg) scale(${mix(.7, 1, out(a))})`;
+      dic.forEach((d, j) => { const p = s(hold, 1.35 + j * .16, 1.62 + j * .16), t = d.lastElementChild; t.style.transform = `perspective(700px) rotateY(${(1 - out(p)) * -100}deg)`; t.style.opacity = s(p, .1, .4); });
+      return true;
+    };
+
+    const pair = () => {
+      const r = showBox.getBoundingClientRect(); if (r.top < vh * 3) D.load(); if (r.bottom < 0 || r.top > vh * 1.1) return;
+      const p = s(vh - r.top, 0, vh * .6), m = D.at((ND - 1) * p ** 1.8); showBox.classList.toggle('met', p > .9);
+      if (m && m !== lastD) { lastD = m; dx.clearRect(0, 0, duo.width, duo.height); dx.drawImage(m, 0, 0, duo.width, duo.height); }
+    };
+
+    let cur = -1, last = 0;
+    const tick = now => {
+      const dt = Math.min(60, now - last); last = now;
+      const goal = cut((scrollY - reel.offsetTop) / (unit * LEN)) * LEN, near = scrollY < reel.offsetTop + reel.offsetHeight;
+      cur = cur < 0 || Math.abs(goal - cur) > 5 ? goal : cur + (goal - cur) * (1 - Math.exp(-dt / 85)); if (Math.abs(goal - cur) < .0005) cur = goal;
+      if (near) scene(cur, now);
+      side(now); pair();
+      requestAnimationFrame(tick);
+    };
+
+    const group = (q, gap) => all(q).forEach(e => { e.classList.add('rv'); e.style.setProperty('--d', [...e.parentNode.children].indexOf(e) * gap + 's'); });
+    group('.card', .14); group('.two>div', .12); group('.two li', .07); group('.faq details', .08); all('.warn').forEach(e => e.classList.add('rv'));
+    const watch = (q, m) => { const o = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('on'); o.unobserve(e.target); } }), { rootMargin: m }); all(q).forEach(e => o.observe(e)); };
+    watch('.rv:not(.card),.tr', '0px 0px -12% 0px'); watch('.card', '0px 0px 60px 0px'); // 다운로드 칸은 눌러서 왔을 때 바로 보이게 먼저 떠요
+    const pk = one('.peek'); new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { pk.classList.add('on'); o.disconnect(); } }).observe(pk.parentNode);
+
+    let pw = 0, ph = 0;
+    const resized = () => { if (innerWidth !== pw || stage.clientHeight !== ph) { pw = innerWidth; ph = stage.clientHeight; fit(); } };
+    addEventListener('resize', resized); addEventListener('load', fit); resized(); requestAnimationFrame(tick);
+  }
+
 }
 </script>
 </body>
