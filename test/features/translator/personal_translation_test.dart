@@ -254,6 +254,21 @@ void main() {
     expect(find.text('영어 → 한국어'), findsOneWidget);
   });
 
+  testWidgets('translates from Japanese when it is chosen', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('설정'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('settings-source')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('일본어').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('적용'));
+    await tester.pumpAndSettle();
+    await start(tester);
+    expect(find.text('일본어 → 한국어'), findsOneWidget);
+    expect(sentOptions?.source, SourceLanguage.japanese);
+  });
+
   for (final size in const [Size(1280, 800), Size(360, 464)]) {
     testWidgets('translates a whole monitor at $size', (tester) async {
       await pumpApp(tester, size: size);
@@ -660,7 +675,7 @@ void main() {
 
     testWidgets('chosen settings are kept for the next run', (tester) async {
       await pumpApp(tester, dataDirectory: directory);
-      expect(find.text('자동 감지 · 영어 → 한국어'), findsOneWidget);
+      expect(find.text('자동 감지 → 한국어'), findsOneWidget);
       await tester.tap(find.text('둘 다'));
       await untilSaved(tester, '"mode":"both"');
       await openSettings(tester);

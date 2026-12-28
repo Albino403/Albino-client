@@ -63,7 +63,7 @@ abstract final class StatusInfos {
     badge: '문자 인식 없음',
     tone: StatusTone.warning,
     title: '읽을 수 있는 글자가 없어요',
-    first: '화면에서 영어 문자를 찾지 못했어요.',
+    first: '화면에서 번역할 글자를 찾지 못했어요.',
     second: '대상 화면과 번역 영역을 확인한 뒤 다시 시도하세요.',
     label: '영역 다시 지정',
     action: StatusAction.chooseRegion,

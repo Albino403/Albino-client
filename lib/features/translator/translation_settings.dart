@@ -20,7 +20,7 @@ const _border = AppColors.borderStrong;
 /// the dialog; the others are used by the translation.
 class TranslationSettings {
   const TranslationSettings({
-    this.source = '자동 감지 · 영어',
+    this.source = '자동 감지',
     this.target = '한국어',
     this.field = TranslationField.general,
     this.fontSize = 18,
@@ -216,9 +216,9 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                               key: const ValueKey('settings-source'),
                               width: width,
                               value: _draft.source,
-                              options: const {
-                                '자동 감지 · 영어': '자동 감지 · 영어',
-                                '영어': '영어',
+                              options: {
+                                for (final language in SourceLanguage.values)
+                                  language.label: language.label,
                               },
                               onChanged: (value) => setState(
                                 () => _draft = _draft.copyWith(source: value),

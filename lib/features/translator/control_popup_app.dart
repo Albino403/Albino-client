@@ -96,7 +96,7 @@ class _ControlPopupAppState extends State<ControlPopupApp> {
           onMove: (move) => _controller.command(move.command),
           onClose: () => _controller.command('windowClosed'),
           onDrag: _controller.drag,
-          source: '자동 감지 · 영어',
+          source: '자동 감지',
           mode: TranslationMode.screen,
           hasRegion: false,
           onSourceChanged: (_) {},

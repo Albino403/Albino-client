@@ -1,12 +1,14 @@
 import 'package:albino_client/features/glossary/domain/glossary_term.dart';
 
 enum SourceLanguage {
-  english('en'),
-  automatic('auto');
+  automatic('auto', '자동 감지'),
+  english('en', '영어'),
+  japanese('ja', '일본어');
 
-  const SourceLanguage(this.code);
+  const SourceLanguage(this.code, this.label);
 
   final String code;
+  final String label;
 }
 
 enum TargetLanguage {

@@ -6,6 +6,7 @@ import 'package:albino_client/core/theme/app_typography.dart';
 import 'package:albino_client/features/overlay/overlay_offset.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
 import 'package:albino_client/features/settings/domain/translation_mode.dart';
+import 'package:albino_client/features/translation/domain/translation_options.dart';
 import 'package:albino_client/features/translator/desktop_panels.dart';
 import 'package:albino_client/features/translator/desktop_style.dart';
 import 'package:albino_client/features/translator/floating_control_panel.dart';
@@ -243,11 +244,13 @@ class CompactPopup extends StatelessWidget {
               color: DesktopStyle.ink,
             ),
             icon: const SizedBox.shrink(),
-            items: const ['자동 감지 · 영어', '영어']
-                .map(
-                  (value) => DropdownMenuItem(value: value, child: Text(value)),
-                )
-                .toList(),
+            items: [
+              for (final language in SourceLanguage.values)
+                DropdownMenuItem(
+                  value: language.label,
+                  child: Text(language.label),
+                ),
+            ],
             onChanged: (value) {
               if (value != null) onSourceChanged(value);
             },
