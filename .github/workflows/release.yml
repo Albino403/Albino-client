@@ -1,0 +1,137 @@
+name: Release
+
+# Pull requests that change this file only check the packages. A release is
+# created only when someone runs the workflow.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "버전 (예: 0.1.0)"
+        required: true
+      api_base_url:
+        description: "번역 서버 주소 (예: https://서버 주소)"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: 3.41.7
+  VERSION: ${{ inputs.version || '0.0.0' }}
+  API_BASE_URL: ${{ inputs.api_base_url }}
+
+jobs:
+  windows:
+    name: Build Windows app
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Flutter archive dependency
+        run: choco install unzip --version=6.0.0.20250209 --yes --no-progress
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Build
+        shell: pwsh
+        run: |
+          flutter pub get
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          flutter build windows --release "--build-name=$env:VERSION" --dart-define=APP_ENV=production "--dart-define=API_BASE_URL=$env:API_BASE_URL"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # PCs without the Visual C++ redistributable need these next to the app.
+      - name: Package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Copy-Item build/windows/x64/runner/Release ALBINO -Recurse
+          foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            Copy-Item "$env:SystemRoot/System32/$dll" ALBINO
+          }
+          if (-not (Test-Path ALBINO/albino_client.exe)) { throw 'albino_client.exe is missing' }
+          Compress-Archive -Path ALBINO -DestinationPath ALBINO-windows.zip
+
+      - name: Keep the package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          path: ALBINO-windows.zip
+          if-no-files-found: error
+
+  macos:
+    name: Build macOS app
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Build
+        run: |
+          flutter pub get
+          flutter build macos --release "--build-name=$VERSION" --dart-define=APP_ENV=production "--dart-define=API_BASE_URL=$API_BASE_URL"
+
+      - name: Package
+        run: |
+          mv build/macos/Build/Products/Release/albino_client.app ALBINO.app
+          codesign --verify --deep ALBINO.app
+          lipo -archs ALBINO.app/Contents/MacOS/albino_client
+          ditto -c -k --keepParent ALBINO.app ALBINO-mac.zip
+
+      - name: Keep the package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos
+          path: ALBINO-mac.zip
+          if-no-files-found: error
+
+  publish:
+    name: Publish release
+    needs: [windows, macos]
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Get the packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          merge-multiple: true
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TARGET: ${{ github.sha }}
+        run: >-
+          gh release create "v$VERSION" ALBINO-windows.zip ALBINO-mac.zip
+          --target "$TARGET"
+          --title "ALBINO $VERSION"
+          --notes "Windows 10·11, macOS 13 이상"
