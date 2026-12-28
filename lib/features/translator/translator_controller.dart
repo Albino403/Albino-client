@@ -569,7 +569,6 @@ final class TranslatorController extends ChangeNotifier {
     // The API client stays open: its last request deletes the server session.
     _live.dispose();
     translation.dispose();
-    _api?.close();
     history.dispose();
     glossary.dispose();
     session.dispose();
