@@ -161,6 +161,65 @@ void main() {
     expect(find.textContaining('번역할 준비가 됐어요'), findsOneWidget);
   });
 
+  testWidgets('a new address replaces a check that is still running', (
+    tester,
+  ) async {
+    const channel = MethodChannel(NativeChannel.channelName);
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async => null);
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final first = Uri.parse('http://10.0.0.1:8000');
+    final saved = Uri.parse('http://192.168.1.2:8000');
+    final address = ServerAddress(initial: first);
+    final responses = {
+      first: Completer<ServerHealth>(),
+      saved: Completer<ServerHealth>(),
+    };
+    final checked = <Uri?>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ServerConnectionSection(
+            address: address,
+            tokens: ServerTokenStore(),
+            check: () {
+              checked.add(address.current);
+              return responses[address.current]!.future;
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('연결 확인'));
+    await tester.pump();
+    await tester.enterText(
+      find.byKey(const ValueKey('server-address')),
+      '192.168.1.2:8000',
+    );
+    await tester.tap(find.byKey(const ValueKey('server-address-save')));
+    await tester.pumpAndSettle();
+    expect(checked, [first, saved]);
+
+    // The old address fails late. Its result must not be shown.
+    responses[first]!.completeError(
+      const ApiException(code: ApiErrorCode.network, message: ''),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('서버에 연결할 수 없어요'), findsNothing);
+    expect(find.text('확인 중'), findsOneWidget);
+
+    responses[saved]!.complete(
+      const ServerHealth(
+        ocrReady: true,
+        translatorReady: true,
+        usesExampleData: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('번역할 준비가 됐어요'), findsOneWidget);
+    expect(find.text('연결 확인'), findsOneWidget);
+  });
+
   testWidgets('does not save a wrong address', (tester) async {
     final first = Uri.parse('http://10.0.0.1:8000');
     final address = ServerAddress(initial: first);
