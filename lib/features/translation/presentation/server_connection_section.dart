@@ -45,6 +45,9 @@ class _ServerConnectionSectionState extends State<ServerConnectionSection> {
   bool _savingToken = false;
   String? _tokenError;
   bool _checking = false;
+
+  /// 마지막으로 시작한 확인. 주소를 바꾸기 전에 시작한 확인의 결과는 버린다.
+  int _lastCheck = 0;
   String _message = '번역을 시작하기 전에 서버에 연결되는지 확인할 수 있어요.';
 
   Uri? get _server => widget.server ?? _address.current;
@@ -62,11 +65,12 @@ class _ServerConnectionSectionState extends State<ServerConnectionSection> {
     await _address.save(address);
     // 새 주소에 저장해 둔 토큰이 있으면 바로 쓴다.
     await _tokens.load(address);
-    if (!mounted || _checking) return;
+    if (!mounted) return;
     await _check();
   }
 
   Future<void> _check() async {
+    final id = ++_lastCheck;
     setState(() {
       _checking = true;
       _message = '서버에 연결하고 있어요.';
@@ -78,7 +82,7 @@ class _ServerConnectionSectionState extends State<ServerConnectionSection> {
     } on ApiException catch (error) {
       message = errorMessageFor(error);
     }
-    if (!mounted) return;
+    if (!mounted || id != _lastCheck) return;
     setState(() {
       _checking = false;
       _message = message;

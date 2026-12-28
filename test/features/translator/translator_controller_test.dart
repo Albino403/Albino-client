@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:albino_client/core/network/api_exception.dart';
 import 'package:albino_client/core/platform/native_channel.dart';
 import 'package:albino_client/features/capture/domain/capture_target.dart';
@@ -5,6 +9,7 @@ import 'package:albino_client/features/overlay/overlay_style.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
 import 'package:albino_client/features/settings/domain/app_settings.dart';
 import 'package:albino_client/features/settings/domain/translation_mode.dart';
+import 'package:albino_client/features/translation/data/server_address.dart';
 import 'package:albino_client/features/translation/domain/screen_translation.dart';
 import 'package:albino_client/features/translation/domain/translation_options.dart';
 import 'package:albino_client/features/translator/translator_controller.dart';
@@ -235,5 +240,56 @@ void main() {
     await pumpEventQueue();
     expect(controller.active, isFalse);
     expect(calls, isNot(contains('controlWindow.show')));
+  });
+
+  test('disposing while translating deletes the server session', () async {
+    // The test binding answers every HTTP request with 400 by itself.
+    final overrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+    addTearDown(() => HttpOverrides.global = overrides);
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    final translated = Completer<void>();
+    final deleted = Completer<String>();
+    server.listen((request) async {
+      if (request.method == 'DELETE') {
+        deleted.complete(request.uri.path);
+        request.response.statusCode = HttpStatus.noContent;
+      } else {
+        final body = latin1.decode(
+          await request.expand((part) => part).toList(),
+        );
+        final frameId = RegExp(
+          r'name="frameId"\r\n\r\n([^\r]*)',
+        ).firstMatch(body)!.group(1);
+        request.response
+          ..headers.contentType = ContentType.json
+          ..write(
+            jsonEncode({'frameId': frameId, 'skipped': false, 'blocks': []}),
+          );
+      }
+      await request.response.close();
+      if (request.method != 'DELETE' && !translated.isCompleted) {
+        translated.complete();
+      }
+    });
+
+    final controller =
+        TranslatorController(
+            onSessionFailed: (_, {required fromServer}) => fail('failed'),
+            onApplyFailed: (_) => fail('failed'),
+            server: ServerAddress(
+              initial: Uri.parse('http://127.0.0.1:${server.port}'),
+            ),
+          )
+          ..chooseTarget(_window(42, 'Game'))
+          ..giveConsent(TranslationMode.screen);
+    await controller.start();
+    await translated.future.timeout(const Duration(seconds: 5));
+    controller.dispose();
+    expect(
+      await deleted.future.timeout(const Duration(seconds: 5)),
+      startsWith('/api/v1/sessions/'),
+    );
   });
 }
