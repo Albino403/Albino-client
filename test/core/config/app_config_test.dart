@@ -21,6 +21,22 @@ void main() {
       expect(config.apiBaseUrl, Uri.https('api.example.test'));
     });
 
+    test('remembers whether the address was given at launch', () {
+      final launched = AppConfig.fromValues(
+        environment: 'development',
+        apiBaseUrl: 'http://10.0.0.1:8000',
+        apiBaseUrlFromLaunch: true,
+      );
+      expect(launched.apiBaseUrlFromLaunch, isTrue);
+      expect(
+        AppConfig.fromValues(
+          environment: 'development',
+          apiBaseUrlFromLaunch: true,
+        ).apiBaseUrlFromLaunch,
+        isFalse,
+      );
+    });
+
     test('reads the first address of server.txt', () {
       for (final (text, address) in [
         ('192.168.0.10:8000', 'http://192.168.0.10:8000'),
