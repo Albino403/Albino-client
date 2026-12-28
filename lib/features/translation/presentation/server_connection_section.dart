@@ -1,26 +1,31 @@
-import 'package:albino_client/core/config/app_config.dart';
 import 'package:albino_client/core/network/api_exception.dart';
 import 'package:albino_client/core/platform/native_platform_exception.dart';
 import 'package:albino_client/features/capture/presentation/error_message.dart';
 import 'package:albino_client/features/translation/data/screen_translation_api.dart';
+import 'package:albino_client/features/translation/data/server_address.dart';
 import 'package:albino_client/features/translation/data/server_token_store.dart';
 import 'package:albino_client/features/translation/domain/server_health.dart';
 import 'package:flutter/material.dart';
 
 typedef CheckServer = Future<ServerHealth> Function();
 
-/// 설정에서 번역 서버에 연결되는지 직접 확인한다.
+/// 설정에서 번역 서버 주소를 바꾸고, 연결되는지 직접 확인한다.
 class ServerConnectionSection extends StatefulWidget {
   const ServerConnectionSection({
-    this.check = checkConfiguredServer,
+    this.check,
+    this.address,
     this.server,
     this.tokens,
     super.key,
   });
 
-  final CheckServer check;
+  /// 생략하면 [address]의 지금 주소로 확인한다.
+  final CheckServer? check;
 
-  /// 토큰을 보낼 서버. 생략하면 실행할 때 지정한 주소를 쓴다.
+  /// 바꿀 서버 주소. 생략하면 [ServerAddress.shared]를 쓴다.
+  final ServerAddress? address;
+
+  /// 토큰을 보낼 서버. 생략하면 [address]의 지금 주소를 쓴다.
   final Uri? server;
   final ServerTokenStore? tokens;
 
@@ -30,13 +35,36 @@ class ServerConnectionSection extends StatefulWidget {
 }
 
 class _ServerConnectionSectionState extends State<ServerConnectionSection> {
-  late final _server = widget.server ?? AppConfig.fromEnvironment().apiBaseUrl;
+  late final _address = widget.address ?? ServerAddress.shared;
   late final _tokens = widget.tokens ?? ServerTokenStore.shared;
+  late final _addressText = TextEditingController(
+    text: _address.current?.toString() ?? '',
+  );
+  String? _addressError;
   final _token = TextEditingController();
   bool _savingToken = false;
   String? _tokenError;
   bool _checking = false;
   String _message = '번역을 시작하기 전에 서버에 연결되는지 확인할 수 있어요.';
+
+  Uri? get _server => widget.server ?? _address.current;
+
+  Future<void> _saveAddress() async {
+    final address = ServerAddress.parse(_addressText.text);
+    if (address == null) {
+      setState(() => _addressError = '주소 형식이 맞지 않아요. 예: 192.168.1.2:8000');
+      return;
+    }
+    setState(() {
+      _addressError = null;
+      _addressText.text = address.toString();
+    });
+    await _address.save(address);
+    // 새 주소에 저장해 둔 토큰이 있으면 바로 쓴다.
+    await _tokens.load(address);
+    if (!mounted || _checking) return;
+    await _check();
+  }
 
   Future<void> _check() async {
     setState(() {
@@ -45,7 +73,8 @@ class _ServerConnectionSectionState extends State<ServerConnectionSection> {
     });
     String message;
     try {
-      message = serverHealthMessage(await widget.check());
+      final check = widget.check ?? () => checkServer(_address.current);
+      message = serverHealthMessage(await check());
     } on ApiException catch (error) {
       message = errorMessageFor(error);
     }
@@ -58,6 +87,7 @@ class _ServerConnectionSectionState extends State<ServerConnectionSection> {
 
   @override
   void dispose() {
+    _addressText.dispose();
     _token.dispose();
     super.dispose();
   }
@@ -96,6 +126,39 @@ class _ServerConnectionSectionState extends State<ServerConnectionSection> {
     children: [
       const Text('번역 서버', style: TextStyle(fontSize: 16)),
       const SizedBox(height: 8),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: TextField(
+              key: const ValueKey('server-address'),
+              controller: _addressText,
+              autocorrect: false,
+              enableSuggestions: false,
+              style: const TextStyle(fontSize: 13),
+              decoration: InputDecoration(
+                labelText: '서버 주소',
+                hintText: '예: 192.168.1.2:8000',
+                errorText: _addressError,
+                errorMaxLines: 2,
+              ),
+              onSubmitted: (_) => _saveAddress(),
+            ),
+          ),
+          const SizedBox(width: 12),
+          OutlinedButton(
+            key: const ValueKey('server-address-save'),
+            onPressed: _saveAddress,
+            child: const Text('주소 저장'),
+          ),
+        ],
+      ),
+      const SizedBox(height: 6),
+      const Text(
+        '서버 IP 가 바뀌면 여기서 바꿔요. 앱을 다시 켜지 않아도 다음 요청부터 새 주소로 보내요.',
+        style: TextStyle(fontSize: 12),
+      ),
+      const SizedBox(height: 12),
       Row(
         children: [
           Expanded(
@@ -181,8 +244,11 @@ String serverHealthMessage(ServerHealth health) => switch (health) {
   _ => '서버에 연결됐어요. 번역할 준비가 됐어요.',
 };
 
-Future<ServerHealth> checkConfiguredServer() async {
-  final baseUrl = AppConfig.fromEnvironment().apiBaseUrl;
+/// 앱이 지금 쓰는 서버 주소로 확인한다.
+Future<ServerHealth> checkConfiguredServer() =>
+    checkServer(ServerAddress.shared.current);
+
+Future<ServerHealth> checkServer(Uri? baseUrl) async {
   if (baseUrl == null) {
     throw const ApiException(
       code: ApiErrorCode.notConfigured,

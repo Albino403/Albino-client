@@ -129,7 +129,7 @@ void main() {
       for (final data in readingOrder(tester))
         if (data.flagsCollection.isTextField) data.label,
     ];
-    expect(fields(), [contains('글자 색상'), contains('배경색')]);
+    expect(fields(), [contains('글자 색상'), contains('배경색'), contains('서버 주소')]);
 
     final broadcast = BroadcastController();
     addTearDown(broadcast.dispose);
