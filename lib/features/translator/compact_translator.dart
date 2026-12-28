@@ -13,6 +13,7 @@ import 'package:albino_client/features/overlay/translation_session.dart';
 import 'package:albino_client/features/settings/domain/app_settings.dart';
 import 'package:albino_client/features/settings/domain/translation_mode.dart';
 import 'package:albino_client/features/speech/speech_reader.dart';
+import 'package:albino_client/features/translation/data/server_address.dart';
 import 'package:albino_client/features/translation/domain/translation_options.dart';
 import 'package:albino_client/features/translation/domain/translation_result.dart';
 import 'package:albino_client/features/translation/presentation/translation_controller.dart';
@@ -37,7 +38,7 @@ const _minWorkspaceWidth = 600.0;
 class CompactTranslator extends StatefulWidget {
   const CompactTranslator({
     required this.isDevelopment,
-    this.apiBaseUrl,
+    this.server,
     this.initialSettings = const AppSettings(),
     this.dataDirectory,
     this.translate,
@@ -46,7 +47,9 @@ class CompactTranslator extends StatefulWidget {
   });
 
   final bool isDevelopment;
-  final Uri? apiBaseUrl;
+
+  /// Where requests go. Defaults to [ServerAddress.shared].
+  final ServerAddress? server;
   final AppSettings initialSettings;
 
   /// Where settings and history are kept, or null to keep nothing.
@@ -74,7 +77,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
     _controller = TranslatorController(
       onSessionFailed: _showError,
       onApplyFailed: _showApplyFailure,
-      apiBaseUrl: widget.apiBaseUrl,
+      server: widget.server,
       initialSettings: widget.initialSettings,
       dataDirectory: widget.dataDirectory,
       translate: widget.translate,

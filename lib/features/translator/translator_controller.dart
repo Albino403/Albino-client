@@ -31,7 +31,9 @@ import 'package:albino_client/features/settings/domain/app_settings.dart';
 import 'package:albino_client/features/settings/domain/translation_mode.dart';
 import 'package:albino_client/features/speech/speech_reader.dart';
 import 'package:albino_client/features/translation/data/screen_translation_api.dart';
+import 'package:albino_client/features/translation/data/server_address.dart';
 import 'package:albino_client/features/translation/data/server_token_store.dart';
+import 'package:albino_client/features/translation/domain/screen_translation.dart';
 import 'package:albino_client/features/translation/domain/translation_options.dart';
 import 'package:albino_client/features/translation/domain/translation_result.dart';
 import 'package:albino_client/features/translation/presentation/translation_controller.dart';
@@ -66,21 +68,20 @@ final class TranslatorController extends ChangeNotifier {
   TranslatorController({
     required this.onSessionFailed,
     required this.onApplyFailed,
-    Uri? apiBaseUrl,
+    ServerAddress? server,
     AppSettings initialSettings = const AppSettings(),
     Directory? dataDirectory,
     TranslateFrame? translate,
     ConnectAudioStream? connectAudio,
-  }) : _apiBaseUrl = apiBaseUrl,
+  }) : _server = server ?? ServerAddress.shared,
        _settings = initialSettings,
        _settingsStore = SettingsStore(dataDirectory),
        history = HistoryController(dataDirectory),
        glossary = GlossaryController(dataDirectory) {
-    final api = _createApi();
     translation = TranslationController(
       readFrame: _readFrame,
-      translate: translate ?? api?.translate ?? _translateWithoutServer,
-      deleteSession: api?.deleteSession ?? (_) async {},
+      translate: translate ?? _translateWithServer,
+      deleteSession: translate == null ? _deleteSession : (_) async {},
     );
     captions = CaptionController(
       audio: SystemAudioSource(_channel),
@@ -106,7 +107,9 @@ final class TranslatorController extends ChangeNotifier {
   final void Function(String? code, {required bool fromServer}) onSessionFailed;
   final void Function(OverlayApplyFailure failure) onApplyFailed;
 
-  final Uri? _apiBaseUrl;
+  /// 설정에서 주소를 바꾸면 다음 요청부터 새 주소로 보낸다 (#129).
+  final ServerAddress _server;
+  ScreenTranslationApi? _api;
   final SettingsStore _settingsStore;
   final HistoryController history;
   final GlossaryController glossary;
@@ -255,9 +258,12 @@ final class TranslatorController extends ChangeNotifier {
     );
   }
 
-  ScreenTranslationApi? _createApi() {
-    final baseUrl = _apiBaseUrl;
-    return baseUrl == null
+  /// 지금 서버 주소의 API. 주소가 바뀌었으면 새로 만든다.
+  ScreenTranslationApi? _currentApi() {
+    final baseUrl = _server.current;
+    if (_api?.baseUrl == baseUrl) return _api;
+    _api?.close();
+    return _api = baseUrl == null
         ? null
         : ScreenTranslationApi(
             baseUrl: baseUrl,
@@ -265,8 +271,23 @@ final class TranslatorController extends ChangeNotifier {
           );
   }
 
+  Future<ScreenTranslation> _translateWithServer({
+    required String frameId,
+    required String sessionId,
+    required Uint8List jpegBytes,
+    required TranslationOptions options,
+  }) => (_currentApi()?.translate ?? _translateWithoutServer)(
+    frameId: frameId,
+    sessionId: sessionId,
+    jpegBytes: jpegBytes,
+    options: options,
+  );
+
+  Future<void> _deleteSession(String sessionId) async =>
+      _currentApi()?.deleteSession(sessionId);
+
   Future<AudioConnection> _connectAudio(TargetLanguage target) async {
-    final baseUrl = _apiBaseUrl;
+    final baseUrl = _server.current;
     if (baseUrl == null) throw _serverNotConfigured;
     return AudioStreamApi(
       baseUrl: baseUrl,
@@ -548,6 +569,7 @@ final class TranslatorController extends ChangeNotifier {
     // The API client stays open: its last request deletes the server session.
     _live.dispose();
     translation.dispose();
+    _api?.close();
     history.dispose();
     glossary.dispose();
     session.dispose();
