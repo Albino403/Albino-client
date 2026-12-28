@@ -1,9 +1,17 @@
 import 'package:albino_client/features/glossary/domain/glossary_term.dart';
 
+/// 화면 번역의 원본 언어. 서버 OCR 이 읽는 언어 중 자주 쓰는 것만 둔다.
+/// (Albino-server#131: 자동 감지는 영어·일본어·중국어·라틴 문자 언어를 모두 번역한다.)
 enum SourceLanguage {
   automatic('auto', '자동 감지'),
   english('en', '영어'),
-  japanese('ja', '일본어');
+  japanese('ja', '일본어'),
+  chinese('zh', '중국어'),
+  french('fr', '프랑스어'),
+  german('de', '독일어'),
+  spanish('es', '스페인어'),
+  italian('it', '이탈리아어'),
+  portuguese('pt', '포르투갈어');
 
   const SourceLanguage(this.code, this.label);
 

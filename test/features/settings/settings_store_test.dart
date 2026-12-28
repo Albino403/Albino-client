@@ -47,12 +47,12 @@ void main() {
     });
   });
 
-  test('restores Japanese as the source language', () async {
-    await SettingsStore(
-      directory,
-    ).save(const AppSettings(source: SourceLanguage.japanese));
-    final settings = await SettingsStore(directory).load();
-    expect(settings.source, SourceLanguage.japanese);
+  test('restores every source language', () async {
+    for (final source in SourceLanguage.values) {
+      await SettingsStore(directory).save(AppSettings(source: source));
+      final settings = await SettingsStore(directory).load();
+      expect(settings.source, source, reason: source.code);
+    }
   });
 
   test('uses defaults for missing or unknown values', () async {

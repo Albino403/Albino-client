@@ -270,6 +270,34 @@ void main() {
   });
 
   for (final size in const [Size(1280, 800), Size(360, 464)]) {
+    testWidgets('the last added language can be chosen at $size', (
+      tester,
+    ) async {
+      // 원본 언어가 9개로 늘어도 작은 창에서 끝까지 고를 수 있다 (#128)
+      await pumpApp(tester, size: size);
+      await tester.tap(find.text('설정'));
+      await tester.pumpAndSettle();
+      final field = find.byKey(const ValueKey('settings-source'));
+      await tester.ensureVisible(field);
+      await tester.pumpAndSettle();
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      // 작은 창에서는 메뉴가 화면보다 길어 스크롤해야 보인다
+      final last = find.text('포르투갈어', skipOffstage: false).last;
+      await tester.ensureVisible(last);
+      await tester.pumpAndSettle();
+      await tester.tap(last);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('적용'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('적용'));
+      await tester.pumpAndSettle();
+      await start(tester);
+      expect(sentOptions?.source, SourceLanguage.portuguese);
+    });
+  }
+
+  for (final size in const [Size(1280, 800), Size(360, 464)]) {
     testWidgets('translates a whole monitor at $size', (tester) async {
       await pumpApp(tester, size: size);
       await tester.tap(find.text('번역 시작'));

@@ -35,6 +35,7 @@ void main() {
   late List<(String?, bool)> failures;
   late List<OverlayApplyFailure> applyFailures;
   ApiException? serverError;
+  var detected = 'ja';
 
   setUp(() {
     calls = [];
@@ -42,6 +43,7 @@ void main() {
     failures = [];
     applyFailures = [];
     serverError = null;
+    detected = 'ja';
     var frameId = 0;
     const rect = {'x': 0, 'y': 0, 'width': 1280, 'height': 720};
     messenger.setMockMethodCallHandler(channel, (call) async {
@@ -86,14 +88,14 @@ void main() {
             return ScreenTranslation(
               frameId: frameId,
               skipped: false,
-              blocks: const [
+              blocks: [
                 RecognizedText(
                   text: 'スタート',
                   translatedText: '게임 시작',
                   confidence: .9,
-                  box: TextBox(x: 10, y: 20, width: 200, height: 40),
+                  box: const TextBox(x: 10, y: 20, width: 200, height: 40),
                   cached: false,
-                  language: 'ja',
+                  language: detected,
                 ),
               ],
             );
@@ -145,6 +147,20 @@ void main() {
     expect(controller.sourceLabel, '영어');
     controller.setSource(SourceLanguage.japanese);
     expect(controller.sourceLabel, '일본어');
+    controller.setSource(SourceLanguage.french);
+    expect(controller.sourceLabel, '프랑스어');
+  });
+
+  test('a Latin script screen is shown as English and others', () async {
+    // 서버는 프랑스어·독일어 줄도 문자 체계로 판별해 en 으로 보낸다 (#128)
+    detected = 'en';
+    final controller = create()
+      ..chooseTarget(_window(42, 'Game'))
+      ..giveConsent(TranslationMode.screen);
+    await controller.start();
+    await pumpEventQueue();
+    expect(controller.sourceLabel, '자동 감지 · 영어 등');
+    await controller.session.stop();
   });
 
   test('reports a failed session once, and again after a retry', () async {
