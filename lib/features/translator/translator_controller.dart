@@ -93,6 +93,7 @@ final class TranslatorController extends ChangeNotifier {
     // Created here so that it follows the session from the first start.
     _live.minimized.addListener(_targetChanged);
     _live.unsupported.addListener(_targetChanged);
+    _live.retrying.addListener(_targetChanged);
     translation.addListener(_translationChanged);
     unawaited(history.load());
     unawaited(glossary.load());
@@ -160,6 +161,9 @@ final class TranslatorController extends ChangeNotifier {
   bool get minimized => _live.minimized.value;
 
   UnsupportedScreen? get unsupported => _live.unsupported.value;
+
+  /// Whether a failed request is being sent again.
+  bool get retrying => _live.retrying.value;
 
   /// Whether the last session was ended by the translation server.
   bool get failedByServer => _live.error is ApiException;
@@ -333,7 +337,8 @@ final class TranslatorController extends ChangeNotifier {
   void _targetChanged() {
     floating
       ..minimized = minimized
-      ..unsupported = unsupported;
+      ..unsupported = unsupported
+      ..retrying = retrying;
     _notify();
   }
 
@@ -539,6 +544,7 @@ final class TranslatorController extends ChangeNotifier {
     translation.removeListener(_translationChanged);
     _live.minimized.removeListener(_targetChanged);
     _live.unsupported.removeListener(_targetChanged);
+    _live.retrying.removeListener(_targetChanged);
     floating.dispose();
     // The API client stays open: its last request deletes the server session.
     _live.dispose();

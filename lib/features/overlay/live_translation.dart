@@ -106,6 +106,10 @@ final class LiveTranslation {
   final _unsupported = ValueNotifier<UnsupportedScreen?>(null);
   bool _exclusiveFullscreen = false;
 
+  /// Whether a failed request of the active session is being sent again.
+  ValueListenable<bool> get retrying => _retrying;
+  final _retrying = ValueNotifier(false);
+
   /// Failures are reported by [TranslationSession.errorCode]. Does nothing
   /// while a session is active.
   Future<void> start(
@@ -222,6 +226,7 @@ final class LiveTranslation {
 
   void _onTranslation() {
     _updateUnsupported();
+    _retrying.value = _translation.retrying;
     if (_translation.error case final error?) {
       _error = error;
       unawaited(_session.fail(error.code));
@@ -270,6 +275,7 @@ final class LiveTranslation {
     _minimized.value = false;
     _exclusiveFullscreen = false;
     _unsupported.value = null;
+    _retrying.value = false;
     _speech.clear();
     unawaited(_ignoreFailure(_capture.stop()));
     unawaited(_ignoreFailure(_channel.invoke<void>('overlay.detach')));
@@ -291,5 +297,6 @@ final class LiveTranslation {
     _release();
     _minimized.dispose();
     _unsupported.dispose();
+    _retrying.dispose();
   }
 }

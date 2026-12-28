@@ -299,8 +299,23 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 6));
     expect(server.requests, hasLength(1));
+    expect(controller.retrying, isTrue);
     await tester.pump(const Duration(seconds: 1));
     expect(server.requests, hasLength(2));
+    expect(controller.retrying, isFalse);
+  });
+
+  testController('stops reporting a retry when it is paused', (tester) async {
+    server.errors.add(unavailable);
+    controller.start();
+    await tester.pump();
+    expect(controller.retrying, isTrue);
+    controller.pause();
+    expect(controller.retrying, isFalse);
+    controller.resume();
+    await tester.pump();
+    expect(controller.retrying, isFalse);
+    expect(controller.result, isNotNull);
   });
 
   testController('fails after limited retries and can be resumed', (

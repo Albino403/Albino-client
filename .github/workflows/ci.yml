@@ -104,3 +104,13 @@ jobs:
           -workspace Runner.xcworkspace
           -scheme Runner
           -destination platform=macOS
+          -resultBundlePath ../build/RunnerTests.xcresult
+
+      # The log of a quiet test run names failed tests but not their reasons.
+      - name: Explain macOS test failures
+        if: failure() && runner.os == 'macOS'
+        run: |
+          if [ -d build/RunnerTests.xcresult ]; then
+            xcrun xcresulttool get test-results tests \
+              --path build/RunnerTests.xcresult | grep -E '\.swift:[0-9]+' || true
+          fi

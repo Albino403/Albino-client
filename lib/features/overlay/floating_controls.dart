@@ -45,6 +45,15 @@ final class FloatingControls extends ChangeNotifier {
     _sessionChanged();
   }
 
+  /// Whether a failed request is being sent again, shown in the control window.
+  bool get retrying => _retrying;
+  bool _retrying = false;
+  set retrying(bool value) {
+    if (_retrying == value) return;
+    _retrying = value;
+    _sessionChanged();
+  }
+
   String? errorCode;
   bool _disposed = false;
   bool _busy = false;
@@ -71,6 +80,7 @@ final class FloatingControls extends ChangeNotifier {
     'target': target,
     'minimized': _minimized,
     'unsupported': _unsupported?.name,
+    'retrying': _retrying,
     'speech': _speechOn,
   });
 
