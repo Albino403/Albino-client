@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:albino_client/core/network/api_exception.dart';
 import 'package:albino_client/core/platform/native_channel.dart';
+import 'package:albino_client/features/translation/data/server_address.dart';
 import 'package:albino_client/features/translation/data/server_token_store.dart';
 import 'package:albino_client/features/translation/domain/server_health.dart';
 import 'package:albino_client/features/translation/presentation/server_connection_section.dart';
@@ -24,7 +25,14 @@ void main() {
     await tester.pump();
     expect(find.text('확인 중'), findsOneWidget);
     expect(
-      tester.widget<OutlinedButton>(find.byType(OutlinedButton)).onPressed,
+      tester
+          .widget<OutlinedButton>(
+            find.ancestor(
+              of: find.text('확인 중'),
+              matching: find.byType(OutlinedButton),
+            ),
+          )
+          .onPressed,
       isNull,
     );
 
@@ -110,6 +118,75 @@ void main() {
       'serverToken.write',
       'serverToken.delete',
     ]);
+  });
+
+  testWidgets('saves a new address and checks it right away', (tester) async {
+    const channel = MethodChannel(NativeChannel.channelName);
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async => null);
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final address = ServerAddress(initial: Uri.parse('http://10.0.0.1:8000'));
+    final checked = <Uri?>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ServerConnectionSection(
+            address: address,
+            tokens: ServerTokenStore(),
+            check: () async {
+              checked.add(address.current);
+              return const ServerHealth(
+                ocrReady: true,
+                translatorReady: true,
+                usesExampleData: false,
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    final field = find.byKey(const ValueKey('server-address'));
+    expect(
+      tester.widget<TextField>(field).controller!.text,
+      'http://10.0.0.1:8000',
+    );
+
+    await tester.enterText(field, '192.168.1.2:8000');
+    await tester.tap(find.byKey(const ValueKey('server-address-save')));
+    await tester.pumpAndSettle();
+    final saved = Uri.parse('http://192.168.1.2:8000');
+    expect(address.current, saved);
+    expect(checked, [saved]);
+    expect(tester.widget<TextField>(field).controller!.text, saved.toString());
+    expect(find.textContaining('번역할 준비가 됐어요'), findsOneWidget);
+  });
+
+  testWidgets('does not save a wrong address', (tester) async {
+    final first = Uri.parse('http://10.0.0.1:8000');
+    final address = ServerAddress(initial: first);
+    var checks = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ServerConnectionSection(
+            address: address,
+            check: () async {
+              checks++;
+              throw const ApiException(code: ApiErrorCode.network, message: '');
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('server-address')),
+      'bad host',
+    );
+    await tester.tap(find.byKey(const ValueKey('server-address-save')));
+    await tester.pump();
+    expect(find.textContaining('주소 형식이 맞지 않아요'), findsOneWidget);
+    expect(address.current, first);
+    expect(checks, 0);
   });
 
   test('tells which part of the server is not ready', () {

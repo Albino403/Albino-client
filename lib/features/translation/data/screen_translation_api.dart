@@ -28,6 +28,9 @@ final class ScreenTranslationApi {
   static const _checkTimeout = Duration(seconds: 5);
 
   final Uri _baseUrl;
+
+  /// 요청을 보내는 서버 주소.
+  Uri get baseUrl => _baseUrl;
   final HttpClient _httpClient;
 
   /// 서버 접속 토큰. 저장한 토큰이 없으면 null을 반환한다.

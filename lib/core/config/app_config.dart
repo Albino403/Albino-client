@@ -20,7 +20,11 @@ enum AppEnvironment {
 }
 
 final class AppConfig {
-  const AppConfig({required this.environment, required this.apiBaseUrl});
+  const AppConfig({
+    required this.environment,
+    required this.apiBaseUrl,
+    this.apiBaseUrlFromLaunch = false,
+  });
 
   factory AppConfig.fromEnvironment() {
     const environment = String.fromEnvironment(
@@ -32,22 +36,29 @@ final class AppConfig {
     return AppConfig.fromValues(
       environment: environment,
       apiBaseUrl: apiBaseUrl.isEmpty ? _serverFromFile() : apiBaseUrl,
+      apiBaseUrlFromLaunch: apiBaseUrl.isNotEmpty,
     );
   }
 
   factory AppConfig.fromValues({
     required String environment,
     String apiBaseUrl = '',
+    bool apiBaseUrlFromLaunch = false,
   }) {
     final parsedUrl = _parseApiBaseUrl(apiBaseUrl);
     return AppConfig(
       environment: AppEnvironment.parse(environment),
       apiBaseUrl: parsedUrl,
+      apiBaseUrlFromLaunch: apiBaseUrlFromLaunch && parsedUrl != null,
     );
   }
 
   final AppEnvironment environment;
   final Uri? apiBaseUrl;
+
+  /// [apiBaseUrl]을 실행할 때 `API_BASE_URL`로 줬는지. 아니면 `server.txt`의
+  /// 주소다. 실행할 때 준 주소는 앱에서 저장한 주소보다 먼저 쓴다.
+  final bool apiBaseUrlFromLaunch;
 
   /// 배포한 앱은 다시 빌드하지 않고 실행 파일 옆의 `server.txt`로 주소를 바꾼다.
   static String _serverFromFile() {

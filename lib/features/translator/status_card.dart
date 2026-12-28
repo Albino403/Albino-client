@@ -147,9 +147,9 @@ abstract final class StatusInfos {
     tone: StatusTone.error,
     title: '서버 주소가 설정되지 않았어요',
     first: '번역 서버 주소 없이 실행했어요.',
-    second: '앱 폴더의 server.txt에 주소를 적고 다시 실행해 주세요.',
-    label: '확인',
-    action: StatusAction.none,
+    second: '설정의 번역 서버에서 주소를 입력해 주세요.',
+    label: '설정 열기',
+    action: StatusAction.openSettings,
   );
   static const StatusInfo unauthorized = (
     badge: '토큰 확인',

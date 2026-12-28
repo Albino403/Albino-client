@@ -19,8 +19,7 @@ String errorMessageFor(AppException error) {
     AudioErrorCode.unsupported ||
     AudioErrorCode.deviceLost ||
     AudioErrorCode.failed => '소리를 가져올 수 없어요. 소리 출력 장치를 확인해 주세요.',
-    ApiErrorCode.notConfigured =>
-      '서버 주소가 설정되지 않았어요. 앱 폴더의 server.txt에 주소를 적고 다시 실행해 주세요.',
+    ApiErrorCode.notConfigured => '서버 주소가 설정되지 않았어요. 설정의 번역 서버에서 주소를 입력해 주세요.',
     ApiErrorCode.network => '서버에 연결할 수 없어요. 서버가 켜져 있는지와 네트워크 연결을 확인해 주세요.',
     ApiErrorCode.timeout => '서버 응답이 늦어지고 있어요. 잠시 후 다시 시도해 주세요.',
     ApiErrorCode.unauthorized =>
