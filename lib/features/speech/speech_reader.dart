@@ -16,7 +16,7 @@ enum SpeechSpeed {
 
   final String label;
 
-  /// SAPI rate from -10 to 10.
+  /// Windows (SAPI) rate from -10 to 10. macOS converts it to its own speed.
   final int rate;
 }
 
@@ -41,7 +41,7 @@ final class SpeechReader extends ChangeNotifier {
 
   final NativeChannel _channel;
 
-  /// Folder of the natural voice model. Windows reads with its own voice when
+  /// Folder of the natural voice model. The system reads with its own voice when
   /// this is empty or the model does not work.
   final String modelFolder;
 

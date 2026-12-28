@@ -1,7 +1,8 @@
 import 'package:albino_client/core/platform/native_channel.dart';
 import 'package:albino_client/core/platform/native_platform_exception.dart';
 
-/// 서버 접속 토큰을 Windows 자격 증명 관리자에 보관한다.
+/// 서버 접속 토큰을 운영체제의 보관소(Windows 자격 증명 관리자, macOS 키체인)에
+/// 보관한다.
 ///
 /// 토큰은 서버 주소마다 따로 저장해 다른 서버로 보내지 않는다. 설정 파일, 로그,
 /// 오류 메시지에는 남기지 않는다.

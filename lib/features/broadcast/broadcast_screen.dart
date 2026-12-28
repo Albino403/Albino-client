@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:albino_client/core/errors/app_exception.dart';
+import 'package:albino_client/core/platform/platform_text.dart';
 import 'package:albino_client/core/theme/app_buttons.dart';
 import 'package:albino_client/core/theme/app_colors.dart';
 import 'package:albino_client/core/theme/app_gradients.dart';
@@ -53,6 +54,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> {
   List<CaptureTarget> _targets = const [];
   bool _loadingTargets = true;
   bool _targetsFailed = false;
+  bool _captureDenied = false;
   List<String> _missing = const [];
 
   /// A state shown for development while nothing is broadcast.
@@ -85,15 +87,18 @@ class _BroadcastScreenState extends State<BroadcastScreen> {
   Future<void> _loadTargets() async {
     var targets = const <CaptureTarget>[];
     var failed = false;
+    var denied = false;
     try {
       targets = await widget.loadTargets();
-    } on AppException {
+    } on AppException catch (error) {
       failed = true;
+      denied = error.code == 'capture_access_denied';
     }
     if (!mounted) return;
     setState(() {
       _targets = targets;
       _targetsFailed = failed;
+      _captureDenied = denied;
       _loadingTargets = false;
       // A window that closed meanwhile must not stay selected.
       _source = _find(_source?.handle);
@@ -365,6 +370,10 @@ class _BroadcastScreenState extends State<BroadcastScreen> {
               ),
             ],
           ),
+          if (_captureDenied) ...[
+            const SizedBox(height: 10),
+            const _Notice(PlatformText.macCapturePermission),
+          ],
         ],
       ),
     );

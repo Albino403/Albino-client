@@ -60,7 +60,7 @@ jobs:
   check-platforms:
     name: Analyze and test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 40
 
     strategy:
       fail-fast: false
@@ -91,3 +91,26 @@ jobs:
 
       - name: Test
         run: flutter test
+
+      - name: Build macOS app
+        if: runner.os == 'macOS'
+        run: flutter build macos
+
+      - name: Test macOS runner
+        if: runner.os == 'macOS'
+        working-directory: macos
+        run: >-
+          xcodebuild test -quiet
+          -workspace Runner.xcworkspace
+          -scheme Runner
+          -destination platform=macOS
+          -resultBundlePath ../build/RunnerTests.xcresult
+
+      # The log of a quiet test run names failed tests but not their reasons.
+      - name: Explain macOS test failures
+        if: failure() && runner.os == 'macOS'
+        run: |
+          if [ -d build/RunnerTests.xcresult ]; then
+            xcrun xcresulttool get test-results tests \
+              --path build/RunnerTests.xcresult | grep -E '\.swift:[0-9]+' || true
+          fi
