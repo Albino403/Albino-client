@@ -7,6 +7,7 @@ final class AppSettings {
   const AppSettings({
     this.mode = TranslationMode.screen,
     this.source = SourceLanguage.automatic,
+    this.target = TargetLanguage.korean,
     this.field = TranslationField.general,
     this.saveHistory = false,
     this.colors = const OverlayColors(),
@@ -29,6 +30,10 @@ final class AppSettings {
         (language) => language.code == json['sourceLanguage'],
         orElse: () => defaults.source,
       ),
+      target: TargetLanguage.values.firstWhere(
+        (language) => language.code == json['targetLanguage'],
+        orElse: () => defaults.target,
+      ),
       field: TranslationField.values.firstWhere(
         (field) => field.code == json['translationField'],
         orElse: () => defaults.field,
@@ -42,6 +47,7 @@ final class AppSettings {
 
   final TranslationMode mode;
   final SourceLanguage source;
+  final TargetLanguage target;
 
   /// 화면 번역의 분야. (TRN-06)
   final TranslationField field;
@@ -61,6 +67,7 @@ final class AppSettings {
   AppSettings copyWith({
     TranslationMode? mode,
     SourceLanguage? source,
+    TargetLanguage? target,
     TranslationField? field,
     bool? saveHistory,
     OverlayColors? colors,
@@ -70,6 +77,7 @@ final class AppSettings {
     return AppSettings(
       mode: mode ?? this.mode,
       source: source ?? this.source,
+      target: target ?? this.target,
       field: field ?? this.field,
       saveHistory: saveHistory ?? this.saveHistory,
       colors: colors ?? this.colors,
@@ -81,6 +89,7 @@ final class AppSettings {
   Map<String, Object?> toJson() => {
     'mode': mode.name,
     'sourceLanguage': source.code,
+    'targetLanguage': target.code,
     'translationField': field.code,
     'saveHistory': saveHistory,
     'overlayColors': colors.toJson(),

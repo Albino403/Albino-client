@@ -35,7 +35,8 @@ class CompactPopup extends StatelessWidget {
     this.onClose,
     this.onDrag,
     required this.source,
-    this.languages = '영어 → 한국어',
+    required this.languages,
+    this.targetLanguage = '한국어',
     required this.mode,
     this.captions,
     required this.hasRegion,
@@ -74,6 +75,7 @@ class CompactPopup extends StatelessWidget {
 
   /// Source and target shown while translating.
   final String languages;
+  final String targetLanguage;
   final TranslationMode mode;
 
   /// Captions of the PC sound, or null when the sound is not translated.
@@ -223,9 +225,13 @@ class CompactPopup extends StatelessWidget {
   Widget _beforeStart() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const Text(
-        '이 탭의 외국어를 원래 자리에서 한국어로 바꿔 보여드려요.',
-        style: TextStyle(fontSize: 13, height: 1.4, color: DesktopStyle.muted),
+      Text(
+        '이 탭의 외국어를 원래 자리에서 $targetLanguage로 바꿔 보여드려요.',
+        style: const TextStyle(
+          fontSize: 13,
+          height: 1.4,
+          color: DesktopStyle.muted,
+        ),
       ),
       if (errorNotice != null) ...[const SizedBox(height: 8), errorNotice!],
       const SizedBox(height: 14),
@@ -260,7 +266,9 @@ class CompactPopup extends StatelessWidget {
       const SizedBox(height: 12),
       const _FieldLabel('대상 언어'),
       const SizedBox(height: 5),
-      const _FieldBox(child: Text('한국어', style: TextStyle(fontSize: 13))),
+      _FieldBox(
+        child: Text(targetLanguage, style: const TextStyle(fontSize: 13)),
+      ),
       const SizedBox(height: 12),
       const _FieldLabel('번역 대상'),
       const SizedBox(height: 5),

@@ -207,6 +207,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       builder: (context) => TranslationSettingsDialog(
         initial: _translationSettings.copyWith(
           source: _controller.source,
+          target: saved.target.label,
           field: saved.field,
           saveHistory: saved.saveHistory,
           dualCaptions: saved.dualCaptions,
@@ -239,6 +240,9 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       await _controller.applySettings(
         _controller.settings.copyWith(
           source: _sourceFrom(action.source),
+          target: TargetLanguage.values.firstWhere(
+            (language) => language.label == action.target,
+          ),
           field: action.field,
           saveHistory: action.saveHistory,
           dualCaptions: action.dualCaptions,
@@ -308,7 +312,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       broadcast: _controller.broadcast,
       loadTargets: _controller.loadTargets,
       source: _controller.sourceLabel,
-      target: _translationSettings.target,
+      target: _controller.settings.target.label,
       captureTarget: _controller.targetLabel,
       frame: _controller.shownFrame,
       result: _controller.translation.result,
@@ -352,8 +356,8 @@ class _CompactTranslatorState extends State<CompactTranslator> {
         speech: SpeechReader.shared.isOn,
         onSpeech: _controller.toggleSpeech,
         source: _controller.source,
-        languages:
-            '${_controller.sourceLabel} → ${_translationSettings.target}',
+        targetLanguage: _controller.settings.target.label,
+        languages: _controller.languages,
         mode: mode,
         captions: mode.usesAudio
             ? CaptionCard(
