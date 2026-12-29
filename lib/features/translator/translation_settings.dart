@@ -232,7 +232,10 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                               label: '번역 언어',
                               width: width,
                               value: _draft.target,
-                              options: const {'한국어': '한국어'},
+                              options: {
+                                for (final language in TargetLanguage.values)
+                                  language.label: language.label,
+                              },
                               onChanged: (value) => setState(
                                 () => _draft = _draft.copyWith(target: value),
                               ),

@@ -19,12 +19,15 @@ enum SourceLanguage {
   final String label;
 }
 
+/// 번역 결과 언어. 일본 관람객 시연용으로 일본어를 더했다 (#136).
 enum TargetLanguage {
-  korean('ko');
+  korean('ko', '한국어'),
+  japanese('ja', '일본어');
 
-  const TargetLanguage(this.code);
+  const TargetLanguage(this.code, this.label);
 
   final String code;
+  final String label;
 }
 
 /// 번역문의 말투를 정하는 분야. (TRN-06)
