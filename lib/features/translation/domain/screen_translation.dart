@@ -127,7 +127,11 @@ final class RecognizedText {
       box: TextBox.fromJson(readJsonValue<Map<String, Object?>>(json, 'bbox')),
       cached: readJsonValue<bool?>(json, 'cached') ?? false,
       language: readJsonValue<String?>(json, 'language'),
-      failed: readJsonValue<String?>(json, 'error') != null,
+      failed: switch (readJsonValue<String?>(json, 'error')) {
+        // 번역할 수 없는 언어는 다시 요청해도 결과가 같다.
+        null || 'UNSUPPORTED_LANGUAGE' => false,
+        _ => true,
+      },
       tilt: TextTilt.fromJson(json['polygon'], json['angle']),
     );
   }
