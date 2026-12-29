@@ -340,6 +340,14 @@ final class TranslatorController extends ChangeNotifier {
     ),
   );
 
+  /// The server refuses to translate into the source language, so such a
+  /// choice is sent as automatic detection, which keeps those lines as they
+  /// are. (#136)
+  SourceLanguage get _requestSource =>
+      _settings.source.code == _settings.target.code
+      ? SourceLanguage.automatic
+      : _settings.source;
+
   /// Saves the choices of the settings dialog and applies them at once.
   Future<void> applySettings(AppSettings settings) async {
     final changed = settings.colors != _settings.colors || _colorsFailed;
@@ -483,7 +491,7 @@ final class TranslatorController extends ChangeNotifier {
         target,
         region: _region,
         options: TranslationOptions(
-          source: _settings.source,
+          source: _requestSource,
           target: _settings.target,
           field: _settings.field,
           // The user's terms are Korean translations.

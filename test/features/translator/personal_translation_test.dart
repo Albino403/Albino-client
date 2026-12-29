@@ -269,6 +269,50 @@ void main() {
     expect(sentOptions?.source, SourceLanguage.japanese);
   });
 
+  Future<void> choose(WidgetTester tester, Finder field, String item) async {
+    await tester.ensureVisible(field);
+    await tester.pumpAndSettle();
+    await tester.tap(field);
+    await tester.pumpAndSettle();
+    final option = find.text(item, skipOffstage: false).last;
+    await tester.ensureVisible(option);
+    await tester.pumpAndSettle();
+    await tester.tap(option);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> apply(WidgetTester tester) async {
+    await tester.ensureVisible(find.text('적용'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('적용'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('translates into Japanese when it is chosen', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('설정'));
+    await tester.pumpAndSettle();
+    await choose(tester, find.byTooltip('번역 언어 선택'), '일본어');
+    await apply(tester);
+    await start(tester);
+    expect(sentOptions?.target, TargetLanguage.japanese);
+    expect(sentOptions?.source, SourceLanguage.automatic);
+    expect(find.textContaining('→ 일본어'), findsWidgets);
+  });
+
+  testWidgets('Japanese into Japanese is sent as detection', (tester) async {
+    // 서버는 같은 언어 번역을 거절한다 (#136)
+    await pumpApp(tester);
+    await tester.tap(find.text('설정'));
+    await tester.pumpAndSettle();
+    await choose(tester, find.byKey(const ValueKey('settings-source')), '일본어');
+    await choose(tester, find.byTooltip('번역 언어 선택'), '일본어');
+    await apply(tester);
+    await start(tester);
+    expect(sentOptions?.target, TargetLanguage.japanese);
+    expect(sentOptions?.source, SourceLanguage.automatic);
+  });
+
   for (final size in const [Size(1280, 800), Size(360, 464)]) {
     testWidgets('the last added language can be chosen at $size', (
       tester,

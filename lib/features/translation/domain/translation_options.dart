@@ -19,6 +19,7 @@ enum SourceLanguage {
   final String label;
 }
 
+/// 번역 결과 언어. 일본 관람객 시연용으로 일본어를 더했다 (#136).
 enum TargetLanguage {
   korean('ko', '한국어'),
   japanese('ja', '일본어');

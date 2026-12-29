@@ -47,6 +47,8 @@ final class AppSettings {
 
   final TranslationMode mode;
   final SourceLanguage source;
+
+  /// 번역 결과 언어. (#136)
   final TargetLanguage target;
 
   /// 화면 번역의 분야. (TRN-06)

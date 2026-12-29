@@ -169,6 +169,9 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   static SourceLanguage _sourceFrom(String label) =>
       SourceLanguage.values.firstWhere((language) => language.label == label);
 
+  static TargetLanguage _targetFrom(String label) =>
+      TargetLanguage.values.firstWhere((language) => language.label == label);
+
   void _changeRegion(bool enabled) {
     if (enabled) {
       _selectRegion();
@@ -240,9 +243,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       await _controller.applySettings(
         _controller.settings.copyWith(
           source: _sourceFrom(action.source),
-          target: TargetLanguage.values.firstWhere(
-            (language) => language.label == action.target,
-          ),
+          target: _targetFrom(action.target),
           field: action.field,
           saveHistory: action.saveHistory,
           dualCaptions: action.dualCaptions,
