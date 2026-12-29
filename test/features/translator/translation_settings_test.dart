@@ -97,6 +97,10 @@ void main() {
     await choose('settings-target', '일본어');
     expect(find.text('미리보기 · 자동 감지 → 일본어'), findsOneWidget);
     await choose('settings-target', '한국어');
+    await choose('settings-source', '한국어');
+    expect(find.text('미리보기 · 한국어 → 일본어'), findsOneWidget);
+    await choose('settings-target', '한국어');
+    expect(find.text('미리보기 · 자동 감지 → 한국어'), findsOneWidget);
     await choose('settings-source', '영어');
     await tester.tap(find.byKey(const ValueKey('settings-font-size')));
     await tester.pumpAndSettle();

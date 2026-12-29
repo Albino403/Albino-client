@@ -114,6 +114,8 @@ void main() {
     expect(controller.floating.languages, '영어 → 일본어');
     controller.setSource(SourceLanguage.japanese);
     expect(controller.floating.languages, '일본어 → 한국어');
+    controller.setSource(SourceLanguage.korean);
+    expect(controller.floating.languages, '한국어 → 일본어');
   });
 
   test('does not capture without a target or consent', () async {

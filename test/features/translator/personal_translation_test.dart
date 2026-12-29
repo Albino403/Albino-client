@@ -300,6 +300,19 @@ void main() {
     expect(find.textContaining('→ 일본어'), findsWidgets);
   });
 
+  testWidgets('translates Korean into Japanese', (tester) async {
+    // 번역 언어가 일본어면 서버가 한국어 인식 모델로 읽는다 (#138)
+    await pumpApp(tester);
+    await tester.tap(find.text('설정'));
+    await tester.pumpAndSettle();
+    await choose(tester, find.byKey(const ValueKey('settings-source')), '한국어');
+    await choose(tester, find.byTooltip('번역 언어 선택'), '일본어');
+    await apply(tester);
+    await start(tester);
+    expect(sentOptions?.source, SourceLanguage.korean);
+    expect(sentOptions?.target, TargetLanguage.japanese);
+  });
+
   testWidgets('Japanese into Japanese is sent as detection', (tester) async {
     // 서버는 같은 언어 번역을 거절한다 (#136)
     await pumpApp(tester);

@@ -335,7 +335,7 @@ final class TranslatorController extends ChangeNotifier {
       source: source,
       // A language is not translated to itself.
       target: source.code == _settings.target.code
-          ? TargetLanguage.korean
+          ? _settings.target.other
           : null,
     ),
   );

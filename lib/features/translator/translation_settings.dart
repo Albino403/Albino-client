@@ -225,7 +225,13 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                                   source: value,
                                   // A language is not translated to itself.
                                   target: value == _draft.target
-                                      ? TargetLanguage.korean.label
+                                      ? TargetLanguage.values
+                                            .firstWhere(
+                                              (language) =>
+                                                  language.label == value,
+                                            )
+                                            .other
+                                            .label
                                       : null,
                                 ),
                               ),
