@@ -82,6 +82,26 @@ void main() {
           .overlaps(tester.getRect(preview)),
       isFalse,
     );
+    Future<void> choose(String key, String label) async {
+      await tester.tap(find.byKey(ValueKey(key)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label).last);
+      await tester.pumpAndSettle();
+    }
+
+    // A language is never translated to itself.
+    await choose('settings-target', '일본어');
+    expect(find.text('미리보기 · 영어 → 일본어'), findsOneWidget);
+    await choose('settings-source', '일본어');
+    expect(find.text('미리보기 · 일본어 → 한국어'), findsOneWidget);
+    await choose('settings-target', '일본어');
+    expect(find.text('미리보기 · 자동 감지 → 일본어'), findsOneWidget);
+    await choose('settings-target', '한국어');
+    await choose('settings-source', '한국어');
+    expect(find.text('미리보기 · 한국어 → 일본어'), findsOneWidget);
+    await choose('settings-target', '한국어');
+    expect(find.text('미리보기 · 자동 감지 → 한국어'), findsOneWidget);
+    await choose('settings-source', '영어');
     await tester.tap(find.byKey(const ValueKey('settings-font-size')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('24 px').last);

@@ -22,6 +22,7 @@ void main() {
       const AppSettings(
         mode: TranslationMode.both,
         source: SourceLanguage.english,
+        target: TargetLanguage.japanese,
         field: TranslationField.game,
         saveHistory: true,
         dualCaptions: true,
@@ -36,6 +37,7 @@ void main() {
     final settings = await SettingsStore(directory).load();
     expect(settings.mode, TranslationMode.both);
     expect(settings.source, SourceLanguage.english);
+    expect(settings.target, TargetLanguage.japanese);
     expect(settings.field, TranslationField.game);
     expect(settings.saveHistory, isTrue);
     expect(settings.dualCaptions, isTrue);
@@ -75,13 +77,14 @@ void main() {
   test('uses defaults for missing or unknown values', () async {
     expect((await SettingsStore(directory).load()).saveHistory, isFalse);
     await File('${directory.path}/settings.json').writeAsString(
-      '{"sourceLanguage":"xx","translationField":"medical",'
+      '{"sourceLanguage":"xx","targetLanguage":"xx","translationField":"medical",'
       '"saveHistory":"yes","overlayColors":'
       '{"textColor":-1,"backgroundColor":"red","backgroundOpacity":2},'
       '"overlayOffset":{"x":51,"y":"1"}}',
     );
     final settings = await SettingsStore(directory).load();
     expect(settings.source, SourceLanguage.automatic);
+    expect(settings.target, TargetLanguage.korean);
     expect(settings.field, TranslationField.general);
     expect(settings.saveHistory, isFalse);
     expect(settings.dualCaptions, isFalse);

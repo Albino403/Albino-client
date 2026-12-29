@@ -134,6 +134,20 @@ void main() {
     expect(result.blocks.last.failed, isTrue);
   });
 
+  test('does not count an unsupported language as a failure', () {
+    RecognizedText block(String? error) => RecognizedText.fromJson({
+      'text': 'สวัสดี',
+      'translatedText': null,
+      'confidence': 0.9,
+      'bbox': {'x': 0, 'y': 0, 'width': 5, 'height': 5},
+      'language': 'th',
+      'error': error,
+    });
+    expect(block('UNSUPPORTED_LANGUAGE').failed, isFalse);
+    expect(block('UNSUPPORTED_LANGUAGE').translatedText, isNull);
+    expect(block('PROVIDER_UNAVAILABLE').failed, isTrue);
+  });
+
   test('sends the access token without following redirects', () async {
     final tokens = <String?>[];
     handle((request) async {

@@ -190,6 +190,8 @@ final class TranslatorController extends ChangeNotifier {
     return name == null ? source : '$source · $name';
   }
 
+  String get languages => '$sourceLabel → ${_settings.target.label}';
+
   String? get targetTitle => mode.usesScreen ? _target?.title : _soundTarget;
 
   /// [targetTitle] with the size of the chosen region.
@@ -205,7 +207,9 @@ final class TranslatorController extends ChangeNotifier {
       CaptureTargetSource(_channel).listTargets();
 
   void _notify() {
-    if (!_disposed) notifyListeners();
+    if (_disposed) return;
+    floating.languages = languages;
+    notifyListeners();
   }
 
   Future<CapturedFrame?> _readFrame({
@@ -326,8 +330,15 @@ final class TranslatorController extends ChangeNotifier {
 
   void setMode(TranslationMode mode) => _save(_settings.copyWith(mode: mode));
 
-  void setSource(SourceLanguage source) =>
-      _save(_settings.copyWith(source: source));
+  void setSource(SourceLanguage source) => _save(
+    _settings.copyWith(
+      source: source,
+      // A language is not translated to itself.
+      target: source.code == _settings.target.code
+          ? _settings.target.other
+          : null,
+    ),
+  );
 
   /// The server refuses to translate into the source language, so such a
   /// choice is sent as automatic detection, which keeps those lines as they
@@ -483,7 +494,10 @@ final class TranslatorController extends ChangeNotifier {
           source: _requestSource,
           target: _settings.target,
           field: _settings.field,
-          glossary: glossary.terms,
+          // The user's terms are Korean translations.
+          glossary: _settings.target == TargetLanguage.korean
+              ? glossary.terms
+              : const [],
         ),
       );
     } else {

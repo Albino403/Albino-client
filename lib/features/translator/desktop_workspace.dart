@@ -13,6 +13,7 @@ import 'package:albino_client/features/capture/domain/capture_target.dart';
 import 'package:albino_client/features/capture/domain/captured_frame.dart';
 import 'package:albino_client/features/overlay/translation_session.dart';
 import 'package:albino_client/features/settings/domain/translation_mode.dart';
+import 'package:albino_client/features/translation/domain/translation_options.dart';
 import 'package:albino_client/features/translation/domain/translation_result.dart';
 import 'package:albino_client/features/translator/caption_card.dart';
 import 'package:albino_client/features/translator/capture_preview.dart';
@@ -170,7 +171,7 @@ class DesktopWorkspace extends StatelessWidget {
     children: [
       DesktopPageHeader(
         title: '개인 번역 모드',
-        subtitle: '게임, 영상, 프로그램 화면의 글자를 한국어로 번역합니다.',
+        subtitle: '게임, 영상, 프로그램 화면의 글자를 $target로 번역합니다.',
         actions: [
           if (onShowControls != null)
             DesktopSecondaryButton(label: '작은 제어 창', onPressed: onShowControls),
@@ -187,8 +188,8 @@ class DesktopWorkspace extends StatelessWidget {
       ),
       const SizedBox(height: 16),
       _toolbar(),
-      // Only sentences from the screen are read aloud.
-      if (mode.usesScreen) ...[
+      // Only sentences from the screen are read aloud, by a Korean voice.
+      if (mode.usesScreen && target == TargetLanguage.korean.label) ...[
         const SizedBox(height: 12),
         const SpeechSection(),
       ],

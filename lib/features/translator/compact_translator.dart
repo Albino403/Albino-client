@@ -357,8 +357,8 @@ class _CompactTranslatorState extends State<CompactTranslator> {
         speech: SpeechReader.shared.isOn,
         onSpeech: _controller.toggleSpeech,
         source: _controller.source,
-        languages:
-            '${_controller.sourceLabel} → ${_controller.settings.target.label}',
+        targetLanguage: _controller.settings.target.label,
+        languages: _controller.languages,
         mode: mode,
         captions: mode.usesAudio
             ? CaptionCard(

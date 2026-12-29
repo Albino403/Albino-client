@@ -25,6 +25,9 @@ final class ControlPopupController extends ChangeNotifier {
   UnsupportedScreen? unsupported;
   bool retrying = false;
   bool speech = false;
+
+  /// The translated languages, for example '영어 → 한국어'.
+  String languages = '';
   bool sending = false;
   String? errorCode;
   int _revision = -1;
@@ -40,7 +43,8 @@ final class ControlPopupController extends ChangeNotifier {
         value['minimized'] is! bool? ||
         value['unsupported'] is! String? ||
         value['retrying'] is! bool? ||
-        value['speech'] is! bool?) {
+        value['speech'] is! bool? ||
+        value['languages'] is! String?) {
       errorCode = 'invalid_control_state';
       notifyListeners();
       return;
@@ -65,6 +69,7 @@ final class ControlPopupController extends ChangeNotifier {
         .asNameMap()[value['unsupported'] as String?];
     retrying = value['retrying'] as bool? ?? false;
     speech = value['speech'] as bool? ?? false;
+    languages = value['languages'] as String? ?? '';
     ready = true;
     errorCode = null;
     notifyListeners();

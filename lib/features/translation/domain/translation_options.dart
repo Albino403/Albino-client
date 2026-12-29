@@ -30,6 +30,9 @@ enum TargetLanguage {
 
   final String code;
   final String label;
+
+  /// Used when this one is chosen as the original language.
+  TargetLanguage get other => this == korean ? japanese : korean;
 }
 
 /// 번역문의 말투를 정하는 분야. (TRN-06)

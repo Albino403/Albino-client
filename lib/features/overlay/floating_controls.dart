@@ -27,6 +27,15 @@ final class FloatingControls extends ChangeNotifier {
   /// Name of the chosen window, shown in the control window.
   String? target;
 
+  /// The translated languages, shown in the control window.
+  String get languages => _languages;
+  String _languages = '';
+  set languages(String value) {
+    if (_languages == value) return;
+    _languages = value;
+    _sessionChanged();
+  }
+
   /// Whether the chosen window is minimized, shown in the control window.
   bool get minimized => _minimized;
   bool _minimized = false;
@@ -82,6 +91,7 @@ final class FloatingControls extends ChangeNotifier {
     'unsupported': _unsupported?.name,
     'retrying': _retrying,
     'speech': _speechOn,
+    'languages': _languages,
   });
 
   Future<void> _update() async {

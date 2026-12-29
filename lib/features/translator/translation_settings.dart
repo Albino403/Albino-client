@@ -195,7 +195,7 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                   const Text('언어와 색상', style: TextStyle(fontSize: 15)),
                   const SizedBox(height: 4),
                   const Text(
-                    '적용을 누르면 색상과 불투명도가 실제 번역 화면에 반영돼요. 고대비를 켜면 고대비 색으로 보여요. 언어와 번역 분야는 다음 번역부터 적용돼요. 아래 글자 크기는 예시 미리보기에만 적용돼요.',
+                    '적용을 누르면 색상과 불투명도가 실제 번역 화면에 반영돼요. 고대비를 켜면 고대비 색으로 보여요. 언어와 번역 분야는 다음 번역부터 적용돼요. 일본어로 번역할 때는 음성 읽기와 용어 사전을 쓰지 않아요. 아래 글자 크기는 예시 미리보기에만 적용돼요.',
                     style: TextStyle(fontSize: 13, color: _muted),
                   ),
                   const SizedBox(height: 16),
@@ -221,7 +221,19 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                                   language.label: language.label,
                               },
                               onChanged: (value) => setState(
-                                () => _draft = _draft.copyWith(source: value),
+                                () => _draft = _draft.copyWith(
+                                  source: value,
+                                  // A language is not translated to itself.
+                                  target: value == _draft.target
+                                      ? TargetLanguage.values
+                                            .firstWhere(
+                                              (language) =>
+                                                  language.label == value,
+                                            )
+                                            .other
+                                            .label
+                                      : null,
+                                ),
                               ),
                             ),
                           ),
@@ -230,6 +242,7 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                             '번역 언어',
                             _select<String>(
                               label: '번역 언어',
+                              key: const ValueKey('settings-target'),
                               width: width,
                               value: _draft.target,
                               options: {
@@ -237,7 +250,12 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                                   language.label: language.label,
                               },
                               onChanged: (value) => setState(
-                                () => _draft = _draft.copyWith(target: value),
+                                () => _draft = _draft.copyWith(
+                                  target: value,
+                                  source: value == _draft.source
+                                      ? SourceLanguage.automatic.label
+                                      : null,
+                                ),
                               ),
                             ),
                           ),
@@ -393,7 +411,9 @@ class _TranslationSettingsDialogState extends State<TranslationSettingsDialog> {
                           borderRadius: BorderRadius.circular(AppRadius.small),
                         ),
                         child: Text(
-                          '환영합니다, 모험가님!',
+                          _draft.target == TargetLanguage.japanese.label
+                              ? 'ようこそ、冒険者さん！'
+                              : '환영합니다, 모험가님!',
                           key: const ValueKey('settings-preview-text'),
                           textAlign: TextAlign.left,
                           style: TextStyle(

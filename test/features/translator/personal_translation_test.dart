@@ -355,6 +355,26 @@ void main() {
   }
 
   for (final size in const [Size(1280, 800), Size(360, 464)]) {
+    testWidgets('translates into Japanese at $size', (tester) async {
+      await pumpApp(tester, size: size);
+      await tester.tap(find.text('설정'));
+      await tester.pumpAndSettle();
+      final field = find.byKey(const ValueKey('settings-target'));
+      await tester.ensureVisible(field);
+      await tester.pumpAndSettle();
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('일본어').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('적용'));
+      await tester.pumpAndSettle();
+      await start(tester);
+      expect(find.textContaining('→ 일본어'), findsOneWidget);
+      expect(find.textContaining('→ 한국어'), findsNothing);
+      expect(sentOptions?.target, TargetLanguage.japanese);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('translates a whole monitor at $size', (tester) async {
       await pumpApp(tester, size: size);
       await tester.tap(find.text('번역 시작'));

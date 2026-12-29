@@ -235,7 +235,10 @@ final class LiveTranslation {
     final result = _translation.result;
     if (result == null || identical(result, _shown)) return;
     _shown = result;
-    _speech.showSentences(result.items.map((item) => item.translatedText));
+    // The voice only reads Korean.
+    if (_request?.options.target == TargetLanguage.korean) {
+      _speech.showSentences(result.items.map((item) => item.translatedText));
+    }
     _moves = null;
     _tracker = _trackerFor(result);
     if (_tracker == null) {
