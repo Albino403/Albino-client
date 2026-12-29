@@ -47,6 +47,23 @@ void main() {
     });
   });
 
+  test('restores the target language', () async {
+    await SettingsStore(
+      directory,
+    ).save(const AppSettings(target: TargetLanguage.japanese));
+    expect(
+      (await SettingsStore(directory).load()).target,
+      TargetLanguage.japanese,
+    );
+    await File(
+      '${directory.path}/settings.json',
+    ).writeAsString('{"targetLanguage":"xx"}');
+    expect(
+      (await SettingsStore(directory).load()).target,
+      TargetLanguage.korean,
+    );
+  });
+
   test('restores every source language', () async {
     for (final source in SourceLanguage.values) {
       await SettingsStore(directory).save(AppSettings(source: source));
