@@ -7,6 +7,8 @@ enum SourceLanguage {
   english('en', '영어'),
   japanese('ja', '일본어'),
   chinese('zh', '중국어'),
+  // 번역 언어가 일본어일 때만 읽힌다 (Albino-server#139: 한국어 인식 모델)
+  korean('ko', '한국어'),
   french('fr', '프랑스어'),
   german('de', '독일어'),
   spanish('es', '스페인어'),
