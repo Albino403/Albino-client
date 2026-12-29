@@ -1,0 +1,128 @@
+name: Installer
+
+# Wraps the published ALBINO-windows.zip in one setup file. Pull requests only
+# build and test it. It is uploaded when a release is published or when someone
+# runs the workflow.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/installer.yml
+      - windows/installer/**
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release 태그 (예: v0.1.0)"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installer-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GH_REPO: ${{ github.repository }}
+  TAG: ${{ inputs.tag || github.event.release.tag_name }}
+
+jobs:
+  build:
+    name: Build and test the installer
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get the published app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = $env:TAG
+          if (-not $tag) { $tag = gh release view --json tagName --jq .tagName }
+          gh release download $tag --pattern ALBINO-windows.zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive ALBINO-windows.zip package
+          $exe = Get-ChildItem package -Recurse -Filter albino_client.exe | Select-Object -First 1
+          if (-not $exe) { throw 'albino_client.exe is missing' }
+          "APP_DIR=$($exe.DirectoryName)" >> $env:GITHUB_ENV
+          "APP_VERSION=$($tag.TrimStart('v'))" >> $env:GITHUB_ENV
+
+      - name: Build
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --yes --no-progress }
+          & $iscc "/DAppDir=$env:APP_DIR" "/DAppVersion=$env:APP_VERSION" "/O$PWD" windows\installer\albino.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-Item ALBINO-setup.exe | Format-List Name, Length
+
+      - name: Install, open, reinstall and remove
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $app = "$env:LOCALAPPDATA\Programs\ALBINO"
+          function Install {
+            $p = Start-Process .\ALBINO-setup.exe '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "setup exited with $($p.ExitCode)" }
+          }
+          Install
+          $expected = (Get-ChildItem $env:APP_DIR -Recurse -File).Count
+          $actual = (Get-ChildItem $app -Recurse -File | Where-Object Name -NotLike 'unins*').Count
+          if ($expected -ne $actual) { throw "$actual of $expected files were installed" }
+          $menu = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\ALBINO.lnk"
+          if (-not (Test-Path $menu)) { throw 'the Start menu shortcut is missing' }
+
+          $run = Start-Process "$app\albino_client.exe" -WorkingDirectory $env:TEMP -PassThru
+          $title = ''
+          foreach ($i in 1..30) {
+            Start-Sleep 1
+            $run.Refresh()
+            if ($run.HasExited) { throw "the app closed with $($run.ExitCode)" }
+            if ($run.MainWindowTitle) { $title = $run.MainWindowTitle; if ($i -ge 10) { break } }
+          }
+          if (-not $title) { throw 'the app opened no window' }
+          "The app opened the window '$title'."
+          Stop-Process -Id $run.Id -Force
+          Start-Sleep 2
+
+          Add-Content "$app\server.txt" '# kept'
+          Install
+          if (-not (Select-String -Quiet '# kept' "$app\server.txt")) { throw 'server.txt was replaced' }
+
+          Start-Process "$app\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES' -Wait
+          Start-Sleep 5
+          if (Test-Path "$app\albino_client.exe") { throw 'the app was not removed' }
+
+      - name: Keep the installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer
+          path: ALBINO-setup.exe
+          if-no-files-found: error
+
+  publish:
+    name: Add to the release
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Get the installer
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installer
+
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" ALBINO-setup.exe --clobber
