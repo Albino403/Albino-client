@@ -169,6 +169,9 @@ class _CompactTranslatorState extends State<CompactTranslator> {
   static SourceLanguage _sourceFrom(String label) =>
       SourceLanguage.values.firstWhere((language) => language.label == label);
 
+  static TargetLanguage _targetFrom(String label) =>
+      TargetLanguage.values.firstWhere((language) => language.label == label);
+
   void _changeRegion(bool enabled) {
     if (enabled) {
       _selectRegion();
@@ -207,6 +210,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       builder: (context) => TranslationSettingsDialog(
         initial: _translationSettings.copyWith(
           source: _controller.source,
+          target: saved.target.label,
           field: saved.field,
           saveHistory: saved.saveHistory,
           dualCaptions: saved.dualCaptions,
@@ -239,6 +243,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       await _controller.applySettings(
         _controller.settings.copyWith(
           source: _sourceFrom(action.source),
+          target: _targetFrom(action.target),
           field: action.field,
           saveHistory: action.saveHistory,
           dualCaptions: action.dualCaptions,
@@ -308,7 +313,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
       broadcast: _controller.broadcast,
       loadTargets: _controller.loadTargets,
       source: _controller.sourceLabel,
-      target: _translationSettings.target,
+      target: _controller.settings.target.label,
       captureTarget: _controller.targetLabel,
       frame: _controller.shownFrame,
       result: _controller.translation.result,
@@ -353,7 +358,7 @@ class _CompactTranslatorState extends State<CompactTranslator> {
         onSpeech: _controller.toggleSpeech,
         source: _controller.source,
         languages:
-            '${_controller.sourceLabel} → ${_translationSettings.target}',
+            '${_controller.sourceLabel} → ${_controller.settings.target.label}',
         mode: mode,
         captions: mode.usesAudio
             ? CaptionCard(
