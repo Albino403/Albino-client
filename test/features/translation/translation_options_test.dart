@@ -17,6 +17,7 @@ void main() {
       'en',
       'ja',
       'zh',
+      'ko',
       'fr',
       'de',
       'es',
